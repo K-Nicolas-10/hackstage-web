@@ -19,6 +19,13 @@ const testScenario = `{
   ]
 }`
 
+func TestDemo(t *testing.T) {
+	s := Demo()
+	for i, g := range s.Gateways {
+		t.Logf("%s falls back to %s", g.ID, s.Zones[s.GatewayZone(i)].Name)
+	}
+}
+
 func TestLoadScenarioDefaults(t *testing.T) {
 	s, err := LoadScenario(strings.NewReader(testScenario))
 	if err != nil {
@@ -38,6 +45,9 @@ func TestLoadScenarioRejects(t *testing.T) {
 		"bad gateway id":     {`"gw-a"`, `"GW A"`},
 		"flat polygon":       {`[[0, 40], [20, 40], [20, 60], [0, 60]]`, `[[0, 40], [10, 40], [20, 40]]`},
 		"zone outside":       {`[300, 60]`, `[301, 60]`},
+		"unknown kind":       {`"stage"`, `"arena"`},
+		"repeated zone":      {`"Far"`, `"Near"`},
+		"unknown gw zone":    {`"y": 50 }`, `"y": 50, "zone": "Nowhere" }`},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -54,13 +64,6 @@ func TestExpectedRSSI(t *testing.T) {
 	}
 	if got := ExpectedRSSI(-59, 2, 10); math.Abs(got-(-79)) > 1e-9 {
 		t.Fatalf("at 10 m: got %v", got)
-	}
-}
-
-func TestInsidePolygon(t *testing.T) {
-	triangle := [][2]float64{{0, 0}, {10, 0}, {0, 10}}
-	if !insidePolygon(triangle, 2, 2) || insidePolygon(triangle, 8, 8) || insidePolygon(triangle, -1, 1) {
-		t.Fatal("wrong containment")
 	}
 }
 

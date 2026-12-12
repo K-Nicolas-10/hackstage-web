@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/bmardale/hackstage-web/internal/beacon"
+	"github.com/bmardale/hackstage-web/internal/geo"
 
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
 )
@@ -49,6 +50,8 @@ type bracelet struct {
 	moving           bool
 	zone             int
 	dwellLeftS       float64
+	inZone           int
+	inZoneS          float64
 	speedMS          float64
 	battery          float64
 	advertPhaseMs    float64
@@ -80,6 +83,7 @@ func NewWorld(s *Scenario, rng *rand.Rand, keys []BraceletKey, rotate time.Durat
 			advertPhaseMs: rng.Float64() * advertIntervalMs,
 		}
 		b.tag, b.batteryMask = beacon.Compute(b.Key, b.Counter)
+		b.inZone = w.zoneAt(x, y)
 		w.bracelets = append(w.bracelets, b)
 	}
 	return w
@@ -101,6 +105,11 @@ func (w *World) Step(dt float64) {
 		for b.rotateInS -= dt; b.rotateInS <= 0; b.rotateInS += w.rotateS {
 			b.Counter++
 			b.tag, b.batteryMask = beacon.Compute(b.Key, b.Counter)
+		}
+		if zone := w.zoneAt(b.x, b.y); zone == b.inZone {
+			b.inZoneS += dt
+		} else {
+			b.inZone, b.inZoneS = zone, 0
 		}
 		if b.moving {
 			dx, dy := b.targetX-b.x, b.targetY-b.y
@@ -189,16 +198,39 @@ func (w *World) pickZone(current int) int {
 
 func (w *World) pointIn(zone int) (x, y float64) {
 	poly := w.scenario.Zones[zone].Polygon
-	minX, minY, maxX, maxY := poly[0][0], poly[0][1], poly[0][0], poly[0][1]
-	for _, p := range poly {
-		minX, maxX = min(minX, p[0]), max(maxX, p[0])
-		minY, maxY = min(minY, p[1]), max(maxY, p[1])
-	}
+	lo, hi := poly.Bounds()
 	for range 1000 {
-		x, y = minX+w.rng.Float64()*(maxX-minX), minY+w.rng.Float64()*(maxY-minY)
-		if insidePolygon(poly, x, y) {
-			return x, y
+		p := geo.Point{X: lo.X + w.rng.Float64()*(hi.X-lo.X), Y: lo.Y + w.rng.Float64()*(hi.Y-lo.Y)}
+		if poly.Contains(p) {
+			return p.X, p.Y
 		}
 	}
-	return (minX + maxX) / 2, (minY + maxY) / 2
+	return (lo.X + hi.X) / 2, (lo.Y + hi.Y) / 2
+}
+
+// Truth is where a bracelet really is.
+type Truth struct {
+	ID int64
+	geo.Point
+	// Zone is the index of the zone that contains the bracelet, or -1.
+	Zone int
+	// InZone is how long the bracelet has been inside Zone.
+	InZone time.Duration
+}
+
+func (w *World) Truth() []Truth {
+	out := make([]Truth, len(w.bracelets))
+	for i, b := range w.bracelets {
+		out[i] = Truth{ID: b.ID, Point: geo.Point{X: b.x, Y: b.y}, Zone: b.inZone, InZone: time.Duration(b.inZoneS * float64(time.Second))}
+	}
+	return out
+}
+
+func (w *World) zoneAt(x, y float64) int {
+	for i, z := range w.scenario.Zones {
+		if z.Polygon.Contains(geo.Point{X: x, Y: y}) {
+			return i
+		}
+	}
+	return -1
 }
