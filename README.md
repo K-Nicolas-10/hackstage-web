@@ -1,6 +1,14 @@
 # Hackstage web
 
-Go API server: ConnectRPC v2 on `net/http`, Postgres via pgx and sqlc, goose migrations.
+Pulsefield is the working name for the festival dashboard. The Go server embeds the React app and serves the ConnectRPC API. PostgreSQL stores the site and tracking data.
+
+## Live demo
+
+Run `make demo` with Go, Node.js, pnpm and Docker installed. The command builds the app, creates a temporary PostgreSQL container, and starts the server and simulator. Open [localhost:8181/live](http://localhost:8181/live) and use `admin@demo.local` or `viewer@demo.local` with the password printed in the terminal. Use `make demo DEMO_PORT=8182` to change the port.
+
+The simulator sends 100 bracelets through nine gateways. Zone counts start after ten seconds of stable readings. Presentation mode hides navigation and expands the map. Stop with Ctrl+C to remove the demo database and simulator keys. Each run starts fresh.
+
+The demo uses last year's map. The scale of 0.15 m per pixel, zone names, boundaries, capacities and gateway positions are illustrative. In Setup, upload a map, select two points a known distance apart, then save the distance before placing equipment. Changing scale keeps stored coordinates in metres. The live engine reads edits each tick. The simulator loads its layout at startup.
 
 ## Quick start
 
@@ -9,8 +17,11 @@ cp .env.example .env
 make db-up          # Postgres 18 in Docker, host port $POSTGRES_PORT (5433)
 make migrate-up
 make accounts ARGS="create me@example.com admin"
+make web-build
 make run
 ```
+
+Visit [localhost:8080](http://localhost:8080). For frontend development run `cd web && pnpm dev` alongside the server. Vite+ proxies RPCs and map requests to localhost:8080. Use `make build` for the embedded production binary. Run `make generate` after editing protobufs or SQL.
 
 ## Private access
 
@@ -29,7 +40,7 @@ POST JSON to `/hackstage.v1.AuthService/Login` with `email` and `password`. The 
 
 POST `{}` to `/hackstage.v1.AuthService/CurrentUser` or `/hackstage.v1.AuthService/Logout`. Sessions expire seven days after login. Logout ends one session. Any CLI account update ends all sessions for that account.
 
-Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}` and stream `/hackstage.v1.LiveService/Watch`. New RPCs require admin access unless explicitly allowed in the auth interceptor.
+Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}` and stream `/hackstage.v1.LiveService/Watch`. Both roles can read the site with `SiteService.GetSite` and fetch `GET /map/image`. The remaining site RPCs and `PUT /map/image` require admin access. [site.proto](proto/hackstage/v1/site.proto) defines the setup API.
 
 ## Gateways
 
@@ -91,6 +102,8 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `internal/gen` | Generated protobuf and Connect code |
 | `internal/live` | `LiveService.Watch`: fans engine snapshots out to streams |
 | `internal/ping` | Example `PingService` handler |
+| `web/` | Vite+, React, TanStack Router, Query and Form, shadcn/ui, Hugeicons and Connect-ES |
+| `internal/site` | Site configuration, map image, zones and gateways |
 | `internal/simulate` | Simulator scenario, bracelet movement, RSSI model |
 | `proto` | Protobuf sources (buf module) |
 | `migrations` | goose SQL migrations, also the sqlc schema |
@@ -110,7 +123,9 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `make bracelets ARGS=...` | Bracelet CLI |
 | `make simulate ARGS=...` | Simulator |
 
-The protoc plugins are `tool` directives in the main `go.mod`. Their versions match the runtime libraries.
+The Go protoc plugins are `tool` directives in the main `go.mod`. Their versions match the runtime libraries.
+
+Use `make simulate ARGS="live -site"` to read zones and placed gateways from an existing configured database. The simulator uses only gateways with matching tokens in its secrets file. The map dimensions and scale must cover all coordinates.
 
 ## Config
 

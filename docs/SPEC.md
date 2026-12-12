@@ -125,7 +125,7 @@ Calibration: in setup, an admin holds a bracelet 1 m from a gateway and presses 
 
 Details: [ADR 0003](adr/0003-map-in-metres.md).
 
-- An admin uploads one image (PNG, JPEG, or SVG, at most 20 MB). The festival map comes later.
+- An admin uploads one image (PNG, JPEG, or SVG, at most 20 MB). The demo uses the previous festival map.
 - Scale: the admin clicks two points and enters the real distance. The server stores metres per pixel.
 - All coordinates (gateways, zone polygons, positions) are metres from the image top-left corner, with y pointing down.
 - Zones are polygons drawn in the setup editor. Each zone has a name, a kind (`stage`, `bar`, `food`, `camping`, `entrance`, `other`), a colour, and an optional capacity.
@@ -210,7 +210,7 @@ Bracelet IDs are pseudonymous. Pseudonymous location data is still personal data
 
 Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-live-updates-connect-streaming.md).
 
-- `web/`: React, Vite, TypeScript, Connect-ES with TanStack Query, React Router, Tailwind.
+- `web/`: React, Vite+, TypeScript, Connect-ES with TanStack Query, TanStack Router, Tailwind, shadcn/ui and Hugeicons.
 - Map: SVG layers (image, zones, gateways, dots) with d3-zoom for pan and zoom. Charts: d3-sankey for flows, Recharts for bars and lines.
 - Routes:
   - `/login`
@@ -226,7 +226,7 @@ Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-
 
 `cmd/simulate` sends batches through the real ingest API with real gateway tokens.
 
-- Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` registers the zones, gateways (with fallback zones), and bracelets, and writes the tokens and keys to a gitignored file. Simulated bracelets follow the firmware rules for tags and counters. `-rotate` shortens the rotation period for tests. When zones move to the database (milestone 3), the simulator reads them from there.
+- Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` registers the zones, gateways (with fallback zones), and bracelets, and writes the tokens and keys to a gitignored file. Simulated bracelets follow the firmware rules for tags and counters. `-rotate` shortens the rotation period for tests. With `simulate live -site`, the simulator reads zones and provisioned gateway positions from the database at startup.
 - Spawns N bracelets that walk between zones. Stages attract more bracelets during their scheduled sets.
 - RSSI uses the log-distance model, plus Gaussian noise (σ = 4 dB) and 10% packet loss.
 - `cmd/simulate seed --hours 8` writes `zone_visits` and `positions` directly. This gives analytics, replay, and Wrapped some history to show.
