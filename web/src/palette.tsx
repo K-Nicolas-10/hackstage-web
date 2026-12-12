@@ -220,7 +220,7 @@ export function CommandPalette({ admin, signOut }: { admin: boolean; signOut: ()
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="dialogOverlay" />
+        <Dialog.Overlay className="paletteOverlay" />
         <Dialog.Content
           className="palette"
           aria-describedby={undefined}

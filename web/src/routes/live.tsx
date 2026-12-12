@@ -295,7 +295,7 @@ function Live() {
         />
       </div>
       <div className="workspace">
-        {open && (
+        <div className="sidebar" data-open={open} inert={!open}>
           <aside>
             <div className="summary">
               <span className="eyebrow">
@@ -383,7 +383,7 @@ function Live() {
               </TabsContent>
             </Tabs>
           </aside>
-        )}
+        </div>
         <section className="canvas">
           <VenueMap
             site={site}

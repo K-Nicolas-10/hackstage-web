@@ -1,6 +1,6 @@
 import { createRootRoute, Outlet, Link, useLocation, Navigate } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   Activity01Icon,
   MapsIcon,
@@ -25,6 +25,32 @@ const titles: Record<string, string> = {
   '/participation': 'Bracelet handout',
   '/login': 'Sign in',
 }
+function NavIndicator({ path }: { path: string }) {
+  const bar = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const line = bar.current
+    const nav = line?.parentElement
+    if (!line || !nav) return
+    function place() {
+      const link = nav!.querySelector<HTMLElement>('a.active')
+      line!.style.opacity = link ? '1' : '0'
+      if (link)
+        line!.style.transform =
+          'translateX(' + link.offsetLeft + 'px) scaleX(' + link.offsetWidth + ')'
+    }
+    place()
+    // The first placement must not slide in from the left edge.
+    const ready = requestAnimationFrame(() => (line.dataset.ready = ''))
+    const resize = new ResizeObserver(place)
+    nav.querySelectorAll('a').forEach((a) => resize.observe(a))
+    return () => {
+      cancelAnimationFrame(ready)
+      resize.disconnect()
+    }
+  }, [path])
+  return <span ref={bar} className="navIndicator" aria-hidden="true" />
+}
+
 export const Route = createRootRoute({
   component: Root,
   notFoundComponent: () => <Navigate to="/live" />,
@@ -88,6 +114,7 @@ function Root() {
                 Setup
               </Link>
             )}
+            <NavIndicator path={path} />
           </nav>
           <CommandPalette admin={admin} signOut={signOut} />
           <div className="account">
