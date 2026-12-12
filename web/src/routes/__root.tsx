@@ -1,5 +1,6 @@
 import { createRootRoute, Outlet, Link, useLocation, Navigate } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import {
   Activity01Icon,
   MapsIcon,
@@ -11,6 +12,17 @@ import {
 } from '@hugeicons/core-free-icons'
 import { Icon, Brand, Tool } from '@/common'
 import { auth, userOptions, message } from '@/api'
+import { Status, notify } from '@/feedback'
+const titles: Record<string, string> = {
+  '/live': 'Live map',
+  '/intelligence': 'Intelligence',
+  '/replay': 'Replay',
+  '/analytics': 'Analytics',
+  '/lineup': 'Lineup',
+  '/setup': 'Site setup',
+  '/participation': 'Bracelet handout',
+  '/login': 'Sign in',
+}
 export const Route = createRootRoute({
   component: Root,
   notFoundComponent: () => <Navigate to="/live" />,
@@ -26,10 +38,19 @@ function Root() {
   const logout = useMutation({
     mutationFn: () => auth.logout({}),
     onSuccess: () => location.replace('/login'),
+    onError: (e) => notify(message(e), 'error'),
   })
+  useEffect(() => {
+    if (/^\/wrapped(\/|$)/.test(path)) return
+    document.title = (titles[path] ? titles[path] + ' · ' : '') + 'BPConnect'
+  }, [path])
   if (sample || path === '/login' || /^\/wrapped(\/|$)/.test(path)) return <Outlet />
   if (!user.data)
-    return <div className="center">{user.error ? message(user.error) : 'Connecting…'}</div>
+    return (
+      <div className="app">
+        <Status label="Connecting…" error={user.error} retry={() => void user.refetch()} />
+      </div>
+    )
   const admin = user.data.role === 'admin'
   if (!admin && path.startsWith('/setup')) return <Navigate to="/live" />
   return (
@@ -73,7 +94,6 @@ function Root() {
           <Tool title="Sign out" icon={Logout03Icon} onClick={() => logout.mutate()} />
         </div>
       </header>
-      {logout.error && <p role="alert">{message(logout.error)}</p>}
       <Outlet />
     </div>
   )

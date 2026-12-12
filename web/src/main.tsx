@@ -5,6 +5,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { MotionConfig } from 'motion/react'
 import { routeTree } from './routeTree.gen'
 import { query } from './api'
+import { Feedback } from './feedback'
 import './style.css'
 
 const router = createRouter({ routeTree })
@@ -27,6 +28,7 @@ createRoot(document.getElementById('root')!).render(
       ) : (
         <RouterProvider router={router} />
       )}
+      <Feedback />
     </MotionConfig>
   </QueryClientProvider>,
 )

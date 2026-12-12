@@ -12,6 +12,7 @@ import {
 import { historyApi, message, query, siteOptions } from '@/api'
 import { VenueMap, occupancy, attendance } from '@/map'
 import { Icon, Tool } from '@/common'
+import { Status } from '@/feedback'
 import { Button } from '@/components/ui/button'
 import type { GetSiteResponse } from '@/gen/hackstage/v1/site_pb'
 
@@ -53,9 +54,17 @@ function Replay() {
     refetchOnWindowFocus: false,
     refetchInterval: (q) => (q.state.data?.first ? false : 10000),
   })
-  if (range.error || site.error)
-    return <div className="center">{message(range.error ?? site.error)}</div>
-  if (!site.data || !range.data) return <div className="center">Loading recording…</div>
+  if (!site.data || !range.data)
+    return (
+      <Status
+        label="Loading recording…"
+        error={range.error ?? site.error}
+        retry={() => {
+          void range.refetch()
+          void site.refetch()
+        }}
+      />
+    )
   const { first, last } = range.data
   if (!first || !last)
     return (

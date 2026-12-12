@@ -17,6 +17,7 @@ import {
 import { analytics, lineupApi, live, message, siteOptions } from '@/api'
 import { centre, waves, WAVE_AHEAD_MIN } from '@/forecast'
 import { Icon, MapPopover, Tool } from '@/common'
+import { Status } from '@/feedback'
 import { VenueMap, occupancy, attendance, capacityColor } from '@/map'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
@@ -91,7 +92,7 @@ function Meter({ zone, frame }: { zone: Zone; frame?: WatchResponse }) {
 }
 
 function Live() {
-  const { data: site, error } = useQuery({ ...siteOptions, refetchInterval: 15000 })
+  const { data: site, error, refetch } = useQuery({ ...siteOptions, refetchInterval: 15000 })
   const { frame, status } = useLive()
   const lineup = useQuery({
     queryKey: ['lineup'],
@@ -128,7 +129,7 @@ function Live() {
       window.removeEventListener('keydown', escape)
     }
   }, [selected, open])
-  if (!site) return <div className="center">{error ? message(error) : 'Loading map…'}</div>
+  if (!site) return <Status label="Loading map…" error={error} retry={() => void refetch()} />
   const health = (id: string) => frame?.gateways.find((g) => g.gatewayId === id)
   const online = frame?.gateways.filter((g) => g.online).length
   const zone = site.zones.find((z) => z.id === selected)

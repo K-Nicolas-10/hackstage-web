@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { privacy, message, siteOptions, userOptions } from '@/api'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Status, ask, notify } from '@/feedback'
 
 export const Route = createFileRoute('/participation')({ component: Participation })
 const choices = { off: 'No tracking', crowd: 'Crowd only', wrapped: 'Crowd + Wrapped' }
@@ -24,17 +25,19 @@ function Participation() {
     mutationFn: (action: () => Promise<unknown>) => action(),
     onSuccess: async () => {
       await inventory.refetch()
+      notify('Saved')
     },
+    onError: (e) => notify(message(e), 'error'),
   })
   if (user.data?.role !== 'admin' || (site.data && !enabled)) return <Navigate to="/live" />
   const data = inventory.data
   if (!data)
     return (
-      <div className="center">
-        {inventory.error || site.error
-          ? message(inventory.error ?? site.error)
-          : 'Loading devices…'}
-      </div>
+      <Status
+        label="Loading devices…"
+        error={inventory.error ?? site.error}
+        retry={() => void inventory.refetch()}
+      />
     )
   const end = data.endsAt ? new Date(timestampMs(data.endsAt)) : undefined
   const closed = data.retired || (!!end && end.getTime() <= Date.now())
@@ -60,15 +63,19 @@ function Participation() {
         ) : (
           <form
             className="schedule"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
               const date = new Date(String(new FormData(e.currentTarget).get('end')))
               if (
-                confirm(
-                  'Permanently retire all bracelet keys on ' +
+                await ask({
+                  title: 'Schedule permanent retirement?',
+                  body:
+                    'All bracelet keys retire on ' +
                     date.toLocaleString() +
-                    '? This time cannot be changed.',
-                )
+                    '. You cannot change this time later.',
+                  action: 'Schedule retirement',
+                  danger: true,
+                })
               )
                 update.mutate(() =>
                   privacy.setEventEnd({ endsAt: timestampFromMs(date.getTime()), confirmed: true }),
@@ -108,12 +115,6 @@ function Participation() {
           Crowd only contributes to grouped counts. Wrapped also saves minutes per zone. Switching
           away from Wrapped removes those totals.
         </p>
-        {update.error && <p role="alert">{message(update.error)}</p>}
-        {update.isSuccess && (
-          <p role="status" className="online">
-            Saved
-          </p>
-        )}
         {devices.length ? (
           <div className="tableWrap">
             <table>
@@ -145,16 +146,17 @@ function Participation() {
                                 (!end && option !== 'off')
                               }
                               aria-pressed={d.participation === option}
-                              onClick={() => {
+                              onClick={async () => {
                                 if (
                                   option !== 'off' &&
-                                  !confirm(
-                                    'Has the attendee with bracelet #' +
+                                  !(await ask({
+                                    title: 'Record “' + choices[option] + '”?',
+                                    body:
+                                      'Confirm that the attendee with bracelet #' +
                                       d.id +
-                                      ' explicitly chosen “' +
-                                      choices[option] +
-                                      '”?',
-                                  )
+                                      ' chose this option explicitly.',
+                                    action: 'Attendee confirmed',
+                                  }))
                                 )
                                   return
                                 update.mutate(() =>
