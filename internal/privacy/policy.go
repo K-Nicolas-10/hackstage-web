@@ -53,7 +53,9 @@ type Reading struct {
 	ID      int64
 	Gateway string
 	RSSI    float64
-	At      time.Time
+	// Energy is the unsealed advert byte, 0 to 100, or -1 when the bracelet sent none.
+	Energy int16
+	At     time.Time
 }
 
 type Event struct {

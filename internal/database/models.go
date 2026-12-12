@@ -88,9 +88,10 @@ type PrivacyPolicy struct {
 }
 
 type RecapTotal struct {
-	BraceletID int64
-	ZoneID     int64
-	Minutes    int32
+	BraceletID       int64
+	ZoneID           int64
+	Minutes          int32
+	EnergeticMinutes int32
 }
 
 type Session struct {

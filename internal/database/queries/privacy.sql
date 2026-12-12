@@ -19,9 +19,11 @@ DELETE FROM recap_totals WHERE bracelet_id=$1;
 WITH participant AS (
     SELECT id FROM bracelets WHERE id = @bracelet_id AND participation='wrapped' AND decided_at = @decision FOR UPDATE
 )
-INSERT INTO recap_totals(bracelet_id, zone_id, minutes)
-SELECT id, @zone_id::bigint, 1 FROM participant
-ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET minutes=recap_totals.minutes+excluded.minutes;
+INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes)
+SELECT id, @zone_id::bigint, 1, @energetic::int FROM participant
+ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET
+    minutes=recap_totals.minutes+excluded.minutes,
+    energetic_minutes=recap_totals.energetic_minutes+excluded.energetic_minutes;
 
 -- name: EventDevices :many
 SELECT id, key, counter, participation, decided_at, detected

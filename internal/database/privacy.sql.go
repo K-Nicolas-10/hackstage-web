@@ -14,19 +14,27 @@ const addRecapMinutes = `-- name: AddRecapMinutes :exec
 WITH participant AS (
     SELECT id FROM bracelets WHERE id = $2 AND participation='wrapped' AND decided_at = $3 FOR UPDATE
 )
-INSERT INTO recap_totals(bracelet_id, zone_id, minutes)
-SELECT id, $1::bigint, 1 FROM participant
-ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET minutes=recap_totals.minutes+excluded.minutes
+INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes)
+SELECT id, $1::bigint, 1, $4::int FROM participant
+ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET
+    minutes=recap_totals.minutes+excluded.minutes,
+    energetic_minutes=recap_totals.energetic_minutes+excluded.energetic_minutes
 `
 
 type AddRecapMinutesParams struct {
 	ZoneID     int64
 	BraceletID int64
 	Decision   *time.Time
+	Energetic  int32
 }
 
 func (q *Queries) AddRecapMinutes(ctx context.Context, arg AddRecapMinutesParams) error {
-	_, err := q.db.Exec(ctx, addRecapMinutes, arg.ZoneID, arg.BraceletID, arg.Decision)
+	_, err := q.db.Exec(ctx, addRecapMinutes,
+		arg.ZoneID,
+		arg.BraceletID,
+		arg.Decision,
+		arg.Energetic,
+	)
 	return err
 }
 
