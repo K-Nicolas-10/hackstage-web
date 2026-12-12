@@ -5,7 +5,7 @@ export
 TOOL := go tool -modfile=tools/go.mod
 GOOSE := GOOSE_DRIVER=postgres GOOSE_DBSTRING="$(DATABASE_URL)" GOOSE_MIGRATION_DIR=migrations $(TOOL) goose
 
-.PHONY: generate proto sqlc lint build run test tidy db-up db-down migrate-up migrate-down migrate-status migrate-create
+.PHONY: generate proto sqlc lint build run accounts test tidy db-up db-down migrate-up migrate-down migrate-status migrate-create
 
 generate: proto sqlc
 
@@ -21,12 +21,11 @@ lint:
 	go vet ./...
 
 build:
-	go build -o bin/server ./cmd/server
+	go build -o bin/ ./cmd/...
 
 run:
 	go run ./cmd/server
 
-.PHONY: accounts
 accounts:
 	go run ./cmd/accounts $$ARGS
 
