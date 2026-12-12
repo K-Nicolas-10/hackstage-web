@@ -1,0 +1,219 @@
+# Hackstage festival tracking: spec
+
+Status: draft, 2026-12-12. Target: hackathon demo.
+
+## Goal
+
+Track BLE bracelets across festival zones. Show ops staff a live map, give organizers analytics, and give each attendee a "Festival Wrapped" with a Spotify playlist of the sets they saw.
+
+## Scope
+
+| In | Out (deferred) |
+| --- | --- |
+| Gateway ingest API, gateway tokens | Attendee self-location, friend finding |
+| Positioning: zone presence plus best-effort x/y | Precise indoor positioning, fingerprinting |
+| Live map: zone occupancy, bracelet dots, gateway health | Multi-festival / multi-tenant |
+| Zone capacity alerts | Push/SMS notifications |
+| Time-slider replay | Bracelet search and trail UI (API exists) |
+| Zone flows (Sankey), dwell and footfall stats | Ticketing or identity integration |
+| Lineup import, Wrapped page, Spotify playlist | Gateway and bracelet firmware (separate repo) |
+| Simulator CLI | |
+
+## Hardware and scale
+
+- 5 ESP32-C6 gateways running our firmware. Wi-Fi 6 to a local network, BLE 5 scanning.
+- Bracelets: ESP32 or nRF boards running our firmware. Each advertises a fixed bracelet ID.
+- Demo scale: up to 100 bracelets, 5 gateways, one site, one server (laptop or VPS).
+
+The ESP32-C6 shares one 2.4 GHz radio between Wi-Fi and BLE. Gateways send one batch per second to keep Wi-Fi airtime low and the BLE scan duty high.
+
+## Users and roles
+
+| Role | Can |
+| --- | --- |
+| `viewer` (ops, organizers) | Live map, alerts, replay, analytics |
+| `admin` | Everything above, plus site setup, gateways, zones, lineup, bracelets |
+| Gateway (token) | `IngestService.ReportSightings` only |
+| Public (claim code) | `WrappedService.GetWrapped` for one bracelet |
+
+## System overview
+
+```
+bracelet ──BLE adv──▶ ESP32-C6 gateway ──HTTP POST 1/s──▶ Go server ──▶ Postgres
+                                                           │  positioning engine (in-process, 1 Hz)
+                                                           │  zone visits, alerts
+                                                           ▼
+                                          React SPA (Connect-ES, server streaming)
+```
+
+One Go binary serves the ConnectRPC API, the ingest endpoint, map images, and the built SPA.
+
+## Firmware contract
+
+The firmware repo implements this contract. `proto/hackstage/v1/ingest.proto` is the source of truth.
+
+Bracelet advertisement:
+- Interval 250 ms, TX power 0 dBm, non-connectable.
+- Manufacturer data: company ID `0xFFFF` (test ID), magic `"HS"`, version `0x01`, bracelet ID (`uint32`, little endian), battery percent (`uint8`).
+
+Gateway:
+- Scans continuously. Ignores advertisements without the `"HS"` magic.
+- Aggregates per bracelet per 1 s window: mean RSSI, max RSSI, packet count, age of the last packet.
+- Sends one batch per second: `POST /hackstage.v1.IngestService/ReportSightings`, `Content-Type: application/json`, `Authorization: Bearer <gateway token>`.
+- Retries a failed batch once, then drops it. Buffers at most 10 s of batches.
+
+```json
+{
+  "firmwareVersion": "0.1.0",
+  "uptimeMs": 123456,
+  "sightings": [
+    { "braceletId": 1042, "rssiMean": -71, "rssiMax": -66, "count": 4, "ageMs": 180, "battery": 87 }
+  ]
+}
+```
+
+The server derives `seen_at = received_at - age_ms`. Gateways need no clock sync.
+
+## Positioning
+
+Details and trade-offs: [ADR 0002](adr/0002-zone-first-positioning.md).
+
+Per bracelet, every second:
+1. Take sightings from the last 5 s per gateway. Use the median RSSI per gateway.
+2. Convert RSSI to distance with the log-distance model: `d = 10^((rssi_1m − rssi) / (10·n))`. `rssi_1m` and `n` are per gateway. Defaults: `rssi_1m = −59`, `n = 2.5`.
+3. Estimate the position:
+   - 3 or more gateways: weighted least-squares trilateration (Gauss-Newton, weights `1/d²`), clamped to the map bounds.
+   - 2 gateways: a point on the line between them, weighted by distance.
+   - 1 gateway: the gateway position.
+4. Smooth with an exponential moving average (α = 0.3). Store an uncertainty radius in metres.
+5. Resolve the zone. If the uncertainty radius is at most 8 m, use the zone polygon that contains the point. Otherwise, use the zone of the strongest gateway.
+6. Apply hysteresis. A bracelet enters a zone after 10 s of steady readings. It leaves after 30 s without them. It is "lost" after 60 s with no sightings.
+
+Wrapped, analytics, alerts, and flows use zone visits only. Live map dots use the x/y estimate and show the uncertainty radius.
+
+Calibration: in setup, an admin holds a bracelet 1 m from a gateway and presses "Calibrate". The server records the median RSSI over 10 s as `rssi_1m`.
+
+## Map
+
+Details: [ADR 0003](adr/0003-map-in-metres.md).
+
+- An admin uploads one image (PNG, JPEG, or SVG, at most 20 MB). The festival map comes later.
+- Scale: the admin clicks two points and enters the real distance. The server stores metres per pixel.
+- All coordinates (gateways, zone polygons, positions) are metres from the image top-left corner, with y pointing down.
+- Zones are polygons drawn in the setup editor. Each zone has a name, a kind (`stage`, `bar`, `food`, `camping`, `entrance`, `other`), a colour, and an optional capacity.
+- Each gateway has a position and a fallback zone.
+
+## Data model
+
+New migrations. Names are indicative.
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `site` | `id`, `name`, `timezone`, `map_image bytea`, `map_mime`, `map_width_px`, `map_height_px`, `metres_per_px` | One row |
+| `gateways` | `id text` (name, e.g. `gw-main-1`), `token_hash`, `x_m`, `y_m`, `zone_id`, `rssi_1m`, `path_loss_n`, `firmware_version`, `last_seen_at`, `last_uptime_ms` | Token shown once at creation |
+| `zones` | `id`, `name`, `kind`, `color`, `polygon jsonb` (`[[x,y],…]` in m), `capacity int null` | |
+| `bracelets` | `id bigint` (advertised ID), `claim_code text unique`, `battery`, `last_seen_at` | No personal data |
+| `sightings` | `gateway_id`, `bracelet_id`, `rssi_mean`, `rssi_max`, `count`, `seen_at` | Raw data. Index on `seen_at`. Keep 7 days |
+| `positions` | `bracelet_id`, `at`, `x_m`, `y_m`, `radius_m`, `zone_id` | Every 2 s per active bracelet. Used by replay. Keep 30 days |
+| `zone_visits` | `bracelet_id`, `zone_id`, `entered_at`, `left_at null` | Open while present. Used by stats, flows, and Wrapped |
+| `alerts` | `id`, `zone_id`, `level` (`warn`, `critical`), `opened_at`, `closed_at`, `peak_count` | |
+| `performances` | `id`, `zone_id` (stage), `artist`, `spotify_artist_id null`, `starts_at`, `ends_at` | Lineup |
+| `wrapped` | `bracelet_id`, `generated_at`, `stats jsonb`, `playlist_url` | Cached result |
+
+The engine keeps live state (smoothing, hysteresis, current zone) in memory. On restart it rebuilds that state from the last 60 s of sightings and the open `zone_visits`.
+
+## API (ConnectRPC)
+
+Sketch only. Final shapes live in `proto/hackstage/v1/`.
+
+| Service | RPC | Auth |
+| --- | --- | --- |
+| `IngestService` | `ReportSightings` | Gateway token |
+| `SiteService` | `GetSite`, `UpdateSite`, `SetScale` | viewer read, admin write |
+| `GatewayService` | `ListGateways`, `CreateGateway` (returns token once), `UpdateGateway`, `RotateToken`, `DeleteGateway`, `Calibrate` | viewer read, admin write |
+| `ZoneService` | `ListZones`, `CreateZone`, `UpdateZone`, `DeleteZone` | viewer read, admin write |
+| `LiveService` | `Watch` (server stream, 1 snapshot/s: zone counts, bracelet dots, gateway health, open alerts) | viewer |
+| `HistoryService` | `GetFrames(from, to, step)` for replay | viewer |
+| `AnalyticsService` | `GetZoneStats(from, to)` (footfall, unique visitors, median dwell), `GetFlows(from, to)` (zone→zone counts) | viewer |
+| `BraceletService` | `ListBracelets`, `RegisterBracelets` (generates claim codes), `GetTrail` | admin |
+| `LineupService` | `ListPerformances`, `ImportPerformances` (CSV), `UpdatePerformance` | viewer read, admin write |
+| `WrappedService` | `GetWrapped(claim_code)`, `DeleteMyData(claim_code)` | Public, rate limited |
+
+Plain HTTP (not Connect): `GET /map/image` and `PUT /map/image` (admin). These keep large bodies out of protobuf.
+
+The auth interceptor gains two exceptions. Ingest RPCs check gateway tokens. Wrapped RPCs are public. Viewer access becomes an explicit allowlist of read RPCs. Everything else stays admin only.
+
+## Alerts
+
+- Zones with a capacity get `warn` at 80% and `critical` at 100% of current occupancy.
+- An alert closes when occupancy stays below 70% for 60 s.
+- Gateway offline (no batch for 15 s) appears in the live view as a health warning, not an alert.
+
+## Analytics
+
+- Footfall per zone per hour: count of visits entered.
+- Unique visitors per zone per day.
+- Dwell: median and p90 visit length per zone.
+- Flows: count of transitions from zone A to zone B, where the next visit starts within 5 min of leaving A. Shown as a Sankey per selected window.
+- Replay: frames from `positions` at the chosen step (default 10 s). The slider plays them back at 1×, 10×, or 60×.
+
+## Festival Wrapped
+
+- Each bracelet has a printed claim code (10 chars, Crockford base32, about 50 bits) and a QR code linking to `/wrapped/<code>`.
+- The page is mobile first and needs no login. It shows total time on site, time per zone, top stage, longest set attended, and the artists seen.
+- "Saw an artist" means the visit overlapped the performance by at least 15 min, or by at least 50% of the set.
+- The playlist takes the top 3 tracks per artist seen, ordered by when the set was played. The server creates it in the festival Spotify account and makes it public. The page links to it. See [ADR 0007](adr/0007-spotify-festival-account.md).
+- Wrapped generation runs on demand once the attendee's last visit has closed, and is cached. An admin can trigger it for all bracelets.
+- Lineup import: a CSV with columns `stage,artist,starts_at,ends_at,spotify_artist_id`. If an ID is empty, the server resolves it with Spotify search and an admin confirms it.
+
+## Privacy (GDPR)
+
+Details: [ADR 0006](adr/0006-pseudonymous-bracelets.md).
+
+Bracelet IDs are pseudonymous. Pseudonymous location data is still personal data under GDPR. For the demo:
+- Store no names, emails, or ticket IDs.
+- Give notice at bracelet handout. Wearing the bracelet is opt-in.
+- Retention: sightings 7 days, positions 30 days, zone visits and Wrapped 90 days. A daily job deletes older rows.
+- `DeleteMyData(claim_code)` deletes all rows for that bracelet.
+- A real event needs a DPIA and a legal basis review first. Attendee location and friend features wait until then.
+
+## Frontend
+
+Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-live-updates-connect-streaming.md).
+
+- `web/`: React, Vite, TypeScript, Connect-ES with TanStack Query, React Router, Tailwind.
+- Map: SVG layers (image, zones, gateways, dots) with d3-zoom for pan and zoom. Charts: d3-sankey for flows, Recharts for bars and lines.
+- Routes:
+  - `/login`
+  - `/live`: map with zones coloured by occupancy and capacity, bracelet dots, gateway health, alerts panel
+  - `/replay`: map with a time slider
+  - `/analytics`: footfall, dwell, Sankey
+  - `/setup` (admin): map upload, scale, gateway placement and calibration, zone polygon editor
+  - `/lineup` (admin): CSV import and Spotify ID confirmation
+  - `/bracelets` (admin): register bracelets, print claim codes and QR codes
+  - `/wrapped/:code` (public)
+
+## Simulator
+
+`cmd/simulate` sends batches through the real ingest API with real gateway tokens.
+
+- Loads gateways and zones from the database.
+- Spawns N bracelets that walk between zones. Stages attract more bracelets during their scheduled sets.
+- RSSI uses the log-distance model, plus Gaussian noise (σ = 4 dB) and 10% packet loss.
+- `cmd/simulate seed --hours 8` writes `zone_visits` and `positions` directly. This gives analytics, replay, and Wrapped some history to show.
+
+## Milestones
+
+1. **Ingest:** ingest proto, gateway CLI and tokens, sightings storage, simulator in live mode. Then hand the firmware contract to the firmware repo.
+2. **Engine:** positioning, zone resolution, zone visits, `LiveService.Watch`.
+3. **Web shell and live map:** Vite app, Go embedding, login, `/live`, `/setup`.
+4. **Analytics:** alerts, replay, analytics, Sankey, simulator seed mode.
+5. **Wrapped:** lineup import, Wrapped page, Spotify playlist, retention job, delete my data.
+
+## Open questions
+
+- Festival map image and the real distance for scale.
+- Lineup data, and whether stages map one-to-one to zones.
+- Network on site: does a local router serve gateways and the server? Is the server on site or on a VPS?
+- Gateway mounting height and power. Both affect `rssi_1m` and `n`.
+- Festival Spotify account and app registration. Check the current Spotify Web API access rules for playlist creation and artist top tracks.

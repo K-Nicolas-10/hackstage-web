@@ -49,6 +49,7 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `proto` | Protobuf sources (buf module) |
 | `migrations` | goose SQL migrations, also the sqlc schema |
 | `tools/go.mod` | buf, sqlc and goose, isolated from app dependencies |
+| `docs` | [Spec](docs/SPEC.md) and [ADRs](docs/adr/) for festival tracking |
 
 ## Commands
 

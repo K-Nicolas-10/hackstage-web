@@ -1,0 +1,27 @@
+# 0002: Zone-first positioning, best-effort trilateration
+
+Status: accepted, 2026-12-12
+
+## Context
+
+We want both a dot on the map (x/y) and reliable "time spent at stage X" for Wrapped and analytics. We have 5 gateways outdoors. BLE RSSI varies by 5–10 dB from body shadowing, crowd density, and orientation. With few gateways, RSSI trilateration typically errs by 5–10 m or more.
+
+## Decision
+
+- Estimate x/y with weighted least-squares trilateration on median-filtered RSSI, using a per-gateway log-distance model. Smooth it with an EMA. Report an uncertainty radius.
+- Resolve the zone from the polygon that contains the point, but only when the uncertainty is at most 8 m. Otherwise use the fallback zone of the strongest gateway.
+- Apply hysteresis to zone changes: enter after 10 s, leave after 30 s.
+- Analytics, alerts, flows, and Wrapped read zone visits only, never raw x/y.
+
+## Alternatives
+
+- **One gateway = one zone:** most robust, but it cannot draw dots or zones without a gateway.
+- **RSSI fingerprinting (kNN):** more accurate, but it needs a survey walk over the whole site, and the crowd at showtime differs from the survey.
+- **AoA (BLE 5.1 direction finding):** needs antenna arrays. The ESP32-C6 does not support it.
+
+## Consequences
+
+- Dots look plausible but are approximate. The UI shows the uncertainty circle.
+- Calibration per gateway (`rssi_1m`, `n`) matters. Setup includes a calibration step.
+- Gateway placement drives accuracy. Place gateways on zone borders at 2–3 m height, with clear line of sight. Avoid metal stage structures.
+- The engine sits behind an interface. We can swap in fingerprinting later without changing consumers.
