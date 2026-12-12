@@ -17,6 +17,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
 	"github.com/bmardale/hackstage-web/internal/gen/hackstage/v1/hackstagev1connect"
+	"github.com/bmardale/hackstage-web/internal/ingest"
 	"github.com/bmardale/hackstage-web/internal/ping"
 )
 
@@ -50,6 +51,7 @@ func run() error {
 	rpc := connect.NewServer(authentication.Intercept)
 	hackstagev1connect.RegisterAuthServiceHandler(rpc, authentication)
 	hackstagev1connect.RegisterPingServiceHandler(rpc, ping.NewService(queries))
+	hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewService(pool))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, rpc)
