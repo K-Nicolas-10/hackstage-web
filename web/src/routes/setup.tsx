@@ -1,9 +1,19 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Upload04Icon, Undo03Icon, Add01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
-import { siteApi, siteOptions, message, query } from '@/api'
+import {
+  Upload04Icon,
+  Undo03Icon,
+  Add01Icon,
+  ArrowRight01Icon,
+  Tick02Icon,
+  Copy01Icon,
+  MusicNote03Icon,
+  UserMultipleIcon,
+} from '@hugeicons/core-free-icons'
+import { lineupApi, siteApi, siteOptions, message, query } from '@/api'
 import { Icon } from '@/common'
+import { Status, ask, notify } from '@/feedback'
 import { VenueMap, type XY } from '@/map'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,22 +22,40 @@ import type { GetSiteResponse } from '@/gen/hackstage/v1/site_pb'
 
 export const Route = createFileRoute('/setup')({ component: Setup })
 function Setup() {
-  const { data, error } = useQuery(siteOptions)
+  const { data, error, refetch } = useQuery(siteOptions)
   return data ? (
     <Editor site={data} />
   ) : (
-    <div className="center">{error ? message(error) : 'Loading…'}</div>
+    <Status label="Loading site…" error={error} retry={() => void refetch()} />
   )
 }
 
 type Mode = 'Map' | 'Zones' | 'Gateways'
+const count = (n: number, noun: string) => (n ? n + ' ' + noun + (n === 1 ? '' : 's') : 'None')
+const timezones = Intl.supportedValuesOf('timeZone')
 function Editor({ site }: { site: GetSiteResponse }) {
   const [mode, setMode] = useState<Mode>('Map')
   const [id, setId] = useState<bigint | string>()
   const [points, setPoints] = useState<XY[]>([])
   const [token, setToken] = useState('')
-  const [notice, setNotice] = useState('')
   const [drawing, setDrawing] = useState(false)
+  const lineup = useQuery({
+    queryKey: ['lineup'],
+    queryFn: ({ signal }) => lineupApi.listPerformances({}, { signal }),
+  })
+  const steps = [
+    {
+      mode: 'Map',
+      done: site.width > 0,
+      detail: site.width ? Number(site.metresPerPx.toPrecision(3)) + ' m/px' : 'Upload',
+    },
+    { mode: 'Zones', done: site.zones.length > 0, detail: count(site.zones.length, 'zone') },
+    {
+      mode: 'Gateways',
+      done: site.gateways.length > 0,
+      detail: count(site.gateways.length, 'gateway'),
+    },
+  ] as const
   const zone = site.zones.find((z) => z.id === id)
   const gateway = site.gateways.find((g) => g.id === id)
   const isZone = mode === 'Zones'
@@ -38,7 +66,7 @@ function Editor({ site }: { site: GetSiteResponse }) {
       await query.invalidateQueries({ queryKey: ['site'] })
       reset(mode)
       setToken(result?.token ?? '')
-      setNotice('Changes saved')
+      notify('Changes saved')
     },
   })
   function reset(next: Mode, key?: string | bigint) {
@@ -46,7 +74,6 @@ function Editor({ site }: { site: GetSiteResponse }) {
     setId(key)
     setPoints([])
     setDrawing(false)
-    setNotice('')
     setToken('')
     write.reset()
   }
@@ -103,12 +130,22 @@ function Editor({ site }: { site: GetSiteResponse }) {
       )
     }
   }
-  function remove() {
-    if (zone && confirm('Delete ' + zone.name + ' and its visit history?'))
+  async function remove() {
+    const name = zone?.name ?? gateway?.id
+    const confirmed = await ask({
+      title: 'Delete ' + name + '?',
+      body: zone
+        ? 'This also deletes the visit history of the zone.'
+        : 'This also deletes the sightings of the gateway.',
+      action: 'Delete',
+      danger: true,
+    })
+    if (!confirmed) return
+    if (zone)
       write.mutate(async () => {
         await siteApi.deleteZone({ id: zone.id })
       })
-    if (gateway && confirm('Delete ' + gateway.id + ' and its sightings?'))
+    else if (gateway)
       write.mutate(async () => {
         await siteApi.deleteGateway({ id: gateway.id })
       })
@@ -125,17 +162,16 @@ function Editor({ site }: { site: GetSiteResponse }) {
     <main className="workspace setup">
       <aside>
         <h1>Site setup</h1>
-        {site.eventMode && (
-          <Link to="/participation" className="block text-primary mb-4">
-            Bracelet handout →
-          </Link>
-        )}
         <fieldset disabled={write.isPending || !!token}>
           <Tabs value={mode} onValueChange={(v) => reset(v as Mode)}>
-            <TabsList className="w-full">
-              {(['Map', 'Zones', 'Gateways'] as const).map((m) => (
-                <TabsTrigger key={m} value={m}>
-                  {m}
+            <TabsList className="setupSteps">
+              {steps.map((step, i) => (
+                <TabsTrigger key={step.mode} value={step.mode}>
+                  <i data-done={step.done || undefined}>
+                    {step.done ? <Icon icon={Tick02Icon} size={13} /> : i + 1}
+                  </i>
+                  {step.mode}
+                  <small>{step.detail}</small>
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -146,15 +182,26 @@ function Editor({ site }: { site: GetSiteResponse }) {
             <h2>Gateway token</h2>
             <p>Save this token now. It appears only once.</p>
             <code>{token}</code>
-            <Button onClick={() => setToken('')}>Done</Button>
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  navigator.clipboard.writeText(token).then(
+                    () => notify('Token copied'),
+                    () => notify('Copy failed. Select the token instead.', 'error'),
+                  )
+                }
+              >
+                <Icon icon={Copy01Icon} />
+                Copy
+              </Button>
+              <Button className="flex-1" onClick={() => setToken('')}>
+                Done
+              </Button>
+            </div>
           </div>
         ) : (
           <fieldset disabled={write.isPending}>
-            {notice && (
-              <p className="online mt-4" role="status">
-                {notice}
-              </p>
-            )}
             {!isMap && id === undefined ? (
               <>
                 <Button
@@ -169,12 +216,37 @@ function Editor({ site }: { site: GetSiteResponse }) {
                   Add {isZone ? 'zone' : 'gateway'}
                 </Button>
                 {!site.width && <p className="muted">Upload a map first.</p>}
-                {(isZone ? site.zones : site.gateways).map((item) => (
-                  <button className="row" key={item.id} onClick={() => select(item.id)}>
-                    {'name' in item ? item.name : item.id}
-                    <Icon icon={ArrowRight01Icon} />
-                  </button>
-                ))}
+                {isZone
+                  ? site.zones.map((z) => (
+                      <button className="row setupRow" key={z.id} onClick={() => select(z.id)}>
+                        <i style={{ background: z.color }} />
+                        <span>
+                          {z.name}
+                          <small>
+                            {z.kind} · {z.capacity ? 'capacity ' + z.capacity : 'no capacity'}
+                          </small>
+                        </span>
+                        <Icon icon={ArrowRight01Icon} />
+                      </button>
+                    ))
+                  : site.gateways.map((g) => (
+                      <button className="row setupRow" key={g.id} onClick={() => select(g.id)}>
+                        <span>
+                          {g.id}
+                          <small>
+                            {site.zones.find((z) => z.id === g.zoneId)?.name ?? 'No fallback zone'}
+                          </small>
+                        </span>
+                        <Icon icon={ArrowRight01Icon} />
+                      </button>
+                    ))}
+                {!(isZone ? site.zones : site.gateways).length && site.width > 0 && (
+                  <p className="muted">
+                    {isZone
+                      ? 'Draw zones around stages, bars and entrances. Counts and capacity alerts use them.'
+                      : 'Place each gateway where it hangs. Coverage rings show its expected range.'}
+                  </p>
+                )}
               </>
             ) : (
               <form
@@ -192,7 +264,18 @@ function Editor({ site }: { site: GetSiteResponse }) {
                     </label>
                     <label>
                       Time zone
-                      <Input required name="timezone" defaultValue={site.timezone} />
+                      <Input
+                        required
+                        name="timezone"
+                        list="timezones"
+                        autoComplete="off"
+                        defaultValue={site.timezone}
+                      />
+                      <datalist id="timezones">
+                        {timezones.map((z) => (
+                          <option key={z} value={z} />
+                        ))}
+                      </datalist>
                     </label>
                     <label className="upload">
                       <Icon icon={Upload04Icon} />
@@ -200,17 +283,19 @@ function Editor({ site }: { site: GetSiteResponse }) {
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/svg+xml"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const f = e.target.files?.[0]
+                          e.target.value = ''
                           if (
                             f &&
                             (!site.width ||
-                              confirm(
-                                'Replace the map? Existing coordinates stay in metres. Check the scale afterwards.',
-                              ))
+                              (await ask({
+                                title: 'Replace the map?',
+                                body: 'Existing coordinates stay in metres. Check the scale afterwards.',
+                                action: 'Replace map',
+                              })))
                           )
                             upload(f)
-                          e.target.value = ''
                         }}
                       />
                     </label>
@@ -225,6 +310,13 @@ function Editor({ site }: { site: GetSiteResponse }) {
                         <p className="muted">
                           Pick two points on the map. Enter their real distance. Check a second pair
                           for distortion.
+                        </p>
+                        <p className="setupHint" aria-live="polite">
+                          {points.length === 0
+                            ? 'Click the first point on the map.'
+                            : points.length === 1
+                              ? 'Click the second point.'
+                              : 'Both points set. Enter the distance between them.'}
                         </p>
                         {points.length === 2 && (
                           <label>
@@ -338,8 +430,15 @@ function Editor({ site }: { site: GetSiteResponse }) {
                         type="button"
                         variant="outline"
                         className="mt-3"
-                        onClick={() => {
-                          if (confirm('Invalidate the current gateway token?'))
+                        onClick={async () => {
+                          if (
+                            await ask({
+                              title: 'Rotate the token of ' + gateway.id + '?',
+                              body: 'The gateway stops reporting until it uses the new token.',
+                              action: 'Rotate token',
+                              danger: true,
+                            })
+                          )
                             write.mutate(() => siteApi.rotateToken({ id: gateway.id }))
                         }}
                       >
@@ -379,6 +478,28 @@ function Editor({ site }: { site: GetSiteResponse }) {
             {write.error && <p role="alert">{message(write.error)}</p>}
           </fieldset>
         )}
+        <div className="setupNext">
+          <Link to="/lineup">
+            <Icon icon={MusicNote03Icon} size={17} />
+            <span>
+              Lineup
+              <small>
+                {lineup.data ? count(lineup.data.performances.length, 'set') : 'Set times'}
+              </small>
+            </span>
+            <Icon icon={ArrowRight01Icon} size={16} />
+          </Link>
+          {site.eventMode && (
+            <Link to="/participation">
+              <Icon icon={UserMultipleIcon} size={17} />
+              <span>
+                Bracelet handout
+                <small>Opt-ins and retirement</small>
+              </span>
+              <Icon icon={ArrowRight01Icon} size={16} />
+            </Link>
+          )}
+        </div>
       </aside>
       <section className="canvas">
         <VenueMap
