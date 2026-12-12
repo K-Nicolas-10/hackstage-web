@@ -25,7 +25,7 @@ The server initially recognizes counters 0–1024 inclusive. Its lookup window s
 
 ### Packet construction
 
-Decode the key from hex to 16 raw bytes. Take the movement energy, an integer from 0 to 100 averaged over one rotation. Use zero-based byte indexes.
+Decode the key from hex to 16 raw bytes. Take the movement energy, an integer from 0 to 100 averaged over the last minute. Refresh byte 18 every minute without changing the tag or address. Sample the accelerometer in short bursts and let it sleep in between. Use zero-based byte indexes.
 
 ```text
 message = 48 53 76 32 || uint32_big_endian(counter)

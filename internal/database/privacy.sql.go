@@ -12,10 +12,16 @@ import (
 
 const addRecapMinutes = `-- name: AddRecapMinutes :exec
 WITH participant AS (
-    SELECT id FROM bracelets WHERE id = $2 AND participation='wrapped' AND decided_at = $3 FOR UPDATE
+    SELECT id FROM bracelets WHERE id = $3 AND participation='wrapped' AND decided_at = $4 FOR UPDATE
+), slot AS (
+    INSERT INTO recap_energy(bracelet_id, slot_at, zone_id, energy)
+    SELECT id, $5::timestamptz, $1::bigint, $6::int FROM participant
+    ON CONFLICT (bracelet_id, slot_at) DO UPDATE SET
+        zone_id=excluded.zone_id,
+        energy=recap_energy.energy+excluded.energy
 )
 INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes)
-SELECT id, $1::bigint, 1, $4::int FROM participant
+SELECT id, $1::bigint, 1, $2::int FROM participant
 ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET
     minutes=recap_totals.minutes+excluded.minutes,
     energetic_minutes=recap_totals.energetic_minutes+excluded.energetic_minutes
@@ -23,17 +29,21 @@ ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET
 
 type AddRecapMinutesParams struct {
 	ZoneID     int64
+	Energetic  int32
 	BraceletID int64
 	Decision   *time.Time
-	Energetic  int32
+	SlotAt     time.Time
+	Energy     int32
 }
 
 func (q *Queries) AddRecapMinutes(ctx context.Context, arg AddRecapMinutesParams) error {
 	_, err := q.db.Exec(ctx, addRecapMinutes,
 		arg.ZoneID,
+		arg.Energetic,
 		arg.BraceletID,
 		arg.Decision,
-		arg.Energetic,
+		arg.SlotAt,
+		arg.Energy,
 	)
 	return err
 }
@@ -52,7 +62,8 @@ func (q *Queries) BindMode(ctx context.Context, mode string) error {
 }
 
 const clearRecap = `-- name: ClearRecap :exec
-DELETE FROM recap_totals WHERE bracelet_id=$1
+WITH energy AS (DELETE FROM recap_energy WHERE recap_energy.bracelet_id=$1::bigint)
+DELETE FROM recap_totals WHERE recap_totals.bracelet_id=$1::bigint
 `
 
 func (q *Queries) ClearRecap(ctx context.Context, braceletID int64) error {
@@ -255,6 +266,8 @@ WITH expired AS (
     SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at <= now() - interval '24 hours'
 ), sets AS (
     DELETE FROM recap_sets WHERE EXISTS (SELECT 1 FROM expired)
+), energy AS (
+    DELETE FROM recap_energy WHERE EXISTS (SELECT 1 FROM expired)
 )
 DELETE FROM recap_totals WHERE EXISTS (SELECT 1 FROM expired)
 `
@@ -387,6 +400,35 @@ func (q *Queries) Participants(ctx context.Context) ([]ParticipantsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const peakEnergy = `-- name: PeakEnergy :one
+WITH windows AS (
+    SELECT slot_at, sum(energy) OVER (ORDER BY slot_at RANGE BETWEEN CURRENT ROW AND interval '25 minutes' FOLLOWING) AS energy
+    FROM recap_energy WHERE bracelet_id = $1
+), best AS (
+    SELECT slot_at, energy FROM windows ORDER BY energy DESC, slot_at LIMIT 1
+)
+SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, (
+    SELECT r.zone_id FROM recap_energy r
+    WHERE r.bracelet_id = $1 AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
+    ORDER BY r.energy DESC, r.slot_at LIMIT 1
+)::bigint AS zone_id
+FROM best
+`
+
+type PeakEnergyRow struct {
+	StartsAt time.Time
+	Energy   int64
+	ZoneID   int64
+}
+
+// PeakEnergy sums energy over 30-minute windows that start on a slot. Absent minutes add nothing.
+func (q *Queries) PeakEnergy(ctx context.Context, braceletID int64) (PeakEnergyRow, error) {
+	row := q.db.QueryRow(ctx, peakEnergy, braceletID)
+	var i PeakEnergyRow
+	err := row.Scan(&i.StartsAt, &i.Energy, &i.ZoneID)
+	return i, err
 }
 
 const retireDevices = `-- name: RetireDevices :exec
