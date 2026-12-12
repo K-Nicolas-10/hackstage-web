@@ -1706,6 +1706,39 @@ form label.upload {
     rotate: 1turn;
   }
 }
+.chainLoader {
+  display: flex;
+  color: var(--primary);
+}
+.chainLoader i {
+  width: 26px;
+  height: 16px;
+  border: 3.5px solid;
+  border-radius: 99px;
+}
+.chainLoader i + i {
+  margin-left: -9px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chainLoader i {
+    animation: chain-pulse 0.9s ease-in-out infinite both;
+  }
+  .chainLoader i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .chainLoader i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes chain-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
 .dialogOverlay,
 .paletteOverlay {
   position: fixed;
@@ -2388,5 +2421,188 @@ tr:hover .zoneLink svg,
 @media (prefers-reduced-motion: reduce) {
   .feedStatus {
     translate: -50% 0;
+  }
+}
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.3em;
+  font-size: min(13vw, 104px);
+  /* Stretches the whole reveal. 1 is the original 2.7 s cut. */
+  --pace: 1.3;
+  background: #101214a6;
+  backdrop-filter: blur(18px);
+  transition:
+    background-color 0.7s var(--ease-out) 0.25s,
+    backdrop-filter 0.7s var(--ease-out) 0.25s,
+    opacity 0.45s var(--ease-out);
+}
+.splash.leave {
+  background-color: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.splashing .status {
+  visibility: hidden;
+}
+.splash.leave:not(.fly) {
+  opacity: 0;
+}
+.splash.leave .splashWord,
+.splash.leave p {
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-out);
+}
+.splash.fly .splashBP {
+  translate: var(--fly-x) var(--fly-y);
+  scale: var(--fly-scale);
+  transition:
+    translate 1s var(--ease-in-out),
+    scale 1s var(--ease-in-out);
+}
+.splash.fly .splashBP #chain {
+  opacity: 1;
+  transition: opacity 0.4s 0.4s;
+}
+.splashing .brand img {
+  visibility: hidden;
+}
+.splash > svg {
+  position: absolute;
+}
+.splashMark {
+  display: flex;
+  align-items: baseline;
+  gap: 0.05em;
+}
+.splashBP {
+  position: relative;
+  z-index: 1;
+  display: block;
+  --dock: 2.25em;
+}
+.splashBP svg {
+  display: block;
+  width: auto;
+  height: 0.8em;
+}
+.splashBP #chain {
+  opacity: 0;
+}
+.splashWord {
+  display: flex;
+  color: #fff;
+  font:
+    italic 800 1em/1 'Montserrat Variable',
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.splashWord > span {
+  position: relative;
+}
+.splashWord span span {
+  display: inline-block;
+}
+.splashWord i {
+  position: absolute;
+  top: 0.35em;
+  left: 50%;
+  width: 0.9em;
+  height: 0.5em;
+  margin-left: -0.45em;
+  border: 0.09em solid;
+  border-radius: 1em;
+  opacity: 0;
+}
+.splash p {
+  font-size: max(15px, 0.17em);
+  font-weight: 500;
+  color: #f2f4f4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .splashBP {
+    animation: splash-dock calc(1.1s * var(--pace)) var(--ease-in-out) both;
+  }
+  .splashBP #chain {
+    animation: splash-unlink calc(0.4s * var(--pace)) var(--ease-out) calc(0.5s * var(--pace))
+      backwards;
+  }
+  .splashWord {
+    animation:
+      splash-clip calc(1.15s * var(--pace)) step-end,
+      splash-goo calc(0.8s * var(--pace)) step-end calc(1.15s * var(--pace));
+  }
+  .splashWord i {
+    animation:
+      splash-pull calc(0.65s * var(--pace)) var(--ease-in-out) calc(0.45s * var(--pace)) backwards,
+      splash-melt calc(0.4s * var(--pace)) ease-in calc((1.15s + var(--i) * 55ms) * var(--pace))
+        backwards;
+  }
+  .splashWord span span {
+    animation: splash-letter calc(0.45s * var(--pace)) var(--ease-out)
+      calc((1.2s + var(--i) * 55ms) * var(--pace)) backwards;
+  }
+  .splash p {
+    animation: splash-rise calc(0.5s * var(--pace)) var(--ease-out) calc(1.8s * var(--pace))
+      backwards;
+  }
+  @keyframes splash-dock {
+    0% {
+      opacity: 0;
+      transform: translateX(var(--dock)) scale(1.5);
+    }
+    22%,
+    42% {
+      opacity: 1;
+      transform: translateX(var(--dock)) scale(1.3);
+    }
+  }
+  @keyframes splash-unlink {
+    from {
+      opacity: 1;
+    }
+    to {
+      transform: translateX(160px);
+    }
+  }
+  /* The clip hides links until they pass the edge of the P, so the chain seems to come out of it. */
+  @keyframes splash-clip {
+    from {
+      clip-path: inset(-50% -50% -50% 0);
+    }
+  }
+  @keyframes splash-goo {
+    from {
+      filter: url(#splash-goo);
+    }
+  }
+  @keyframes splash-pull {
+    from {
+      translate: -4.6em 0;
+    }
+  }
+  @keyframes splash-melt {
+    from {
+      opacity: 1;
+    }
+    to {
+      scale: 0.5;
+    }
+  }
+  @keyframes splash-letter {
+    from {
+      opacity: 0;
+      scale: 1.2 0.7;
+    }
+  }
+  @keyframes splash-rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
   }
 }
