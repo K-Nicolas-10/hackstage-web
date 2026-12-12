@@ -9,6 +9,7 @@ import {
   Settings02Icon,
   Logout03Icon,
   MusicNote03Icon,
+  ShoppingBag02Icon,
 } from '@hugeicons/core-free-icons'
 import { Icon, Brand, Tool } from '@/common'
 import { auth, userOptions, message } from '@/api'
@@ -19,6 +20,7 @@ const titles: Record<string, string> = {
   '/replay': 'Replay',
   '/analytics': 'Analytics',
   '/lineup': 'Lineup',
+  '/shop': 'Shop',
   '/setup': 'Site setup',
   '/participation': 'Bracelet handout',
   '/login': 'Sign in',
@@ -77,6 +79,10 @@ function Root() {
           <Link to="/lineup">
             <Icon icon={MusicNote03Icon} />
             Lineup
+          </Link>
+          <Link to="/shop">
+            <Icon icon={ShoppingBag02Icon} />
+            Shop
           </Link>
           {admin && (
             <Link to="/setup">
