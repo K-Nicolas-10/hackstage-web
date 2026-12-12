@@ -101,6 +101,7 @@ type RecapEnergy struct {
 	SlotAt     time.Time
 	ZoneID     int64
 	Energy     int32
+	Minutes    int32
 }
 
 type RecapSet struct {

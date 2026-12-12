@@ -7,6 +7,7 @@ CREATE TABLE recap_energy (
     slot_at timestamptz NOT NULL,
     zone_id bigint NOT NULL REFERENCES zones ON DELETE CASCADE,
     energy integer NOT NULL,
+    minutes integer NOT NULL,
     PRIMARY KEY (bracelet_id, slot_at)
 );
 
