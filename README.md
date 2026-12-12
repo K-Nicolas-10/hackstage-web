@@ -31,6 +31,30 @@ POST `{}` to `/hackstage.v1.AuthService/CurrentUser` or `/hackstage.v1.AuthServi
 
 Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}`. New RPCs require admin access unless explicitly allowed in the auth interceptor.
 
+## Gateways
+
+BLE gateways POST sighting batches to `/hackstage.v1.IngestService/ReportSightings` with `Authorization: Bearer <token>`. [`ingest.proto`](proto/hackstage/v1/ingest.proto) is the firmware contract. A gateway token works only for ingest. The database stores only its SHA-256 hash.
+
+```sh
+make gateways ARGS="create gw-main-1 120 45"   # prints the token once; X and Y in metres
+make gateways ARGS="list"
+make gateways ARGS="place gw-main-1 118 47"
+make gateways ARGS="rotate gw-main-1"           # prints a new token; the old one stops working
+make gateways ARGS="delete gw-main-1"           # also deletes its sightings
+```
+
+## Simulator
+
+The simulator walks bracelets between zones and posts batches through the real ingest API. It reads a scenario file. The default is [`cmd/simulate/demo.json`](cmd/simulate/demo.json): 5 gateways, 6 zones, 100 bracelets.
+
+```sh
+make simulate ARGS="provision"   # creates or updates the scenario gateways, writes .simulate-tokens.json
+make run                         # in another terminal
+make simulate ARGS="live"        # flags: -scenario FILE, -url URL, -bracelets N, -seed N
+```
+
+`provision` replaces the tokens of the scenario gateways. Do not reuse the ID of a real gateway in a scenario.
+
 ## Amp orbs
 
 Orb setup installs the Go version from `go.mod`, downloads dependencies, and prepares a local PostgreSQL cluster. Run `amp orb services ensure` to start PostgreSQL and the API, apply migrations, and print the API portal URL. Orbs use the system PostgreSQL package on port 5433 instead of the Docker Compose container. Use `amp orb service restart api` after changing the server code.
@@ -41,11 +65,15 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | --- | --- |
 | `cmd/server` | Entry point: config, logging, DB pool, HTTP server, graceful shutdown |
 | `cmd/accounts` | Operator CLI for dashboard accounts |
-| `internal/auth` | Login, sessions, role interceptor, Argon2id password hashing |
+| `cmd/gateways` | Operator CLI for gateways and their tokens |
+| `cmd/simulate` | Bracelet and gateway simulator |
+| `internal/auth` | Login, sessions, gateway tokens, role interceptor, Argon2id password hashing |
 | `internal/config` | Env config (`caarlos0/env`) |
 | `internal/database` | pgx pool and sqlc output; queries in `queries/` |
+| `internal/ingest` | `IngestService`: validates and stores gateway batches |
 | `internal/gen` | Generated protobuf and Connect code |
 | `internal/ping` | Example `PingService` handler |
+| `internal/simulate` | Simulator scenario, bracelet movement, RSSI model |
 | `proto` | Protobuf sources (buf module) |
 | `migrations` | goose SQL migrations, also the sqlc schema |
 | `tools/go.mod` | buf, sqlc and goose, isolated from app dependencies |
@@ -60,6 +88,8 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `make migrate-create name=x` | New SQL migration |
 | `make migrate-up` / `migrate-down` / `migrate-status` | Apply, roll back, inspect |
 | `make tidy` | Tidy both modules |
+| `make gateways ARGS=...` | Gateway CLI |
+| `make simulate ARGS=...` | Simulator |
 
 The protoc plugins are `tool` directives in the main `go.mod`. Their versions match the runtime libraries.
 
