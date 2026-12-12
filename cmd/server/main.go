@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
+	"github.com/bmardale/hackstage-web/internal/auth"
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
 	"github.com/bmardale/hackstage-web/internal/gen/hackstage/v1/hackstagev1connect"
@@ -45,7 +46,9 @@ func run() error {
 	defer pool.Close()
 	queries := database.New(pool)
 
-	rpc := connect.NewServer()
+	authentication := auth.NewService(queries)
+	rpc := connect.NewServer(authentication.Intercept)
+	hackstagev1connect.RegisterAuthServiceHandler(rpc, authentication)
 	hackstagev1connect.RegisterPingServiceHandler(rpc, ping.NewService(queries))
 
 	mux := http.NewServeMux()
@@ -53,7 +56,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           mux,
+		Handler:           http.NewCrossOriginProtection().Handler(mux),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
