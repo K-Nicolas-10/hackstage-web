@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { timestampMs } from '@bufbuild/protobuf/wkt'
+import { timestampFromMs, timestampMs } from '@bufbuild/protobuf/wkt'
 import { stages, stageMetrics } from '@/energy/stages'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -14,9 +14,10 @@ import {
   UserGroupIcon,
   Activity01Icon,
 } from '@hugeicons/core-free-icons'
-import { lineupApi, live, message, siteOptions } from '@/api'
+import { analytics, lineupApi, live, message, siteOptions } from '@/api'
+import { centre, waves, WAVE_AHEAD_MIN } from '@/forecast'
 import { Icon, MapPopover, Tool } from '@/common'
-import { VenueMap, occupancy, attendance } from '@/map'
+import { VenueMap, occupancy, attendance, capacityColor } from '@/map'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
 import type { WatchResponse } from '@/gen/hackstage/v1/live_pb'
@@ -97,6 +98,15 @@ function Live() {
     queryFn: ({ signal }) => lineupApi.listPerformances({}, { signal }),
     refetchInterval: 60000,
   })
+  const flows = useQuery({
+    queryKey: ['flows'],
+    queryFn: ({ signal }) =>
+      analytics.getReport(
+        { from: timestampFromMs(Date.now() - 8 * 3600000), to: timestampFromMs(Date.now()) },
+        { signal },
+      ),
+    refetchInterval: 300000,
+  })
   const [open, setOpen] = useState(() => innerWidth > 760)
   const [panel, setPanel] = useState(false)
   const [full, setFull] = useState(false)
@@ -138,7 +148,28 @@ function Live() {
   const alerts = frame?.alerts ?? []
   const influxes = frame?.influxes ?? []
   const offline = frame?.gateways.filter((g) => !g.online) ?? []
-  const notices = alerts.length + influxes.length + offline.length
+  const zoneCount = (id: bigint) => frame?.zones.find((z) => z.zoneId === id)?.count ?? 0
+  const percent = (r: { zone: Zone; after: number }) =>
+    r.zone.capacity ? Math.floor((r.after * 100) / r.zone.capacity) : undefined
+  const upcoming = frame
+    ? waves(
+        lineup.data?.performances ?? [],
+        site.zones,
+        flows.data?.flows ?? [],
+        zoneCount,
+        timestampMs(frame.at!),
+      )
+    : []
+  const crowding = upcoming.filter((w) => w.routes.some((r) => (percent(r) ?? 0) >= 80))
+  const arrows = upcoming.flatMap((w) =>
+    w.routes.slice(0, 2).map((r, i) => ({
+      from: centre(w.stage),
+      to: centre(r.zone),
+      label: '+' + r.people + (i ? '' : ' · ' + w.minutes + ' min'),
+      color: capacityColor(percent(r)),
+    })),
+  )
+  const notices = alerts.length + influxes.length + offline.length + crowding.length
   const name = (id: bigint) => site.zones.find((z) => z.id === id)?.name ?? 'Zone ' + id
   const now = frame?.at ? timestampMs(frame.at) : Date.now()
   const artists = (lineup.data?.performances ?? [])
@@ -230,6 +261,26 @@ function Live() {
             <button className="row" key={i.zoneId} onClick={() => choose(i.zoneId)}>
               {name(i.zoneId)}
               <b className="warning">+{i.increase} in 1 min</b>
+            </button>
+          ))}
+          {upcoming.length > 0 && <h3>Set ends · next {WAVE_AHEAD_MIN} min</h3>}
+          {upcoming.map((w) => (
+            <button className="row" key={String(w.set.id)} onClick={() => choose(w.stage.id)}>
+              <span>
+                {w.set.artist} · {w.stage.name}
+                <small>
+                  {w.routes
+                    .map(
+                      (r) =>
+                        r.people +
+                        ' to ' +
+                        r.zone.name +
+                        (r.zone.capacity ? ' (' + percent(r) + '%)' : ''),
+                    )
+                    .join(' · ')}
+                </small>
+              </span>
+              <b className={crowding.includes(w) ? 'warning' : ''}>in {w.minutes} min</b>
             </button>
           ))}
           {offline.length > 0 && <h3>Gateway health</h3>}
@@ -345,7 +396,13 @@ function Live() {
           </aside>
         )}
         <section className="canvas">
-          <VenueMap site={site} frame={frame} selected={selected} onSelect={choose} />
+          <VenueMap
+            site={site}
+            frame={frame}
+            selected={selected}
+            onSelect={choose}
+            arrows={arrows}
+          />
           <AnimatePresence>
             {(zone || gateway) && (
               <motion.section

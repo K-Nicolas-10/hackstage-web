@@ -387,6 +387,13 @@ function Editor({ site }: { site: GetSiteResponse }) {
           selected={id}
           onSelect={select}
           points={points}
+          coverage={
+            mode === 'Gateways'
+              ? site.gateways.map((g) =>
+                  g.id === gateway?.id && points[0] ? { ...g, position: points[0] } : g,
+                )
+              : undefined
+          }
           onPoint={!token && !write.isPending && (isMap || drawing || gateway) ? pick : undefined}
         />
       </section>
