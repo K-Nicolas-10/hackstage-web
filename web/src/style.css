@@ -119,7 +119,9 @@ nav a,
   gap: 9px;
   letter-spacing: -0.06em;
 }
-.brand svg,
+.brand img {
+  height: 32px;
+}
 .eyebrow svg,
 .stats svg {
   color: var(--primary);
@@ -604,9 +606,6 @@ form label.upload {
   overflow: hidden;
   padding: 7%;
 }
-.poster .brand svg {
-  color: inherit;
-}
 .poster > svg {
   position: absolute;
   inset: 0;
@@ -705,8 +704,8 @@ form label.upload {
     font-size: 19px;
     gap: 4px;
   }
-  .brand svg {
-    width: 25px;
+  .brand img {
+    height: 24px;
   }
   nav {
     margin-left: auto;
