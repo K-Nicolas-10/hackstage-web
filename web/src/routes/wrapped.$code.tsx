@@ -1,3 +1,6 @@
+import { sampleEnergy, type Energy } from '@/energy/sample'
+import { Reveal } from '@/energy/Reveal'
+import { VideoAction } from '@/energy/VideoAction'
 import '@/wrapped/story.css'
 import '@fontsource/anton'
 import '@fontsource-variable/montserrat'
@@ -32,6 +35,8 @@ export const Route = createFileRoute('/wrapped/$code')({
 const SLIDE_MS = 6000
 const shortcuts: Record<string, string> = {
   cover: 'Your story',
+  energy: 'Your energy',
+  peak: 'Peak moment',
   type: 'Festival type',
   friend: 'Friend match',
   share: 'Share poster',
@@ -79,19 +84,26 @@ function Story(props: {
   friend?: GetWrappedResponse
   friendError: unknown
 }) {
-  useQuery(cardQuery(props.d))
+  const energy = sampleEnergy(props.code, props.d)
+  useQuery(cardQuery(props.d, energy))
   const [guess, setGuess] = useState<string>()
   const [index, setIndex] = useState(0)
-  const [manualPause, setManualPause] = useState(false)
   const [paused, setPaused] = useState(false)
   const held = useRef(0)
   const slides = buildSlides({
     ...props,
+    energy,
     guess,
     setGuess,
     start: () => jump(1),
   })
   const last = slides.length - 1
+  useEffect(() => {
+    if (!energy) return
+    const id = location.hash.slice(1)
+    const target = slides.findIndex((s) => s.id === id)
+    if (target >= 0) setIndex(target)
+  }, [props.code])
   const jump = (i: number) => {
     if (slides[i]?.id === 'guess') setGuess(undefined)
     setIndex(Math.min(last, Math.max(0, i)))
@@ -144,7 +156,11 @@ function Story(props: {
               label && (
                 <button
                   key={item.id}
-                  aria-current={slide.id === item.id || (item.id === 'cover' && index < last - 2)}
+                  aria-current={
+                    slide.id === item.id ||
+                    (item.id === 'cover' &&
+                      index < slides.findIndex((s) => s.id === (energy ? 'energy' : 'type')))
+                  }
                   onClick={() => jump(i)}
                 >
                   {label}
@@ -154,6 +170,11 @@ function Story(props: {
             )
           })}
         </nav>
+        {energy && (
+          <a className="wDemoLink" href="/live">
+            Crowd map · Demo ↗
+          </a>
+        )}
         <div className="wScan">
           <img
             src={`/qr/${props.code}`}
@@ -175,7 +196,10 @@ function Story(props: {
       >
         <Contours shift={index} />
         <div className="wStamp">
-          <span>{props.d.festival}</span>
+          <span>
+            {props.d.festival}
+            {energy && ' · Demo'}
+          </span>
           <span>
             {String(index + 1).padStart(2, '0')} / {slides.length}
           </span>
@@ -188,7 +212,7 @@ function Story(props: {
                   i < index || (i === index && !auto) ? 'wDone' : i === index && auto ? 'wRun' : ''
                 }
                 style={{
-                  animationPlayState: paused || manualPause ? 'paused' : 'running',
+                  animationPlayState: paused ? 'paused' : 'running',
                   animationDuration: `${s.ms ?? SLIDE_MS}ms`,
                 }}
                 onAnimationEnd={() => go(1)}
@@ -201,32 +225,11 @@ function Story(props: {
         <div className="wSlide" key={slide.id} aria-live="polite">
           {slide.body}
         </div>
-        <div className="wControls">
-          {index > 0 && (
-            <button aria-label="Go back" onClick={() => go(-1)}>
-              ←
-            </button>
-          )}
-          {auto && (
-            <button
-              aria-label={manualPause ? 'Resume' : 'Pause'}
-              onClick={() => setManualPause(!manualPause)}
-            >
-              {manualPause ? '▶' : 'Ⅱ'}
-            </button>
-          )}
-          {index < last && (
-            <button aria-label="Continue" onClick={() => go(1)}>
-              {slide.hold && index > 0 ? 'Next  ' : ''}→
-            </button>
-          )}
-        </div>
         {index === last && (
           <button
             className="wGhost wAgain"
             onClick={() => {
               setGuess(undefined)
-              setManualPause(false)
               jump(0)
             }}
           >
@@ -477,9 +480,10 @@ function FriendSlide(props: {
 }
 
 // cardQuery starts drawing when the story opens. A phone needs a few seconds to encode the image.
-const cardQuery = (d: GetWrappedResponse) => ({
+const cardQuery = (d: GetWrappedResponse, energy?: Energy) => ({
   queryKey: [
     'wrappedCard',
+    energy,
     d.festival,
     d.totalMinutes,
     d.zones,
@@ -487,14 +491,14 @@ const cardQuery = (d: GetWrappedResponse) => ({
     d.sets.map((s) => [s.artist, s.minutes]),
   ],
   queryFn: async () => {
-    const blob = await drawCard(d)
+    const blob = await drawCard(d, energy)
     return { blob, url: URL.createObjectURL(blob) }
   },
   staleTime: Infinity,
 })
 
-function ShareSlide({ d }: { d: GetWrappedResponse }) {
-  const card = useQuery(cardQuery(d))
+function ShareSlide({ d, energy }: { d: GetWrappedResponse; energy?: Energy }) {
+  const card = useQuery(cardQuery(d, energy))
   return (
     <div className="wShare">
       <h2 className="sr-only">Your share card</h2>
@@ -514,6 +518,7 @@ function ShareSlide({ d }: { d: GetWrappedResponse }) {
       >
         Share poster ↗
       </button>
+      {card.data && <VideoAction d={d} energy={energy} poster={card.data.blob} />}
     </div>
   )
 }
@@ -523,6 +528,7 @@ function buildSlides(p: {
   code: string
   friend?: GetWrappedResponse
   friendError: unknown
+  energy?: Energy
   guess?: string
   start: () => void
   setGuess: (stage: string) => void
@@ -753,6 +759,11 @@ function buildSlides(p: {
         </>
       ),
     })
+  if (p.energy)
+    slides.push(
+      { id: 'energy', ms: 6500, body: <Reveal energy={p.energy} peak={false} /> },
+      { id: 'peak', ms: 7500, body: <Reveal energy={p.energy} peak /> },
+    )
   slides.push(
     {
       id: 'type',
@@ -771,7 +782,7 @@ function buildSlides(p: {
       ),
     },
     { id: 'friend', hold: !p.friend, body: <FriendSlide {...p} /> },
-    { id: 'share', body: <ShareSlide d={d} /> },
+    { id: 'share', body: <ShareSlide d={d} energy={p.energy} /> },
   )
   return slides
 }

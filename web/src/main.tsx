@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
@@ -12,10 +13,20 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
 }
+const EnergyMap =
+  import.meta.env.MODE === 'energy' && location.pathname === '/live'
+    ? lazy(() => import('./energy/Map'))
+    : null
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={query}>
     <MotionConfig reducedMotion="user">
-      <RouterProvider router={router} />
+      {EnergyMap ? (
+        <Suspense>
+          <EnergyMap />
+        </Suspense>
+      ) : (
+        <RouterProvider router={router} />
+      )}
     </MotionConfig>
   </QueryClientProvider>,
 )
