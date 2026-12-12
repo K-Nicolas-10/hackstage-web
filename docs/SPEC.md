@@ -60,7 +60,10 @@ Gateway:
 - Scans continuously. Ignores advertisements without the `"HS"` magic.
 - Aggregates per bracelet per 1 s window: mean RSSI, max RSSI, packet count, age of the last packet.
 - Sends one batch per second: `POST /hackstage.v1.IngestService/ReportSightings`, `Content-Type: application/json`, `Authorization: Bearer <gateway token>`.
+- Sends a batch every second, also an empty one. The server uses it as a health heartbeat.
 - Retries a failed batch once, then drops it. Buffers at most 10 s of batches.
+- Recomputes `ageMs` on every send, retries included. Otherwise buffered batches get a wrong `seen_at`.
+- Limits: at most 256 sightings per batch, one per bracelet. RSSI from −127 to 0 dBm. `ageMs` at most 15000. The server rejects an invalid batch whole with `invalid_argument`.
 
 ```json
 {
@@ -197,7 +200,7 @@ Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-
 
 `cmd/simulate` sends batches through the real ingest API with real gateway tokens.
 
-- Loads gateways and zones from the database.
+- Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` writes the gateways to the database and their tokens to a gitignored file. When zones move to the database (milestone 3), the simulator reads them from there.
 - Spawns N bracelets that walk between zones. Stages attract more bracelets during their scheduled sets.
 - RSSI uses the log-distance model, plus Gaussian noise (σ = 4 dB) and 10% packet loss.
 - `cmd/simulate seed --hours 8` writes `zone_visits` and `positions` directly. This gives analytics, replay, and Wrapped some history to show.
