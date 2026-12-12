@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import {
   Notification02Icon,
   Maximize01Icon,
@@ -13,7 +13,7 @@ import {
   Activity01Icon,
 } from '@hugeicons/core-free-icons'
 import { live, message, siteOptions } from '@/api'
-import { Icon, Tool } from '@/common'
+import { Icon, MapPopover, Tool } from '@/common'
 import { VenueMap, occupancy, attendance } from '@/map'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
@@ -89,6 +89,7 @@ function Meter({ zone, frame }: { zone: Zone; frame?: WatchResponse }) {
 
 function Live() {
   const { data: site, error } = useQuery({ ...siteOptions, refetchInterval: 15000 })
+  const reducedMotion = useReducedMotion()
   const { frame, status } = useLive()
   const [open, setOpen] = useState(() => innerWidth > 760)
   const [panel, setPanel] = useState(false)
@@ -99,11 +100,10 @@ function Live() {
       setFull(!!document.fullscreenElement)
     }
     function escape(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setPanel(false)
-        setSelected(undefined)
-        setFull(false)
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (selected !== undefined) setSelected(undefined)
+      else if (open && innerWidth <= 760) setOpen(false)
+      else if (!document.fullscreenElement) setFull(false)
     }
     document.addEventListener('fullscreenchange', change)
     window.addEventListener('keydown', escape)
@@ -111,7 +111,7 @@ function Live() {
       document.removeEventListener('fullscreenchange', change)
       window.removeEventListener('keydown', escape)
     }
-  }, [])
+  }, [selected, open])
   if (!site) return <div className="center">{error ? message(error) : 'Loading map…'}</div>
   const health = (id: string) => frame?.gateways.find((g) => g.gatewayId === id)
   const online = frame?.gateways.filter((g) => g.online).length
@@ -156,15 +156,62 @@ function Live() {
             {online ?? '–'}/{site.gateways.length} <em>online</em>
           </span>
         </div>
-        <button
-          className={'notices ' + (critical ? 'critical' : notices ? 'warning' : '')}
-          aria-label={notices + ' live notices'}
-          aria-expanded={panel}
-          onClick={() => setPanel(!panel)}
+        <MapPopover
+          label="Live notices"
+          className="noticePanel"
+          open={panel}
+          onOpenChange={setPanel}
+          trigger={
+            <button
+              className={'notices ' + (critical ? 'critical' : notices ? 'warning' : '')}
+              aria-label={notices + ' live notices'}
+            >
+              <Icon icon={Notification02Icon} />
+              {notices}
+            </button>
+          }
         >
-          <Icon icon={Notification02Icon} />
-          {notices}
-        </button>
+          <div className="flex items-center justify-between">
+            <h2>Live notices</h2>
+            <Tool title="Close notices" icon={Cancel01Icon} onClick={() => setPanel(false)} />
+          </div>
+          {!frame ? (
+            <p className="muted">Waiting for live data…</p>
+          ) : (
+            !notices && <p className="muted">No active warnings</p>
+          )}
+          {alerts.length > 0 && <h3>Capacity alerts</h3>}
+          {alerts.map((a) => (
+            <button key={a.zoneId} className="row" onClick={() => choose(a.zoneId)}>
+              <span>
+                {name(a.zoneId)}
+                <small>
+                  Peak {a.peakCount} ·{' '}
+                  {frame?.zones.find((z) => z.zoneId === a.zoneId)?.count ||
+                    (frame?.crowd ? '<5' : 0)}{' '}
+                  now
+                </small>
+              </span>
+              <b className={a.criticalAt ? 'critical' : 'warning'}>
+                {a.criticalAt ? 'Critical' : 'Warning'}
+              </b>
+            </button>
+          ))}
+          {influxes.length > 0 && <h3>Rapid arrivals</h3>}
+          {influxes.map((i) => (
+            <button className="row" key={i.zoneId} onClick={() => choose(i.zoneId)}>
+              {name(i.zoneId)}
+              <b className="warning">+{i.increase} in 1 min</b>
+            </button>
+          ))}
+          {offline.length > 0 && <h3>Gateway health</h3>}
+          {offline.map((g) => (
+            <button className="row" key={g.gatewayId} onClick={() => choose(g.gatewayId)}>
+              {g.gatewayId}
+              <b className="warning">Offline</b>
+            </button>
+          ))}
+        </MapPopover>
         <time>{time}</time>
         <Tool
           title={full ? 'Exit presentation' : 'Presentation mode'}
@@ -182,50 +229,6 @@ function Live() {
         />
       </div>
       <div className="workspace">
-        {panel && (
-          <section className="glass noticePanel">
-            <div className="flex items-center justify-between">
-              <h2>Live notices</h2>
-              <Tool title="Close notices" icon={Cancel01Icon} onClick={() => setPanel(false)} />
-            </div>
-            {!frame ? (
-              <p className="muted">Waiting for live data…</p>
-            ) : (
-              !notices && <p className="muted">No active warnings</p>
-            )}
-            {alerts.length > 0 && <h3>Capacity alerts</h3>}
-            {alerts.map((a) => (
-              <button key={a.zoneId} className="row" onClick={() => choose(a.zoneId)}>
-                <span>
-                  {name(a.zoneId)}
-                  <small>
-                    Peak {a.peakCount} ·{' '}
-                    {frame?.zones.find((z) => z.zoneId === a.zoneId)?.count ||
-                      (frame?.crowd ? '<5' : 0)}{' '}
-                    now
-                  </small>
-                </span>
-                <b className={a.criticalAt ? 'critical' : 'warning'}>
-                  {a.criticalAt ? 'Critical' : 'Warning'}
-                </b>
-              </button>
-            ))}
-            {influxes.length > 0 && <h3>Rapid arrivals</h3>}
-            {influxes.map((i) => (
-              <button className="row" key={i.zoneId} onClick={() => choose(i.zoneId)}>
-                {name(i.zoneId)}
-                <b className="warning">+{i.increase} in 1 min</b>
-              </button>
-            ))}
-            {offline.length > 0 && <h3>Gateway health</h3>}
-            {offline.map((g) => (
-              <button className="row" key={g.gatewayId} onClick={() => choose(g.gatewayId)}>
-                {g.gatewayId}
-                <b className="warning">Offline</b>
-              </button>
-            ))}
-          </section>
-        )}
         {open && (
           <aside>
             <div className="summary">
@@ -286,7 +289,8 @@ function Live() {
             <motion.section
               className="details glass"
               key={String(selected)}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
               animate={{ opacity: 1, y: 0 }}
             >
               <div className="flex items-center justify-between">

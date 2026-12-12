@@ -105,7 +105,7 @@ nav a,
 .legend,
 .row,
 .meter span,
-.layers label,
+.layerPanel label,
 .upload {
   display: flex;
   align-items: center;
@@ -132,6 +132,7 @@ header {
   gap: 6vw;
 }
 nav {
+  flex: none;
   height: 100%;
   gap: 30px;
 }
@@ -147,15 +148,51 @@ nav a.active {
   border-color: var(--primary);
   color: var(--primary);
 }
-nav a:hover,
-.row:hover {
-  color: white;
+@media (hover: hover) and (pointer: fine) {
+  nav a:not(.active):hover,
+  .row:hover,
+  :is(.options, .mapMode) button:enabled:not([aria-pressed='true']):hover {
+    color: white;
+  }
+  .row:hover,
+  :is(.options, .mapMode) button:enabled:not([aria-pressed='true']):hover,
+  .notices:hover {
+    background-color: #ffffff0a;
+  }
+  .interactive:hover polygon {
+    fill-opacity: 0.32;
+  }
+  .analytics tbody tr:hover {
+    background: #ffffff04;
+  }
+}
+nav a,
+.row,
+.notices,
+.options button,
+.mapMode button {
+  transition:
+    color 140ms ease-out,
+    background-color 140ms ease-out,
+    scale 140ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.options, .mapMode) button:enabled:active,
+  .notices:active {
+    scale: 0.97;
+  }
 }
 .account {
+  min-width: 0;
   margin-left: auto;
   gap: 11px;
   font-size: 13px;
   font-weight: 500;
+}
+.account div {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .account small {
   display: block;
@@ -164,6 +201,7 @@ nav a:hover,
   margin-top: 3px;
 }
 .account b {
+  flex: none;
   display: grid;
   place-items: center;
   width: 34px;
@@ -300,21 +338,18 @@ strong {
 }
 .row,
 .meter span,
-.layers label {
+.layerPanel label {
   justify-content: space-between;
 }
 .row {
-  padding: 16px 3px;
+  padding: 16px 10px;
   border-bottom: 1px solid #26292b;
   font-size: 13px;
   text-align: left;
-  transition: background 0.2s;
-}
-.row[aria-pressed='true'],
-.row:hover {
-  background: #ffffff06;
 }
 .row[aria-pressed='true'] {
+  background: #bcfa550a;
+  box-shadow: inset 2px 0 var(--primary);
   color: var(--primary);
 }
 .meter span {
@@ -356,9 +391,7 @@ strong {
 .interactive {
   cursor: pointer;
 }
-.interactive:hover polygon {
-  fill-opacity: 0.32;
-}
+
 .surface text {
   font:
     600 11px 'Inter Variable',
@@ -399,12 +432,19 @@ strong {
   top: 20px;
   align-items: flex-end;
 }
-.layers > div {
-  padding: 4px 10px 10px;
+.layers button[aria-expanded='true'],
+.notices[aria-expanded='true'] {
+  color: var(--primary);
+  background: #bcfa5514;
 }
-.layers label {
+.layerPanel {
+  min-width: 176px;
+  padding: 6px 14px;
+}
+.layerPanel label {
   gap: 24px;
-  padding-top: 10px;
+  min-height: 40px;
+  cursor: pointer;
   font-size: 13px;
 }
 .zoom {
@@ -439,6 +479,8 @@ strong {
   color: #92beff;
 }
 .details {
+  max-height: calc(100% - 90px);
+  overflow: auto;
   left: 20px;
   top: 20px;
   padding: 15px 20px 21px;
@@ -452,6 +494,9 @@ strong {
 }
 .details p {
   margin-top: 6px;
+}
+.empty button {
+  pointer-events: auto;
 }
 .empty {
   position: absolute;
@@ -653,6 +698,11 @@ form label.upload {
     bottom: 0;
     box-shadow: 10px 0 40px #0007;
   }
+  .login .center {
+    margin: auto;
+    min-height: min-content;
+    padding-block: 32px;
+  }
   .login {
     display: flex;
     overflow: auto;
@@ -691,8 +741,10 @@ form label.upload {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dot {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
   }
 }
 .mapMode {
@@ -831,10 +883,12 @@ form label.upload {
     display: none;
   }
   .focusZone {
-    top: 70px;
+    top: 80px;
   }
   .live .details {
-    top: 66px;
+    top: 80px;
+    max-height: calc(100% - 140px);
+    width: min(270px, calc(100% - 90px));
   }
 }
 @media (max-width: 480px) {
@@ -842,10 +896,7 @@ form label.upload {
     font-size: 0;
     gap: 0;
   }
-  header nav {
-    margin: auto;
-    gap: 16px;
-  }
+
   .scrubber div span:nth-child(even) {
     display: none;
   }
@@ -884,14 +935,28 @@ form label.upload {
 .notices.critical {
   background: #ff807a16;
 }
-.noticePanel {
-  right: 18px;
-  top: 12px;
-  padding: 14px 18px 20px;
-  width: min(350px, 94%);
-  max-height: 92%;
+.mapPopover {
+  position: relative;
+  z-index: 20;
+  max-height: var(--radix-popover-content-available-height);
   overflow: auto;
-  z-index: 5;
+  overscroll-behavior: contain;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mapPopover[data-state='open'] {
+    animation: open-panel 150ms ease-out;
+  }
+  @keyframes open-panel {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+}
+.noticePanel {
+  padding: 14px 18px 20px;
+  width: min(350px, calc(100vw - 20px));
 }
 .noticePanel small {
   display: block;
@@ -1054,9 +1119,7 @@ form label.upload {
 .analytics tr > :last-child {
   padding-right: 0;
 }
-.analytics tbody tr:hover {
-  background: #ffffff04;
-}
+
 .timeline {
   max-height: 365px;
 }
@@ -1146,10 +1209,16 @@ form label.upload {
     gap: 5px;
   }
   header nav {
-    gap: 10px;
+    flex: 1;
+    gap: 0;
   }
-  .noticePanel {
-    right: 3%;
+  header nav a {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .account button {
+    margin: 0;
   }
   .metrics strong {
     font-size: 24px;
@@ -1171,10 +1240,7 @@ form label.upload {
   header .brand {
     display: none;
   }
-  header nav {
-    margin: auto;
-    gap: 7px;
-  }
+
   .reportCard {
     padding: 12px;
   }
@@ -1204,4 +1270,24 @@ form label.upload {
 }
 .participation .options button:disabled:not([aria-pressed='true']) {
   opacity: 0.5;
+}
+
+@media (pointer: coarse) {
+  :is(.toolbar, .account, .glass) [data-size='icon'],
+  .notices {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mapMode button {
+    padding-inline: 12px;
+  }
+  .mapMode button,
+  .layerPanel label,
+  .chartKeys button {
+    min-height: 44px;
+  }
+  .login form input,
+  .setup form input {
+    font-size: 16px;
+  }
 }

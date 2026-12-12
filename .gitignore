@@ -6,3 +6,5 @@
 /web/dist/*
 !/web/dist/.keep
 /web/.tanstack/
+
+/.agents/skills/
