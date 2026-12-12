@@ -1,0 +1,22 @@
+{
+  "width_m": 200,
+  "height_m": 120,
+  "bracelets": 100,
+  "first_bracelet_id": 1000,
+  "mean_dwell_s": 120,
+  "gateways": [
+    { "id": "sim-gw-main", "x": 160, "y": 62, "path_loss_n": 2.2 },
+    { "id": "sim-gw-second", "x": 55, "y": 47, "path_loss_n": 2.2 },
+    { "id": "sim-gw-bar", "x": 108, "y": 62, "path_loss_n": 2.2 },
+    { "id": "sim-gw-west", "x": 32, "y": 72, "path_loss_n": 2.2 },
+    { "id": "sim-gw-camping", "x": 160, "y": 88, "path_loss_n": 2.2 }
+  ],
+  "zones": [
+    { "name": "Main stage", "kind": "stage", "weight": 4, "polygon": [[130, 5], [195, 5], [195, 60], [130, 60]] },
+    { "name": "Second stage", "kind": "stage", "weight": 2, "polygon": [[30, 5], [80, 5], [80, 45], [30, 45]] },
+    { "name": "Bar", "kind": "bar", "weight": 2, "polygon": [[90, 50], [125, 50], [125, 75], [90, 75]] },
+    { "name": "Food court", "kind": "food", "weight": 2, "polygon": [[40, 75], [85, 75], [85, 110], [40, 110]] },
+    { "name": "Entrance", "kind": "entrance", "weight": 0.5, "polygon": [[2, 50], [25, 50], [25, 72], [2, 72]] },
+    { "name": "Camping", "kind": "camping", "weight": 1, "polygon": [[130, 90], [195, 90], [195, 115], [130, 115]] }
+  ]
+}
