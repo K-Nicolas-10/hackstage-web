@@ -153,12 +153,33 @@ function AlertWatcher({ frame }: { frame?: WatchResponse }) {
   return null
 }
 
+function FeedStatus({ status }: { status: string }) {
+  const lost = status === 'Reconnecting'
+  const previous = useRef(status)
+  useEffect(() => {
+    if (previous.current === 'Reconnecting' && status === 'Live') notify('Live feed restored')
+    previous.current = status
+  }, [status])
+  return (
+    <>
+      <div className="feedStatus" data-visible={lost} aria-hidden="true">
+        <span className="spinner" />
+        Reconnecting to the live feed…
+      </div>
+      <span className="sr-only" role="status">
+        {lost ? 'Reconnecting to the live feed' : ''}
+      </span>
+    </>
+  )
+}
+
 export function StreamProvider({ children }: { children: ReactNode }) {
   const { frame, status } = useWatch()
   const history = useHistory(frame)
   return (
     <Context.Provider value={{ frame, status, history }}>
       <AlertWatcher frame={frame} />
+      <FeedStatus status={status} />
       {children}
     </Context.Provider>
   )
