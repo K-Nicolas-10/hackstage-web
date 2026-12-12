@@ -4,7 +4,7 @@ Status: accepted, 2026-12-12
 
 ## Context
 
-We have 5 ESP32-C6 gateways and write their firmware, so we choose the transport. The demo runs one server. The C6 shares one 2.4 GHz radio between Wi-Fi and BLE. Each Wi-Fi transmission takes scan time away from BLE.
+We have 5 ESP-WROOM-32 gateways and write their firmware, so we choose the transport. The demo runs one server. The ESP32 shares one 2.4 GHz radio between Wi-Fi and BLE. Each Wi-Fi transmission takes scan time away from BLE.
 
 ## Decision
 
