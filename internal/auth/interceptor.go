@@ -33,27 +33,36 @@ func (s *Service) Intercept(next connect.ServerFunc) connect.ServerFunc {
 			return next(ctx, spec, stream)
 		}
 		req := http.Request{Header: http.Header{"Cookie": info.RequestHeader().Values("Cookie")}}
-		cookie, err := req.Cookie(cookieName)
+		current, err := s.Session(ctx, &req)
 		if err != nil {
-			return connect.NewError(connect.CodeUnauthenticated, "login required")
-		}
-		hash := tokenHash(cookie.Value)
-		user, err := s.queries.SessionUser(ctx, hash)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return connect.NewError(connect.CodeUnauthenticated, "login required")
-		}
-		if err != nil {
-			return connect.NewError(connect.CodeInternal, "session lookup failed")
+			return err
 		}
 		switch spec.Procedure {
 		case rpc.AuthServiceCurrentUserProcedure, rpc.AuthServiceLogoutProcedure, rpc.PingServicePingProcedure,
-			rpc.LiveServiceWatchProcedure:
+			rpc.LiveServiceWatchProcedure, rpc.SiteServiceGetSiteProcedure:
 		default:
-			if user.Role != "admin" {
+			if current.user.Role != "admin" {
 				return connect.NewError(connect.CodePermissionDenied, "admin required")
 			}
 		}
-		current := session{user: &v1.User{Email: user.Email, Role: user.Role}, hash: hash}
 		return next(context.WithValue(ctx, sessionKey{}, current), spec, stream)
 	}
 }
+
+func (s *Service) Session(ctx context.Context, req *http.Request) (session, error) {
+	cookie, err := req.Cookie(cookieName)
+	if err != nil {
+		return session{}, connect.NewError(connect.CodeUnauthenticated, "login required")
+	}
+	hash := tokenHash(cookie.Value)
+	user, err := s.queries.SessionUser(ctx, hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return session{}, connect.NewError(connect.CodeUnauthenticated, "login required")
+	}
+	if err != nil {
+		return session{}, connect.NewError(connect.CodeInternal, "session lookup failed")
+	}
+	return session{user: &v1.User{Email: user.Email, Role: user.Role}, hash: hash}, nil
+}
+
+func (s session) Admin() bool { return s.user.Role == "admin" }

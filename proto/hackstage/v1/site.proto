@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+service SiteService {
+  rpc GetSite(GetSiteRequest) returns (GetSiteResponse) {}
+  rpc UpdateSite(UpdateSiteRequest) returns (UpdateSiteResponse) {}
+  rpc SaveZone(SaveZoneRequest) returns (SaveZoneResponse) {}
+  rpc DeleteZone(DeleteZoneRequest) returns (DeleteZoneResponse) {}
+  rpc SaveGateway(SaveGatewayRequest) returns (SaveGatewayResponse) {}
+  rpc RotateToken(RotateTokenRequest) returns (RotateTokenResponse) {}
+  rpc DeleteGateway(DeleteGatewayRequest) returns (DeleteGatewayResponse) {}
+}
+
+message Point {
+  double x = 1;
+  double y = 2;
+}
+
+message Zone {
+  int64 id = 1;
+  string name = 2;
+  string kind = 3;
+  string color = 4;
+  optional int32 capacity = 5;
+  repeated Point polygon = 6;
+}
+
+message Gateway {
+  string id = 1;
+  Point position = 2;
+  optional int64 zone_id = 3;
+  double rssi_1m = 4;
+  double path_loss_n = 5;
+}
+
+message GetSiteRequest {}
+message GetSiteResponse {
+  string name = 1;
+  string timezone = 2;
+  double metres_per_px = 3;
+  int32 width = 4;
+  int32 height = 5;
+  int64 image_version = 6;
+  repeated Zone zones = 7;
+  repeated Gateway gateways = 8;
+}
+
+message UpdateSiteRequest {
+  string name = 1;
+  string timezone = 2;
+  double metres_per_px = 3;
+}
+message UpdateSiteResponse {}
+message SaveZoneRequest {
+  Zone zone = 1;
+}
+message SaveZoneResponse {
+  int64 id = 1;
+}
+message DeleteZoneRequest {
+  int64 id = 1;
+}
+message DeleteZoneResponse {}
+message SaveGatewayRequest {
+  Gateway gateway = 1;
+  bool create = 2;
+}
+message SaveGatewayResponse {
+  string token = 1;
+}
+message RotateTokenRequest {
+  string id = 1;
+}
+message RotateTokenResponse {
+  string token = 1;
+}
+message DeleteGatewayRequest {
+  string id = 1;
+}
+message DeleteGatewayResponse {}

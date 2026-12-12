@@ -71,6 +71,18 @@ type Sighting struct {
 	SeenAt     time.Time
 }
 
+type Site struct {
+	Singleton    bool
+	Name         string
+	Timezone     string
+	MetresPerPx  float64
+	MapImage     []byte
+	MapMime      string
+	Width        int32
+	Height       int32
+	ImageVersion int64
+}
+
 type Zone struct {
 	ID       int64
 	Name     string

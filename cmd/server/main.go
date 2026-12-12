@@ -22,6 +22,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/ingest"
 	"github.com/bmardale/hackstage-web/internal/live"
 	"github.com/bmardale/hackstage-web/internal/ping"
+	"github.com/bmardale/hackstage-web/internal/site"
 )
 
 func main() {
@@ -65,7 +66,10 @@ func run() error {
 	go engine.New(pool, hub, engine.DefaultConfig()).Run(ctx)
 	hackstagev1connect.RegisterLiveServiceHandler(rpc, live.NewService(hub))
 
+	venue := site.New(pool)
+	hackstagev1connect.RegisterSiteServiceHandler(rpc, venue)
 	mux := http.NewServeMux()
+	mux.HandleFunc("/map/image", venue.MapHandler(authentication))
 	connecthttp.Mount(mux, rpc)
 
 	srv := &http.Server{
