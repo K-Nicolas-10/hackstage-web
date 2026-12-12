@@ -17,8 +17,10 @@ import (
 	"github.com/bmardale/hackstage-web/internal/auth"
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
+	"github.com/bmardale/hackstage-web/internal/engine"
 	"github.com/bmardale/hackstage-web/internal/gen/hackstage/v1/hackstagev1connect"
 	"github.com/bmardale/hackstage-web/internal/ingest"
+	"github.com/bmardale/hackstage-web/internal/live"
 	"github.com/bmardale/hackstage-web/internal/ping"
 )
 
@@ -59,6 +61,10 @@ func run() error {
 	go resolver.Run(ctx, 30*time.Second)
 	hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewService(pool, resolver))
 
+	hub := live.NewHub()
+	go engine.New(pool, hub, engine.DefaultConfig()).Run(ctx)
+	hackstagev1connect.RegisterLiveServiceHandler(rpc, live.NewService(hub))
+
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, rpc)
 
@@ -83,6 +89,7 @@ func run() error {
 	}
 
 	logger.Info("shutting down")
+	hub.Close()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {

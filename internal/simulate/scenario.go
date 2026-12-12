@@ -2,12 +2,17 @@
 package simulate
 
 import (
+	"bytes"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"regexp"
+	"slices"
+
+	"github.com/bmardale/hackstage-web/internal/geo"
 )
 
 const (
@@ -38,14 +43,48 @@ type Gateway struct {
 	Y         float64 `json:"y"`
 	RSSI1m    float64 `json:"rssi_1m"`
 	PathLossN float64 `json:"path_loss_n"`
+	// Zone names the fallback zone. Empty means the zone that contains the gateway, or the nearest one.
+	Zone string `json:"zone"`
 }
 
+func (g Gateway) Position() geo.Point { return geo.Point{X: g.X, Y: g.Y} }
+
 type Zone struct {
-	Name string `json:"name"`
-	Kind string `json:"kind"`
+	Name     string `json:"name"`
+	Kind     string `json:"kind"`
+	Capacity int    `json:"capacity"`
 	// Weight is the relative chance that a bracelet picks this zone as its next destination.
-	Weight  float64      `json:"weight"`
-	Polygon [][2]float64 `json:"polygon"`
+	Weight  float64     `json:"weight"`
+	Polygon geo.Polygon `json:"polygon"`
+}
+
+var zoneKinds = map[string]bool{"stage": true, "bar": true, "food": true, "camping": true, "entrance": true, "other": true}
+
+//go:embed demo.json
+var demoScenario []byte
+
+// Demo returns the built-in demo scenario: 5 gateways, 6 zones, 100 bracelets.
+func Demo() *Scenario {
+	s, err := LoadScenario(bytes.NewReader(demoScenario))
+	if err != nil {
+		panic(err)
+	}
+	return s
+}
+
+// GatewayZone returns the index of the fallback zone of gateway i.
+func (s *Scenario) GatewayZone(i int) int {
+	g := s.Gateways[i]
+	best, bestDist := 0, math.Inf(1)
+	for j, z := range s.Zones {
+		if z.Name == g.Zone {
+			return j
+		}
+		if d := z.Polygon.Distance(g.Position()); d < bestDist {
+			best, bestDist = j, d
+		}
+	}
+	return best
 }
 
 // LoadScenario decodes a scenario, fills defaults for omitted fields, and validates it.
@@ -107,16 +146,30 @@ func (s *Scenario) Validate() error {
 		if g.PathLossN <= 0 || g.RSSI1m >= 0 {
 			return fmt.Errorf("gateway %s: path_loss_n must be positive and rssi_1m negative", g.ID)
 		}
+		if g.Zone != "" && !slices.ContainsFunc(s.Zones, func(z Zone) bool { return z.Name == g.Zone }) {
+			return fmt.Errorf("gateway %s: unknown zone %q", g.ID, g.Zone)
+		}
 	}
+	names := map[string]bool{}
 	for _, z := range s.Zones {
-		if len(z.Polygon) < 3 || polygonArea(z.Polygon) == 0 {
+		if z.Name == "" || names[z.Name] {
+			return fmt.Errorf("zone %q: name empty or repeated", z.Name)
+		}
+		names[z.Name] = true
+		if !zoneKinds[z.Kind] {
+			return fmt.Errorf("zone %q: unknown kind %q", z.Name, z.Kind)
+		}
+		if z.Capacity < 0 {
+			return fmt.Errorf("zone %q: capacity must not be negative", z.Name)
+		}
+		if len(z.Polygon) < 3 || z.Polygon.Area() == 0 {
 			return fmt.Errorf("zone %q: polygon needs 3 or more points and a non-zero area", z.Name)
 		}
 		if z.Weight < 0 {
 			return fmt.Errorf("zone %q: weight must not be negative", z.Name)
 		}
 		for _, p := range z.Polygon {
-			if !s.contains(p[0], p[1]) {
+			if !s.contains(p.X, p.Y) {
 				return fmt.Errorf("zone %q: point %v outside the site", z.Name, p)
 			}
 		}
@@ -126,24 +179,4 @@ func (s *Scenario) Validate() error {
 
 func (s *Scenario) contains(x, y float64) bool {
 	return x >= 0 && y >= 0 && x <= s.WidthM && y <= s.HeightM
-}
-
-func polygonArea(poly [][2]float64) float64 {
-	var sum float64
-	for i, p := range poly {
-		q := poly[(i+1)%len(poly)]
-		sum += p[0]*q[1] - q[0]*p[1]
-	}
-	return math.Abs(sum) / 2
-}
-
-func insidePolygon(poly [][2]float64, x, y float64) bool {
-	inside := false
-	for i, j := 0, len(poly)-1; i < len(poly); j, i = i, i+1 {
-		xi, yi, xj, yj := poly[i][0], poly[i][1], poly[j][0], poly[j][1]
-		if (yi > y) != (yj > y) && x < (xj-xi)*(y-yi)/(yj-yi)+xi {
-			inside = !inside
-		}
-	}
-	return inside
 }

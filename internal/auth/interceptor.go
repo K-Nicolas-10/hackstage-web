@@ -46,7 +46,8 @@ func (s *Service) Intercept(next connect.ServerFunc) connect.ServerFunc {
 			return connect.NewError(connect.CodeInternal, "session lookup failed")
 		}
 		switch spec.Procedure {
-		case rpc.AuthServiceCurrentUserProcedure, rpc.AuthServiceLogoutProcedure, rpc.PingServicePingProcedure:
+		case rpc.AuthServiceCurrentUserProcedure, rpc.AuthServiceLogoutProcedure, rpc.PingServicePingProcedure,
+			rpc.LiveServiceWatchProcedure:
 		default:
 			if user.Role != "admin" {
 				return connect.NewError(connect.CodePermissionDenied, "admin required")

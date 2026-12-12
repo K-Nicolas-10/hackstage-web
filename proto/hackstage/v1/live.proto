@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// LiveService streams the state of the site for the live map.
+service LiveService {
+  // Watch sends a full snapshot about once per second until the client disconnects.
+  rpc Watch(WatchRequest) returns (stream WatchResponse) {}
+}
+
+message WatchRequest {}
+
+message WatchResponse {
+  google.protobuf.Timestamp at = 1;
+  // Zones in ID order, also those with no bracelets.
+  repeated ZoneOccupancy zones = 2;
+  // Bracelets with a position. Lost bracelets are absent.
+  repeated BraceletDot bracelets = 3;
+  repeated GatewayHealth gateways = 4;
+}
+
+message ZoneOccupancy {
+  int64 zone_id = 1;
+  // Bracelets with an open visit in the zone.
+  uint32 count = 2;
+}
+
+message BraceletDot {
+  int64 bracelet_id = 1;
+  // Metres from the map top-left, y pointing down.
+  double x_m = 2;
+  double y_m = 3;
+  // The true position is likely within this radius.
+  double radius_m = 4;
+  // Zone of the open visit, or 0 when the bracelet is between zones.
+  int64 zone_id = 5;
+}
+
+message GatewayHealth {
+  string gateway_id = 1;
+  // A batch arrived in the last 15 s.
+  bool online = 2;
+  google.protobuf.Timestamp last_seen_at = 3;
+  string firmware_version = 4;
+  uint64 uptime_ms = 5;
+}

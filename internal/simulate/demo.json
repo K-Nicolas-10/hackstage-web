@@ -4,11 +4,11 @@
   "bracelets": 100,
   "mean_dwell_s": 120,
   "gateways": [
-    { "id": "sim-gw-main", "x": 160, "y": 62, "path_loss_n": 2.2 },
-    { "id": "sim-gw-second", "x": 55, "y": 47, "path_loss_n": 2.2 },
+    { "id": "sim-gw-second", "x": 50, "y": 28, "path_loss_n": 2.2 },
+    { "id": "sim-gw-main", "x": 160, "y": 30, "path_loss_n": 2.2 },
     { "id": "sim-gw-bar", "x": 108, "y": 62, "path_loss_n": 2.2 },
-    { "id": "sim-gw-west", "x": 32, "y": 72, "path_loss_n": 2.2 },
-    { "id": "sim-gw-camping", "x": 160, "y": 88, "path_loss_n": 2.2 }
+    { "id": "sim-gw-food", "x": 45, "y": 85, "path_loss_n": 2.2 },
+    { "id": "sim-gw-camping", "x": 162, "y": 102, "path_loss_n": 2.2 }
   ],
   "zones": [
     { "name": "Main stage", "kind": "stage", "weight": 4, "polygon": [[130, 5], [195, 5], [195, 60], [130, 60]] },
