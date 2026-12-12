@@ -136,7 +136,11 @@ export function Status({
           </>
         ) : (
           <>
-            <span className="spinner" aria-hidden="true" />
+            <span className="chainLoader" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
             <p className="muted">{label}</p>
           </>
         )}
