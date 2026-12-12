@@ -171,6 +171,17 @@ func TestRecapEnergyPeak(t *testing.T) {
 	if !peak.StartsAt.Equal(start.Add(30*time.Minute)) || peak.Energy != 30*90 || peak.Minutes != 30 || peak.ZoneID != stage {
 		t.Fatalf("peak: got %v", peak)
 	}
+	zones, err := q.RecapZones(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	means := map[int32]bool{}
+	for _, z := range zones {
+		means[z.Energy] = true
+	}
+	if len(zones) != 2 || !means[90] || !means[10] {
+		t.Fatalf("zone energy means: got %v", zones)
+	}
 
 	if err := q.ClearRecap(ctx, id); err != nil {
 		t.Fatal(err)

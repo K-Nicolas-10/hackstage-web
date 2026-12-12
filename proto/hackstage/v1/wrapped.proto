@@ -47,6 +47,23 @@ message GetWrappedResponse {
   // night lists every set the attendee spent at least a minute at, in play order.
   repeated SetSeen night = 5;
   CrowdShare crowd = 6;
+  // peak_window is the 30 minutes with the most total energy, so it favours dancing that lasts.
+  // It is absent without energy readings.
+  EnergyPeak peak_window = 7;
+  // energetic_minutes counts minutes with energy of 60 or more.
+  uint32 energetic_minutes = 8;
+  // energy_levels holds the mean energy of each five-minute slot from energy_from. Slots without readings are 0.
+  repeated uint32 energy_levels = 9;
+  google.protobuf.Timestamp energy_from = 10;
+}
+// EnergyPeak places a stretch of the night. Artist is empty when no recapped set overlaps it.
+message EnergyPeak {
+  google.protobuf.Timestamp starts_at = 1;
+  google.protobuf.Timestamp ends_at = 2;
+  // energy is the mean movement from 0 to 100 over the recorded minutes.
+  uint32 energy = 3;
+  string stage = 4;
+  string artist = 5;
 }
 // CrowdShare compares the top stage time with other participants. It is absent for small crowds.
 message CrowdShare {
@@ -57,6 +74,8 @@ message ZoneMinutes {
   string name = 1;
   string kind = 2;
   uint32 minutes = 3;
+  // energy is the mean movement from 0 to 100 over these minutes.
+  uint32 energy = 4;
 }
 message SetSeen {
   string artist = 1;
@@ -65,4 +84,5 @@ message SetSeen {
   google.protobuf.Timestamp ends_at = 4;
   uint32 minutes = 5;
   string spotify_artist_id = 6;
+  uint32 energy = 7;
 }

@@ -191,14 +191,15 @@ func (s *Service) GetWrapped(ctx context.Context, r *v1.GetWrappedRequest) (*v1.
 			return err
 		}
 		out.Festival = site.Name
-		zones, sets, err := s.recap(ctx, q, b.ID)
+		zones, sets, slots, err := s.recap(ctx, q, b.ID)
 		if err != nil {
 			return err
 		}
 		for _, z := range zones {
 			if z.Minutes > 0 {
 				out.TotalMinutes += uint32(z.Minutes)
-				out.Zones = append(out.Zones, &v1.ZoneMinutes{Name: z.Name, Kind: z.Kind, Minutes: uint32(z.Minutes)})
+				out.EnergeticMinutes += uint32(z.EnergeticMinutes)
+				out.Zones = append(out.Zones, &v1.ZoneMinutes{Name: z.Name, Kind: z.Kind, Minutes: uint32(z.Minutes), Energy: uint32(z.Energy)})
 			}
 		}
 		for _, p := range sets {
@@ -207,12 +208,18 @@ func (s *Service) GetWrapped(ctx context.Context, r *v1.GetWrappedRequest) (*v1.
 			}
 			set := &v1.SetSeen{
 				Artist: p.Artist, Stage: p.Stage, Minutes: uint32(p.Minutes), SpotifyArtistId: p.SpotifyArtistID,
-				StartsAt: timestamppb.New(p.StartsAt), EndsAt: timestamppb.New(p.EndsAt),
+				StartsAt: timestamppb.New(p.StartsAt), EndsAt: timestamppb.New(p.EndsAt), Energy: uint32(p.Energy),
 			}
 			out.Night = append(out.Night, set)
 			if saw(p) {
 				out.Sets = append(out.Sets, set)
 			}
+		}
+		out.PeakWindow = peakWindow(slots, out.Night)
+		if out.PeakWindow != nil {
+			var from time.Time
+			out.EnergyLevels, from = levels(slots)
+			out.EnergyFrom = timestamppb.New(from)
 		}
 		out.Crowd, err = s.crowd(ctx, q, zones)
 		return err
@@ -228,22 +235,30 @@ func (s *Service) GetWrapped(ctx context.Context, r *v1.GetWrappedRequest) (*v1.
 }
 
 // recap reads whole minutes in event mode. Demo mode derives the same totals from simulated zone visits.
-func (s *Service) recap(ctx context.Context, q *database.Queries, id int64) ([]database.RecapZonesRow, []database.RecapSetsRow, error) {
+func (s *Service) recap(ctx context.Context, q *database.Queries, id int64) ([]database.RecapZonesRow, []database.RecapSetsRow, []slot, error) {
 	if s.event {
 		zones, err := q.RecapZones(ctx, id)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		sets, err := q.RecapSets(ctx, id)
-		return zones, sets, err
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		rows, err := q.RecapEnergySlots(ctx, id)
+		slots := make([]slot, len(rows))
+		for i, r := range rows {
+			slots[i] = slot{at: r.SlotAt, stage: r.Stage, energy: int64(r.Energy), minutes: int64(r.Minutes)}
+		}
+		return zones, sets, slots, err
 	}
 	visits, err := q.VisitZones(ctx, id)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	overlaps, err := q.VisitSets(ctx, id)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	zones := make([]database.RecapZonesRow, len(visits))
 	for i, v := range visits {
@@ -253,7 +268,11 @@ func (s *Service) recap(ctx context.Context, q *database.Queries, id int64) ([]d
 	for i, v := range overlaps {
 		sets[i] = database.RecapSetsRow(v)
 	}
-	return zones, sets, nil
+	slots, err := q.VisitEnergySlots(ctx, id)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return zones, sets, simulateEnergy(id, zones, sets, slots), nil
 }
 
 // crowd ranks the attendee's top stage minutes among all participants, never including a group under minCrowd.

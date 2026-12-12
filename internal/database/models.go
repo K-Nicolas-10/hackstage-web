@@ -108,6 +108,7 @@ type RecapSet struct {
 	BraceletID    int64
 	PerformanceID int64
 	Minutes       int32
+	Energy        int32
 }
 
 type RecapTotal struct {
@@ -115,6 +116,7 @@ type RecapTotal struct {
 	ZoneID           int64
 	Minutes          int32
 	EnergeticMinutes int32
+	Energy           int32
 }
 
 type Session struct {
