@@ -1,8 +1,12 @@
 package simulate
 
 import (
+	"bytes"
 	"math"
 	"math/rand/v2"
+	"time"
+
+	"github.com/bmardale/hackstage-web/internal/beacon"
 
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
 )
@@ -28,8 +32,18 @@ func ExpectedRSSI(rssi1m, pathLossN, distanceM float64) float64 {
 	return rssi1m - 10*pathLossN*math.Log10(distanceM)
 }
 
+// BraceletKey is the state a bracelet keeps in flash.
+type BraceletKey struct {
+	ID      int64
+	Key     []byte
+	Counter uint32
+}
+
 type bracelet struct {
-	id               uint32
+	BraceletKey
+	tag              beacon.Tag
+	batteryMask      byte
+	rotateInS        float64
 	x, y             float64
 	targetX, targetY float64
 	moving           bool
@@ -44,16 +58,19 @@ type bracelet struct {
 type World struct {
 	scenario  *Scenario
 	rng       *rand.Rand
+	rotateS   float64
 	bracelets []*bracelet
 }
 
-func NewWorld(s *Scenario, rng *rand.Rand) *World {
-	w := &World{scenario: s, rng: rng}
-	for i := range s.Bracelets {
+// NewWorld places one bracelet per key. Each bracelet rotates its tag every rotate, at its own phase.
+func NewWorld(s *Scenario, rng *rand.Rand, keys []BraceletKey, rotate time.Duration) *World {
+	w := &World{scenario: s, rng: rng, rotateS: rotate.Seconds()}
+	for _, key := range keys {
 		zone := w.pickZone(-1)
 		x, y := w.pointIn(zone)
-		w.bracelets = append(w.bracelets, &bracelet{
-			id:            s.FirstBraceletID + uint32(i),
+		b := &bracelet{
+			BraceletKey:   key,
+			rotateInS:     rng.Float64() * w.rotateS,
 			x:             x,
 			y:             y,
 			zone:          zone,
@@ -61,15 +78,30 @@ func NewWorld(s *Scenario, rng *rand.Rand) *World {
 			speedMS:       walkSpeedMinMS + rng.Float64()*(walkSpeedMaxMS-walkSpeedMinMS),
 			battery:       60 + rng.Float64()*40,
 			advertPhaseMs: rng.Float64() * advertIntervalMs,
-		})
+		}
+		b.tag, b.batteryMask = beacon.Compute(b.Key, b.Counter)
+		w.bracelets = append(w.bracelets, b)
 	}
 	return w
+}
+
+// Keys returns the current counter of every bracelet.
+func (w *World) Keys() []BraceletKey {
+	keys := make([]BraceletKey, len(w.bracelets))
+	for i, b := range w.bracelets {
+		keys[i] = b.BraceletKey
+	}
+	return keys
 }
 
 // Step advances every bracelet by dt seconds.
 func (w *World) Step(dt float64) {
 	for _, b := range w.bracelets {
 		b.battery = max(0, b.battery-dt/600)
+		for b.rotateInS -= dt; b.rotateInS <= 0; b.rotateInS += w.rotateS {
+			b.Counter++
+			b.tag, b.batteryMask = beacon.Compute(b.Key, b.Counter)
+		}
 		if b.moving {
 			dx, dy := b.targetX-b.x, b.targetY-b.y
 			dist := math.Hypot(dx, dy)
@@ -122,12 +154,12 @@ func (w *World) Sightings(g Gateway) []*v1.Sighting {
 			continue
 		}
 		out = append(out, &v1.Sighting{
-			BraceletId: b.id,
-			RssiMean:   int32(math.Round(sum / float64(count))),
-			RssiMax:    int32(strongest),
-			Count:      uint32(count),
-			AgeMs:      uint32(windowMs - lastMs),
-			Battery:    uint32(math.Ceil(b.battery)),
+			Tag:           bytes.Clone(b.tag[:]),
+			RssiMean:      int32(math.Round(sum / float64(count))),
+			RssiMax:       int32(strongest),
+			Count:         uint32(count),
+			AgeMs:         uint32(windowMs - lastMs),
+			SealedBattery: uint32(byte(math.Ceil(b.battery)) ^ b.batteryMask),
 		})
 	}
 	return out

@@ -18,9 +18,12 @@ type Account struct {
 
 type Bracelet struct {
 	ID         int64
+	Key        []byte
+	Counter    int64
 	ClaimCode  *string
 	Battery    *int16
 	LastSeenAt *time.Time
+	CreatedAt  time.Time
 }
 
 type Gateway struct {

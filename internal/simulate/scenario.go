@@ -24,13 +24,12 @@ var validGatewayID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
 
 // Scenario describes a site in metres from the map top-left, with y pointing down.
 type Scenario struct {
-	WidthM          float64   `json:"width_m"`
-	HeightM         float64   `json:"height_m"`
-	Bracelets       int       `json:"bracelets"`
-	FirstBraceletID uint32    `json:"first_bracelet_id"`
-	MeanDwellS      float64   `json:"mean_dwell_s"`
-	Gateways        []Gateway `json:"gateways"`
-	Zones           []Zone    `json:"zones"`
+	WidthM     float64   `json:"width_m"`
+	HeightM    float64   `json:"height_m"`
+	Bracelets  int       `json:"bracelets"`
+	MeanDwellS float64   `json:"mean_dwell_s"`
+	Gateways   []Gateway `json:"gateways"`
+	Zones      []Zone    `json:"zones"`
 }
 
 type Gateway struct {
@@ -89,9 +88,6 @@ func (s *Scenario) Validate() error {
 	}
 	if s.Bracelets < 1 || s.Bracelets > MaxBracelets {
 		return fmt.Errorf("bracelets must be from 1 to %d", MaxBracelets)
-	}
-	if uint64(s.FirstBraceletID)+uint64(s.Bracelets)-1 > math.MaxUint32 {
-		return errors.New("bracelet IDs overflow uint32")
 	}
 	if s.MeanDwellS <= 0 {
 		return errors.New("mean_dwell_s must be positive")

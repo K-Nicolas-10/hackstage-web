@@ -1,6 +1,7 @@
 package ingest
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -9,7 +10,7 @@ import (
 
 func TestValidate(t *testing.T) {
 	valid := func() *v1.Sighting {
-		return &v1.Sighting{BraceletId: 1, RssiMean: -70, RssiMax: -65, Count: 4, AgeMs: 200, Battery: 90}
+		return &v1.Sighting{Tag: []byte("12345678"), RssiMean: -70, RssiMax: -65, Count: 4, AgeMs: 200, SealedBattery: 90}
 	}
 	tests := []struct {
 		name   string
@@ -19,14 +20,14 @@ func TestValidate(t *testing.T) {
 		{"valid", func(*v1.ReportSightingsRequest) {}, ""},
 		{"heartbeat", func(r *v1.ReportSightingsRequest) { r.Sightings = nil }, ""},
 		{"limits", func(r *v1.ReportSightingsRequest) {
-			r.Sightings[0] = &v1.Sighting{BraceletId: 1<<32 - 1, RssiMean: -127, RssiMax: 0, Count: 1, AgeMs: maxAgeMs, Battery: 100}
+			r.Sightings[0] = &v1.Sighting{Tag: make([]byte, 8), RssiMean: -127, RssiMax: 0, Count: 1, AgeMs: maxAgeMs, SealedBattery: 255}
 		}, ""},
 		{"long firmware", func(r *v1.ReportSightingsRequest) { r.FirmwareVersion = strings.Repeat("x", 65) }, "firmware_version"},
 		{"too many", func(r *v1.ReportSightingsRequest) {
 			r.Sightings = nil
 			for i := range maxSightings + 1 {
 				s := valid()
-				s.BraceletId = uint32(i)
+				s.Tag = fmt.Appendf(nil, "%08d", i)
 				r.Sightings = append(r.Sightings, s)
 			}
 		}, "more than 256"},
@@ -37,7 +38,9 @@ func TestValidate(t *testing.T) {
 		{"max positive", func(r *v1.ReportSightingsRequest) { r.Sightings[0].RssiMax = 1 }, "rssi_max"},
 		{"zero count", func(r *v1.ReportSightingsRequest) { r.Sightings[0].Count = 0 }, "count"},
 		{"old", func(r *v1.ReportSightingsRequest) { r.Sightings[0].AgeMs = maxAgeMs + 1 }, "age_ms"},
-		{"battery", func(r *v1.ReportSightingsRequest) { r.Sightings[0].Battery = 101 }, "battery"},
+		{"short tag", func(r *v1.ReportSightingsRequest) { r.Sightings[0].Tag = []byte("1234567") }, "tag"},
+		{"no tag", func(r *v1.ReportSightingsRequest) { r.Sightings[0].Tag = nil }, "tag"},
+		{"sealed battery", func(r *v1.ReportSightingsRequest) { r.Sightings[0].SealedBattery = 256 }, "sealed_battery"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

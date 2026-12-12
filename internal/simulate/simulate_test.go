@@ -5,6 +5,9 @@ import (
 	"math/rand/v2"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/bmardale/hackstage-web/internal/beacon"
 )
 
 const testScenario = `{
@@ -66,25 +69,33 @@ func TestWorld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := NewWorld(s, rand.New(rand.NewPCG(1, 2)))
-	for step := range 600 {
+	var keys []BraceletKey
+	for i := range s.Bracelets {
+		keys = append(keys, BraceletKey{ID: int64(i + 1), Key: beacon.NewKey(), Counter: 100})
+	}
+	const rotate = 10 * time.Second
+	w := NewWorld(s, rand.New(rand.NewPCG(1, 2)), keys, rotate)
+	const steps = 600
+	for step := range steps {
 		w.Step(1)
 		gw := s.Gateways[0]
-		seen := map[uint32]bool{}
+		seen := map[int64]bool{}
 		for _, sg := range w.Sightings(gw) {
+			b := braceletByTag(t, w, sg.Tag)
+			_, mask := beacon.Compute(b.Key, b.Counter)
 			if sg.RssiMean < -127 || sg.RssiMax > 0 || sg.RssiMax < sg.RssiMean || sg.Count < 1 || sg.Count > 4 ||
-				sg.AgeMs > 1000 || sg.Battery > 100 || seen[sg.BraceletId] {
+				sg.AgeMs > 1000 || byte(sg.SealedBattery)^mask > 100 || seen[b.ID] {
 				t.Fatalf("step %d: invalid sighting %v", step, sg)
 			}
-			seen[sg.BraceletId] = true
+			seen[b.ID] = true
 		}
 		for _, b := range w.bracelets {
 			if !s.contains(b.x, b.y) {
-				t.Fatalf("step %d: bracelet %d left the site at (%v, %v)", step, b.id, b.x, b.y)
+				t.Fatalf("step %d: bracelet %d left the site at (%v, %v)", step, b.ID, b.x, b.y)
 			}
 			farFromGateway := math.Hypot(b.x-gw.X, b.y-gw.Y) > 250
-			if farFromGateway && seen[b.id] {
-				t.Fatalf("step %d: gateway saw bracelet %d at %v m", step, b.id, math.Hypot(b.x-gw.X, b.y-gw.Y))
+			if farFromGateway && seen[b.ID] {
+				t.Fatalf("step %d: gateway saw bracelet %d at %v m", step, b.ID, math.Hypot(b.x-gw.X, b.y-gw.Y))
 			}
 		}
 	}
@@ -97,4 +108,21 @@ func TestWorld(t *testing.T) {
 	if near == 0 || near == len(w.bracelets) {
 		t.Fatalf("bracelets do not spread over zones: %d of %d near", near, len(w.bracelets))
 	}
+	for _, k := range w.Keys() {
+		if rotations := k.Counter - 100; rotations < steps/10-1 || rotations > steps/10 {
+			t.Fatalf("bracelet %d rotated %d times in %d s, want about %d", k.ID, rotations, steps, steps/10)
+		}
+	}
+}
+
+func braceletByTag(t *testing.T, w *World, tag []byte) *bracelet {
+	t.Helper()
+	for _, b := range w.bracelets {
+		want, _ := beacon.Compute(b.Key, b.Counter)
+		if string(want[:]) == string(tag) {
+			return b
+		}
+	}
+	t.Fatalf("tag %x matches no bracelet", tag)
+	return nil
 }

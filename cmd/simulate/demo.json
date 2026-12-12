@@ -2,7 +2,6 @@
   "width_m": 200,
   "height_m": 120,
   "bracelets": 100,
-  "first_bracelet_id": 1000,
   "mean_dwell_s": 120,
   "gateways": [
     { "id": "sim-gw-main", "x": 160, "y": 62, "path_loss_n": 2.2 },

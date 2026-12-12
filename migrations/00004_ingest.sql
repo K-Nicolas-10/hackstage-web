@@ -13,10 +13,13 @@ CREATE TABLE gateways (
 );
 
 CREATE TABLE bracelets (
-    id bigint PRIMARY KEY CHECK (id BETWEEN 0 AND 4294967295),
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    key bytea NOT NULL CHECK (length(key) = 16),
+    counter bigint NOT NULL DEFAULT 0 CHECK (counter BETWEEN 0 AND 4294967295),
     claim_code text UNIQUE,
     battery smallint CHECK (battery BETWEEN 0 AND 100),
-    last_seen_at timestamptz
+    last_seen_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE sightings (

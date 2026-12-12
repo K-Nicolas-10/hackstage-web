@@ -27,7 +27,7 @@ type ReportSightingsRequest struct {
 	FirmwareVersion string `protobuf:"bytes,1,opt,name=firmware_version,json=firmwareVersion,proto3" json:"firmware_version,omitempty"`
 	// Milliseconds since the gateway booted.
 	UptimeMs uint64 `protobuf:"varint,2,opt,name=uptime_ms,json=uptimeMs,proto3" json:"uptime_ms,omitempty"`
-	// At most 256 sightings, at most one per bracelet.
+	// At most 256 sightings, at most one per tag.
 	Sightings     []*Sighting `protobuf:"bytes,3,rep,name=sightings,proto3" json:"sightings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -84,11 +84,12 @@ func (x *ReportSightingsRequest) GetSightings() []*Sighting {
 	return nil
 }
 
-// Sighting aggregates the advertisements of one bracelet in one 1 s window.
+// Sighting aggregates the advertisements of one tag in one 1 s window.
+// Bracelets advertise a rotating tag instead of their ID. See docs/adr/0008-rotating-bracelet-tags.md.
 type Sighting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Bracelet ID from the advertisement manufacturer data.
-	BraceletId uint32 `protobuf:"varint,1,opt,name=bracelet_id,json=braceletId,proto3" json:"bracelet_id,omitempty"`
+	// The 8-byte tag from the advertisement, copied unchanged. JSON carries it as base64.
+	Tag []byte `protobuf:"bytes,1,opt,name=tag,proto3" json:"tag,omitempty"`
 	// Mean RSSI in dBm, from -127 to 0.
 	RssiMean int32 `protobuf:"varint,2,opt,name=rssi_mean,json=rssiMean,proto3" json:"rssi_mean,omitempty"`
 	// Strongest RSSI in dBm, from rssi_mean to 0.
@@ -99,8 +100,8 @@ type Sighting struct {
 	// The gateway recomputes it on every send, retries included, so buffered batches stay correct.
 	// The server stores seen_at = received_at - age_ms. At most 15000.
 	AgeMs uint32 `protobuf:"varint,5,opt,name=age_ms,json=ageMs,proto3" json:"age_ms,omitempty"`
-	// Battery percent from the advertisement, from 0 to 100.
-	Battery       uint32 `protobuf:"varint,6,opt,name=battery,proto3" json:"battery,omitempty"`
+	// The sealed battery byte from the advertisement, copied unchanged. From 0 to 255.
+	SealedBattery uint32 `protobuf:"varint,6,opt,name=sealed_battery,json=sealedBattery,proto3" json:"sealed_battery,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -135,11 +136,11 @@ func (*Sighting) Descriptor() ([]byte, []int) {
 	return file_hackstage_v1_ingest_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *Sighting) GetBraceletId() uint32 {
+func (x *Sighting) GetTag() []byte {
 	if x != nil {
-		return x.BraceletId
+		return x.Tag
 	}
-	return 0
+	return nil
 }
 
 func (x *Sighting) GetRssiMean() int32 {
@@ -170,9 +171,9 @@ func (x *Sighting) GetAgeMs() uint32 {
 	return 0
 }
 
-func (x *Sighting) GetBattery() uint32 {
+func (x *Sighting) GetSealedBattery() uint32 {
 	if x != nil {
-		return x.Battery
+		return x.SealedBattery
 	}
 	return 0
 }
@@ -221,15 +222,14 @@ const file_hackstage_v1_ingest_proto_rawDesc = "" +
 	"\x16ReportSightingsRequest\x12)\n" +
 	"\x10firmware_version\x18\x01 \x01(\tR\x0ffirmwareVersion\x12\x1b\n" +
 	"\tuptime_ms\x18\x02 \x01(\x04R\buptimeMs\x124\n" +
-	"\tsightings\x18\x03 \x03(\v2\x16.hackstage.v1.SightingR\tsightings\"\xaa\x01\n" +
-	"\bSighting\x12\x1f\n" +
-	"\vbracelet_id\x18\x01 \x01(\rR\n" +
-	"braceletId\x12\x1b\n" +
+	"\tsightings\x18\x03 \x03(\v2\x16.hackstage.v1.SightingR\tsightings\"\xa8\x01\n" +
+	"\bSighting\x12\x10\n" +
+	"\x03tag\x18\x01 \x01(\fR\x03tag\x12\x1b\n" +
 	"\trssi_mean\x18\x02 \x01(\x05R\brssiMean\x12\x19\n" +
 	"\brssi_max\x18\x03 \x01(\x05R\arssiMax\x12\x14\n" +
 	"\x05count\x18\x04 \x01(\rR\x05count\x12\x15\n" +
-	"\x06age_ms\x18\x05 \x01(\rR\x05ageMs\x12\x18\n" +
-	"\abattery\x18\x06 \x01(\rR\abattery\"\x19\n" +
+	"\x06age_ms\x18\x05 \x01(\rR\x05ageMs\x12%\n" +
+	"\x0esealed_battery\x18\x06 \x01(\rR\rsealedBattery\"\x19\n" +
 	"\x17ReportSightingsResponse2q\n" +
 	"\rIngestService\x12`\n" +
 	"\x0fReportSightings\x12$.hackstage.v1.ReportSightingsRequest\x1a%.hackstage.v1.ReportSightingsResponse\"\x00B\xb9\x01\n" +

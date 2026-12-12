@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -51,7 +52,12 @@ func run() error {
 	rpc := connect.NewServer(authentication.Intercept)
 	hackstagev1connect.RegisterAuthServiceHandler(rpc, authentication)
 	hackstagev1connect.RegisterPingServiceHandler(rpc, ping.NewService(queries))
-	hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewService(pool))
+	resolver := ingest.NewResolver(queries)
+	if err := resolver.Refresh(ctx); err != nil {
+		return fmt.Errorf("load bracelet keys: %w", err)
+	}
+	go resolver.Run(ctx, 30*time.Second)
+	hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewService(pool, resolver))
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, rpc)
