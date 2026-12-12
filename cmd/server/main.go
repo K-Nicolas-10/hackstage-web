@@ -23,6 +23,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/live"
 	"github.com/bmardale/hackstage-web/internal/ping"
 	"github.com/bmardale/hackstage-web/internal/site"
+	"github.com/bmardale/hackstage-web/web"
 )
 
 func main() {
@@ -70,6 +71,7 @@ func run() error {
 	hackstagev1connect.RegisterSiteServiceHandler(rpc, venue)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/map/image", venue.MapHandler(authentication))
+	mux.Handle("/", web.Handler())
 	connecthttp.Mount(mux, rpc)
 
 	srv := &http.Server{

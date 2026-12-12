@@ -9,7 +9,7 @@ GOOSE := GOOSE_DRIVER=postgres GOOSE_DBSTRING="$(DATABASE_URL)" GOOSE_MIGRATION_
 
 generate: proto sqlc
 
-proto:
+proto: web-install
 	$(TOOL) buf generate
 
 sqlc:
@@ -20,7 +20,15 @@ lint:
 	$(TOOL) sqlc vet
 	go vet ./...
 
-build:
+.PHONY: web-install web-build
+
+web-install:
+	cd web && pnpm install --frozen-lockfile
+
+web-build: web-install
+	cd web && pnpm run build
+
+build: web-build
 	go build -o bin/ ./cmd/...
 
 run:
