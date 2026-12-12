@@ -32,7 +32,8 @@ function Energy() {
         <div>
           <h1>Energy peak (test)</h1>
           <p>
-            The most energetic 30 minutes of each Wrapped bracelet, from its 5-minute energy slots.
+            The most energetic 30 minutes of each Wrapped bracelet. The mean covers the minutes it
+            spent in a zone, recorded once a minute.
           </p>
         </div>
       </div>
@@ -47,6 +48,7 @@ function Energy() {
                 <th>Peak</th>
                 <th>Zone</th>
                 <th>Mean energy</th>
+                <th>Recorded</th>
               </tr>
             </thead>
             <tbody>
@@ -74,11 +76,11 @@ function Peak({ id }: { id: bigint }) {
     <tr>
       <td>#{String(id)}</td>
       {peak.error ? (
-        <td colSpan={3}>{message(peak.error)}</td>
+        <td colSpan={4}>{message(peak.error)}</td>
       ) : !p ? (
-        <td colSpan={3}>Loading…</td>
+        <td colSpan={4}>Loading…</td>
       ) : !p.startsAt || !p.endsAt ? (
-        <td colSpan={3}>No energy recorded yet</td>
+        <td colSpan={4}>No energy recorded yet</td>
       ) : (
         <>
           <td>
@@ -94,6 +96,7 @@ function Peak({ id }: { id: bigint }) {
             />{' '}
             {p.energy}
           </td>
+          <td>{p.minutes} min</td>
         </>
       )}
     </tr>
