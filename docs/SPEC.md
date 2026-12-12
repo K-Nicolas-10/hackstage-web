@@ -52,30 +52,36 @@ One Go binary serves the ConnectRPC API, the ingest endpoint, map images, and th
 
 The firmware repo implements this contract. `proto/hackstage/v1/ingest.proto` is the source of truth.
 
-Bracelet advertisement:
+Bracelet advertisement (details: [ADR 0008](adr/0008-rotating-bracelet-tags.md)):
 - Interval 250 ms, TX power 0 dBm, non-connectable.
-- Manufacturer data: company ID `0xFFFF` (test ID), magic `"HS"`, version `0x01`, bracelet ID (`uint32`, little endian), battery percent (`uint8`).
+- Manufacturer data, 14 bytes: company ID `0xFFFF` (test ID), magic `"HS"`, version `0x02`, tag (8 bytes), sealed battery (1 byte).
+- `mac = HMAC-SHA256(key, "HSv2" ‖ counter)`, with the counter as 4 big-endian bytes. Tag = `mac[0:8]`. Sealed battery = battery percent XOR `mac[8]`.
+- Every 15 min of powered-on time: increment the counter, recompute the tag, and change to a new non-resolvable private address.
+- At boot: `counter = saved + 64`, then save it. Save again every 64 rotations. A counter never repeats.
+- The key (16 bytes) and the start counter (0) come from `bracelets create`. Test vectors are in `internal/beacon/beacon_test.go`.
 
 Gateway:
-- Scans continuously. Ignores advertisements without the `"HS"` magic.
-- Aggregates per bracelet per 1 s window: mean RSSI, max RSSI, packet count, age of the last packet.
+- Scans continuously. Ignores advertisements without the `"HS"` magic and version `0x02`.
+- Aggregates per tag per 1 s window: mean RSSI, max RSSI, packet count, age of the last packet. Copies the tag and the sealed battery unchanged.
 - Sends one batch per second: `POST /hackstage.v1.IngestService/ReportSightings`, `Content-Type: application/json`, `Authorization: Bearer <gateway token>`.
 - Sends a batch every second, also an empty one. The server uses it as a health heartbeat.
 - Retries a failed batch once, then drops it. Buffers at most 10 s of batches.
 - Recomputes `ageMs` on every send, retries included. Otherwise buffered batches get a wrong `seen_at`.
-- Limits: at most 256 sightings per batch, one per bracelet. RSSI from −127 to 0 dBm. `ageMs` at most 15000. The server rejects an invalid batch whole with `invalid_argument`.
+- Limits: at most 256 sightings per batch, one per tag. RSSI from −127 to 0 dBm. `ageMs` at most 15000. The server rejects an invalid batch whole with `invalid_argument`.
 
 ```json
 {
   "firmwareVersion": "0.1.0",
   "uptimeMs": 123456,
   "sightings": [
-    { "braceletId": 1042, "rssiMean": -71, "rssiMax": -66, "count": 4, "ageMs": 180, "battery": 87 }
+    { "tag": "jx5cpe9PIxE=", "rssiMean": -71, "rssiMax": -66, "count": 4, "ageMs": 180, "sealedBattery": 102 }
   ]
 }
 ```
 
-The server derives `seen_at = received_at - age_ms`. Gateways need no clock sync.
+`tag` is base64, as in all protobuf JSON `bytes` fields. The example uses the test key `000102…0f`, counter 0, and battery 87.
+
+The server resolves each tag to a bracelet and drops tags it does not know. It derives `seen_at = received_at - age_ms`. Gateways need no clock sync.
 
 ## Positioning
 
@@ -115,7 +121,7 @@ New migrations. Names are indicative.
 | `site` | `id`, `name`, `timezone`, `map_image bytea`, `map_mime`, `map_width_px`, `map_height_px`, `metres_per_px` | One row |
 | `gateways` | `id text` (name, e.g. `gw-main-1`), `token_hash`, `x_m`, `y_m`, `zone_id`, `rssi_1m`, `path_loss_n`, `firmware_version`, `last_seen_at`, `last_uptime_ms` | Token shown once at creation |
 | `zones` | `id`, `name`, `kind`, `color`, `polygon jsonb` (`[[x,y],…]` in m), `capacity int null` | |
-| `bracelets` | `id bigint` (advertised ID), `claim_code text unique`, `battery`, `last_seen_at` | No personal data |
+| `bracelets` | `id bigint` (generated), `key bytea` (16 bytes), `counter` (last seen), `claim_code text unique`, `battery`, `last_seen_at` | No personal data. Key is secret |
 | `sightings` | `gateway_id`, `bracelet_id`, `rssi_mean`, `rssi_max`, `count`, `seen_at` | Raw data. Index on `seen_at`. Keep 7 days |
 | `positions` | `bracelet_id`, `at`, `x_m`, `y_m`, `radius_m`, `zone_id` | Every 2 s per active bracelet. Used by replay. Keep 30 days |
 | `zone_visits` | `bracelet_id`, `zone_id`, `entered_at`, `left_at null` | Open while present. Used by stats, flows, and Wrapped |
@@ -174,6 +180,7 @@ The auth interceptor gains two exceptions. Ingest RPCs check gateway tokens. Wra
 Details: [ADR 0006](adr/0006-pseudonymous-bracelets.md).
 
 Bracelet IDs are pseudonymous. Pseudonymous location data is still personal data under GDPR. For the demo:
+- Bracelets advertise rotating tags, not their ID ([ADR 0008](adr/0008-rotating-bracelet-tags.md)). Strangers can follow a bracelet for at most 15 min.
 - Store no names, emails, or ticket IDs.
 - Give notice at bracelet handout. Wearing the bracelet is opt-in.
 - Retention: sightings 7 days, positions 30 days, zone visits and Wrapped 90 days. A daily job deletes older rows.
@@ -200,7 +207,7 @@ Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-
 
 `cmd/simulate` sends batches through the real ingest API with real gateway tokens.
 
-- Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` writes the gateways to the database and their tokens to a gitignored file. When zones move to the database (milestone 3), the simulator reads them from there.
+- Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` registers the gateways and bracelets, and writes their tokens and keys to a gitignored file. Simulated bracelets follow the firmware rules for tags and counters. `-rotate` shortens the rotation period for tests. When zones move to the database (milestone 3), the simulator reads them from there.
 - Spawns N bracelets that walk between zones. Stages attract more bracelets during their scheduled sets.
 - RSSI uses the log-distance model, plus Gaussian noise (σ = 4 dB) and 10% packet loss.
 - `cmd/simulate seed --hours 8` writes `zone_visits` and `positions` directly. This gives analytics, replay, and Wrapped some history to show.

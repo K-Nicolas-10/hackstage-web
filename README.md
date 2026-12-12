@@ -43,17 +43,29 @@ make gateways ARGS="rotate gw-main-1"           # prints a new token; the old on
 make gateways ARGS="delete gw-main-1"           # also deletes its sightings
 ```
 
+## Bracelets
+
+Bracelets advertise a rotating tag instead of their ID ([ADR 0008](docs/adr/0008-rotating-bracelet-tags.md)). Ingest drops tags of unregistered bracelets. A new bracelet resolves within about 5 s of its first sighting.
+
+```sh
+make bracelets ARGS="create 100" > keys.csv   # id,key per bracelet; flash each key with counter 0
+make bracelets ARGS="list"
+make bracelets ARGS="rekey 42"                # new key, counter 0; reflash the bracelet
+```
+
+Keys are secret. The server stores them in clear text because it computes tags from them.
+
 ## Simulator
 
 The simulator walks bracelets between zones and posts batches through the real ingest API. It reads a scenario file. The default is [`cmd/simulate/demo.json`](cmd/simulate/demo.json): 5 gateways, 6 zones, 100 bracelets.
 
 ```sh
-make simulate ARGS="provision"   # creates or updates the scenario gateways, writes .simulate-tokens.json
+make simulate ARGS="provision"   # registers gateways and bracelets, writes .simulate-secrets.json; -bracelets N
 make run                         # in another terminal
-make simulate ARGS="live"        # flags: -scenario FILE, -url URL, -bracelets N, -seed N
+make simulate ARGS="live"        # flags: -scenario FILE, -url URL, -rotate 15m, -seed N
 ```
 
-`provision` replaces the tokens of the scenario gateways. Do not reuse the ID of a real gateway in a scenario.
+`provision` replaces the tokens of the scenario gateways. Do not reuse the ID of a real gateway in a scenario. A second `provision` rekeys the bracelets in the secrets file instead of creating new ones.
 
 ## Amp orbs
 
@@ -66,11 +78,13 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `cmd/server` | Entry point: config, logging, DB pool, HTTP server, graceful shutdown |
 | `cmd/accounts` | Operator CLI for dashboard accounts |
 | `cmd/gateways` | Operator CLI for gateways and their tokens |
+| `cmd/bracelets` | Operator CLI for bracelets and their keys |
 | `cmd/simulate` | Bracelet and gateway simulator |
 | `internal/auth` | Login, sessions, gateway tokens, role interceptor, Argon2id password hashing |
+| `internal/beacon` | Rotating bracelet tags (firmware contract) |
 | `internal/config` | Env config (`caarlos0/env`) |
 | `internal/database` | pgx pool and sqlc output; queries in `queries/` |
-| `internal/ingest` | `IngestService`: validates and stores gateway batches |
+| `internal/ingest` | `IngestService`: validates batches, resolves tags, stores sightings |
 | `internal/gen` | Generated protobuf and Connect code |
 | `internal/ping` | Example `PingService` handler |
 | `internal/simulate` | Simulator scenario, bracelet movement, RSSI model |
@@ -89,6 +103,7 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `make migrate-up` / `migrate-down` / `migrate-status` | Apply, roll back, inspect |
 | `make tidy` | Tidy both modules |
 | `make gateways ARGS=...` | Gateway CLI |
+| `make bracelets ARGS=...` | Bracelet CLI |
 | `make simulate ARGS=...` | Simulator |
 
 The protoc plugins are `tool` directives in the main `go.mod`. Their versions match the runtime libraries.
