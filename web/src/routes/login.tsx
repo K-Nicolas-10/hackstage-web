@@ -1,20 +1,22 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useForm } from '@tanstack/react-form'
 import { useState } from 'react'
-import { z } from 'zod'
 import { ArrowRight02Icon, ViewIcon, ViewOffIcon } from '@hugeicons/core-free-icons'
 import { auth, message, query } from '@/api'
 import { Brand, Icon, Tool } from '@/common'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 export const Route = createFileRoute('/login')({ component: Login })
+const checks = {
+  email: (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? undefined : 'Enter a valid email'),
+  password: (v: string) => (v ? undefined : 'Enter your password'),
+}
 function Login() {
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const [show, setShow] = useState(false)
   const form = useForm({
     defaultValues: { email: '', password: '' },
-    validators: { onSubmit: z.object({ email: z.email(), password: z.string().min(1) }) },
     onSubmit: async ({ value }) => {
       setError('')
       try {
@@ -62,7 +64,11 @@ function Login() {
           <h2>Sign in</h2>
           <p className="muted">Access your festival workspace.</p>
           {(['email', 'password'] as const).map((name) => (
-            <form.Field key={name} name={name}>
+            <form.Field
+              key={name}
+              name={name}
+              validators={{ onSubmit: ({ value }) => checks[name](value) }}
+            >
               {(f) => (
                 <label>
                   {name === 'email' ? 'Email address' : 'Password'}
@@ -83,7 +89,7 @@ function Login() {
                       />
                     )}
                   </div>
-                  {f.state.meta.errors[0]?.message}
+                  {f.state.meta.errors[0]}
                 </label>
               )}
             </form.Field>
