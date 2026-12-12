@@ -274,7 +274,11 @@ export function VenueMap({
             const angle = (Math.atan2(a.to.y - a.from.y, a.to.x - a.from.x) * 180) / Math.PI
             const width = a.label.length * 7.2 + 18
             return (
-              <g key={a.label + a.to.x + ',' + a.to.y} className="wave" pointerEvents="none">
+              <g
+                key={[a.label, a.from.x, a.from.y, a.to.x, a.to.y].join(',')}
+                className="wave"
+                pointerEvents="none"
+              >
                 <line
                   x1={a.from.x}
                   y1={a.from.y}
