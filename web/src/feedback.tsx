@@ -93,7 +93,11 @@ export function Feedback() {
         position="bottom-right"
         visibleToasts={3}
         offset={20}
-        mobileOffset={16}
+        mobileOffset={{
+          left: 16,
+          right: 16,
+          bottom: 'calc(76px + env(safe-area-inset-bottom))',
+        }}
         icons={{
           success: <Icon icon={CheckmarkCircle02Icon} size={18} />,
           warning: <Icon icon={Alert02Icon} size={18} />,

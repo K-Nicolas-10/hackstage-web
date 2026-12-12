@@ -2297,3 +2297,45 @@ tr:hover .zoneLink svg,
     }
   }
 }
+/* Phones get a bottom tab bar. Six links do not fit beside the brand, search and account. */
+@media (max-width: 600px) {
+  .app {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .app > header nav {
+    position: fixed;
+    overflow: visible;
+    flex: none;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(60px + env(safe-area-inset-bottom));
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    gap: 0;
+    background: #111315f2;
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+  .app > header nav a {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    font-size: 10.5px;
+  }
+  .app > header nav svg {
+    display: block;
+  }
+  .navIndicator {
+    top: -1px;
+    bottom: auto;
+  }
+  .paletteTrigger {
+    margin-left: auto;
+  }
+}
