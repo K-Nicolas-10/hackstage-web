@@ -1369,3 +1369,236 @@ form label.upload {
     font-size: 16px;
   }
 }
+
+/* Wrapped: a public page sized for the phone in the attendee's hand. */
+.wrapped {
+  --ink: #101214;
+  display: grid;
+  gap: 64px;
+  max-width: 1120px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 20px clamp(16px, 5vw, 40px) 72px;
+  font-size: 16px;
+}
+.wrappedEmpty {
+  align-content: center;
+  justify-items: start;
+  gap: 24px;
+}
+.wrappedTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: var(--dim);
+}
+.wrappedHero h1 {
+  max-width: 13ch;
+  font-size: clamp(44px, 10vw, 104px);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+.wrappedHero p {
+  max-width: 36ch;
+  margin-top: 28px;
+  font-size: 19px;
+}
+.wrappedPoster {
+  padding: clamp(24px, 6vw, 56px);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--primary);
+}
+.wrappedPoster h2 {
+  font-size: 19px;
+}
+.wrappedPoster ol {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+.wrappedPoster li strong {
+  display: block;
+  font-size: calc(26px + 46px * var(--weight));
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+.wrappedPoster li span {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+}
+.wrappedFacts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.wrappedFacts > div {
+  padding: 24px;
+  border-radius: 4px;
+  background: #1a1d20;
+}
+.wrappedFacts h2,
+.wrappedZones h2,
+.wrappedShare h2 {
+  font-size: 19px;
+}
+.wrappedFacts strong {
+  display: block;
+  margin-top: 20px;
+  font-size: clamp(26px, 5vw, 40px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.wrappedFacts p {
+  margin-top: 8px;
+  color: var(--dim);
+}
+.wrappedZones ul {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+.wrappedZones li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+}
+.wrappedZones li i {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--primary);
+  transform-origin: left;
+  animation: wrappedGrow 700ms var(--ease-out) both;
+}
+.wrappedShare {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 4px;
+  background: #1a1d20;
+}
+.wrappedShare img {
+  flex: none;
+  border-radius: 4px;
+  image-rendering: pixelated;
+}
+.wrappedShare p {
+  margin-top: 8px;
+}
+.wrappedPoster li,
+.wrappedFacts > div {
+  animation: wrappedRise 600ms var(--ease-out) both;
+}
+.wrappedPoster li:nth-child(2) {
+  animation-delay: 70ms;
+}
+.wrappedPoster li:nth-child(3) {
+  animation-delay: 140ms;
+}
+.wrappedPoster li:nth-child(n + 4) {
+  animation-delay: 210ms;
+}
+@keyframes wrappedRise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes wrappedGrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (min-width: 960px) {
+  .wrapped {
+    grid-template-columns: 1.2fr 1fr;
+    column-gap: 40px;
+    align-items: start;
+  }
+  .wrappedTop,
+  .wrappedHero {
+    grid-column: 1 / -1;
+  }
+  .wrappedPoster {
+    grid-row: span 3;
+  }
+}
+@media (max-width: 420px) {
+  .wrappedFacts {
+    grid-template-columns: 1fr;
+  }
+  .wrappedShare {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+.lineupStages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.lineupStages ol {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+}
+.lineupStages li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+.lineupStages li span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.lineupStages li[aria-current] {
+  color: var(--ink, #101214);
+  background: var(--primary);
+}
+.lineupStages li[aria-current] span {
+  color: inherit;
+}
+.lineupImport form {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.lineupImport textarea {
+  width: 100%;
+  padding: 12px;
+  border-radius: 6px;
+  background: #171a1d;
+  font-size: 13px;
+}
+.lineupActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.lineupFile {
+  color: var(--primary);
+  cursor: pointer;
+}
+.lineupFile input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+}
+.lineupFile:focus-within {
+  outline: 2px solid var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrappedPoster li,
+  .wrappedFacts > div,
+  .wrappedZones li i {
+    animation: none;
+  }
+}

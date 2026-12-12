@@ -6,6 +6,7 @@ import {
   Time01Icon,
   Settings02Icon,
   Logout03Icon,
+  MusicNote03Icon,
 } from '@hugeicons/core-free-icons'
 import { Icon, Brand, Tool } from '@/common'
 import { auth, userOptions, message } from '@/api'
@@ -15,12 +16,16 @@ export const Route = createRootRoute({
 })
 function Root() {
   const path = useLocation({ select: (l) => l.pathname })
-  const user = useQuery({ ...userOptions, enabled: path != '/login', refetchInterval: 60000 })
+  const user = useQuery({
+    ...userOptions,
+    enabled: path != '/login' && !path.startsWith('/wrapped/'),
+    refetchInterval: 60000,
+  })
   const logout = useMutation({
     mutationFn: () => auth.logout({}),
     onSuccess: () => location.replace('/login'),
   })
-  if (path === '/login') return <Outlet />
+  if (path === '/login' || path.startsWith('/wrapped/')) return <Outlet />
   if (!user.data)
     return <div className="center">{user.error ? message(user.error) : 'Connecting…'}</div>
   const admin = user.data.role === 'admin'
@@ -41,6 +46,10 @@ function Root() {
           <Link to="/analytics">
             <Icon icon={ChartHistogramIcon} />
             Analytics
+          </Link>
+          <Link to="/lineup">
+            <Icon icon={MusicNote03Icon} />
+            Lineup
           </Link>
           {admin && (
             <Link to="/setup">

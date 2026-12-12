@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as LineupRouteImport } from './routes/lineup'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ParticipationRouteImport } from './routes/participation'
 import { Route as ReplayRouteImport } from './routes/replay'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as WrappedCodeRouteImport } from './routes/wrapped.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -25,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const AnalyticsRoute = AnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LineupRoute = LineupRouteImport.update({
+  id: '/lineup',
+  path: '/lineup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LiveRoute = LiveRouteImport.update({
@@ -52,73 +59,92 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WrappedCodeRoute = WrappedCodeRouteImport.update({
+  id: '/wrapped/$code',
+  path: '/wrapped/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/lineup': typeof LineupRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/participation': typeof ParticipationRoute
   '/replay': typeof ReplayRoute
   '/setup': typeof SetupRoute
+  '/wrapped/$code': typeof WrappedCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/lineup': typeof LineupRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/participation': typeof ParticipationRoute
   '/replay': typeof ReplayRoute
   '/setup': typeof SetupRoute
+  '/wrapped/$code': typeof WrappedCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/lineup': typeof LineupRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/participation': typeof ParticipationRoute
   '/replay': typeof ReplayRoute
   '/setup': typeof SetupRoute
+  '/wrapped/$code': typeof WrappedCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/analytics'
+    | '/lineup'
     | '/live'
     | '/login'
     | '/participation'
     | '/replay'
     | '/setup'
+    | '/wrapped/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/analytics'
+    | '/lineup'
     | '/live'
     | '/login'
     | '/participation'
     | '/replay'
     | '/setup'
+    | '/wrapped/$code'
   id:
     | '__root__'
     | '/'
     | '/analytics'
+    | '/lineup'
     | '/live'
     | '/login'
     | '/participation'
     | '/replay'
     | '/setup'
+    | '/wrapped/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyticsRoute: typeof AnalyticsRoute
+  LineupRoute: typeof LineupRoute
   LiveRoute: typeof LiveRoute
   LoginRoute: typeof LoginRoute
   ParticipationRoute: typeof ParticipationRoute
   ReplayRoute: typeof ReplayRoute
   SetupRoute: typeof SetupRoute
+  WrappedCodeRoute: typeof WrappedCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -135,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics'
       preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lineup': {
+      id: '/lineup'
+      path: '/lineup'
+      fullPath: '/lineup'
+      preLoaderRoute: typeof LineupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/live': {
@@ -172,17 +205,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wrapped/$code': {
+      id: '/wrapped/$code'
+      path: '/wrapped/$code'
+      fullPath: '/wrapped/$code'
+      preLoaderRoute: typeof WrappedCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyticsRoute: AnalyticsRoute,
+  LineupRoute: LineupRoute,
   LiveRoute: LiveRoute,
   LoginRoute: LoginRoute,
   ParticipationRoute: ParticipationRoute,
   ReplayRoute: ReplayRoute,
   SetupRoute: SetupRoute,
+  WrappedCodeRoute: WrappedCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

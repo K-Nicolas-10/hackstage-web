@@ -11,6 +11,7 @@ import (
 
 	"github.com/bmardale/hackstage-web/internal/database"
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
+	"github.com/bmardale/hackstage-web/internal/wrapped"
 )
 
 func (e *Event) Inventory(ctx context.Context, _ *v1.InventoryRequest) (*v1.InventoryResponse, error) {
@@ -28,7 +29,7 @@ func (e *Event) Inventory(ctx context.Context, _ *v1.InventoryRequest) (*v1.Inve
 		out.EndsAt = timestamppb.New(*policy.EndsAt)
 	}
 	for _, r := range rows {
-		out.Devices = append(out.Devices, &v1.Device{Id: r.ID, Participation: r.Participation, Detected: r.Detected, Retired: r.Retired})
+		out.Devices = append(out.Devices, &v1.Device{Id: r.ID, Participation: r.Participation, Detected: r.Detected, Retired: r.Retired, ClaimCode: r.ClaimCode})
 	}
 	return out, nil
 }
@@ -52,6 +53,7 @@ func (e *Event) SetParticipation(ctx context.Context, r *v1.SetParticipationRequ
 	if r.Participation != "off" && (!r.Confirmed || (r.Participation != "crowd" && r.Participation != "wrapped")) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "Confirm the attendee's explicit choice")
 	}
+	code := wrapped.NewClaimCode()
 	e.Lock()
 	defer e.Unlock()
 	err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
@@ -62,6 +64,14 @@ func (e *Event) SetParticipation(ctx context.Context, r *v1.SetParticipationRequ
 		}
 		if n == 0 {
 			return pgx.ErrNoRows
+		}
+		if r.Participation == "wrapped" {
+			if err := q.AssignClaimCode(ctx, database.AssignClaimCodeParams{ID: r.Id, ClaimCode: &code}); err != nil {
+				return err
+			}
+		}
+		if err := q.ClearRecapSets(ctx, r.Id); err != nil {
+			return err
 		}
 		return q.ClearRecap(ctx, r.Id)
 	})
