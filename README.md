@@ -40,6 +40,8 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | Path | Contents |
 | --- | --- |
 | `cmd/server` | Entry point: config, logging, DB pool, HTTP server, graceful shutdown |
+| `cmd/accounts` | Operator CLI for dashboard accounts |
+| `internal/auth` | Login, sessions, role interceptor, Argon2id password hashing |
 | `internal/config` | Env config (`caarlos0/env`) |
 | `internal/database` | pgx pool and sqlc output; queries in `queries/` |
 | `internal/gen` | Generated protobuf and Connect code |
