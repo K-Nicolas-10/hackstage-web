@@ -25,13 +25,13 @@ The server initially recognizes counters 0–1024 inclusive. Its lookup window s
 
 ### Packet construction
 
-Decode the key from hex to 16 raw bytes. Sample battery as an integer percentage from 0 to 100. Use zero-based byte indexes.
+Decode the key from hex to 16 raw bytes. Take the movement energy, an integer from 0 to 100 averaged over one rotation. Use zero-based byte indexes.
 
 ```text
 message = 48 53 76 32 || uint32_big_endian(counter)
 digest  = HMAC-SHA256(key, message)
 tag     = digest[0:8]
-sealed  = battery_percent XOR digest[8]
+sealed  = energy XOR digest[8]
 ```
 
 The prefix is ASCII `HSv2` with no trailing zero. The message is exactly eight bytes. The HMAC prefix differs from the on-air header. Concatenate raw bytes in the order shown.
@@ -43,13 +43,13 @@ The prefix is ASCII `HSv2` with no trailing zero. The message is exactly eight b
 | 5–6 | `FF FF` | Little-endian test company ID 0xFFFF |
 | 7–9 | `48 53 02` | ASCII HS and binary version 2 |
 | 10–17 | 8 bytes | Tag in digest order |
-| 18 | 1 byte | Sealed battery |
+| 18 | 1 byte | Sealed energy, 0 to 100 after unsealing |
 
 If the SDK adds AD length and type, supply only the 14 bytes starting at offset 5. If it also takes the company ID separately, supply the 12 bytes starting at offset 7. The test ID is a prototype setting. Coordinate any replacement on both firmware targets.
 
 ### Known answers
 
-Public test key `000102030405060708090a0b0c0d0e0f`, battery 87%. First boot HMAC input `48 53 76 32 00 00 00 40`.
+Public test key `000102030405060708090a0b0c0d0e0f`, energy 87%. First boot HMAC input `48 53 76 32 00 00 00 40`.
 
 | Counter | Tag hex | JSON tag | Mask decimal | Sealed decimal |
 | ---: | --- | --- | ---: | ---: |
@@ -58,7 +58,7 @@ Public test key `000102030405060708090a0b0c0d0e0f`, battery 87%. First boot HMAC
 | 65 · first rotation | `b24dcaa3978f21cc` | `sk3Ko5ePIcw=` | 77 | 26 |
 | 128 · reboot after 65 | `58962054e1ec4447` | `WJYgVOHsREc=` | 1 | 86 |
 
-Full first-boot advertising data at 87% battery
+Full first-boot advertising data at 87% energy
 
 ```text
 02 01 06 0F FF FF FF 48 53 02 E5 DE A7 94 51 BF 89 CB 68
@@ -66,7 +66,7 @@ Full first-boot advertising data at 87% battery
 
 ## 2. Gateway
 
-Scan continuously and allow duplicate packets. Keep scanning independent of HTTP requests. Walk the length-prefixed AD structures with bounds checks. Stop at a zero length and reject truncated structures. Flags can move or be absent. Match length 15, type FF and the five bytes `FF FF 48 53 02`. Read the next eight bytes as the tag and the last byte as the sealed battery. Ignore other versions, companies and unrelated devices.
+Scan continuously and allow duplicate packets. Keep scanning independent of HTTP requests. Walk the length-prefixed AD structures with bounds checks. Stop at a zero length and reject truncated structures. Flags can move or be absent. Match length 15, type FF and the five bytes `FF FF 48 53 02`. Read the next eight bytes as the tag and the last byte as the sealed energy. Ignore other versions, companies and unrelated devices.
 
 For each one-second window, group by the eight tag bytes. Keep an RSSI sum, strongest RSSI, count, latest sealed byte and monotonic time of the latest packet. Send one record per tag. Two tags across a rotation are two records. The server merges them. Never send or persist BLE addresses. Do not log tags or request bodies.
 
@@ -80,7 +80,7 @@ For each one-second window, group by the eight tag bytes. Keep an RSSI sum, stro
 | `rssiMax` | Strongest sample in dBm, from rssiMean through 0 |
 | `count` | Packet count, 1 through 2147483647 |
 | `ageMs` | Send time minus last packet time in monotonic milliseconds, 0 through 15000 |
-| `sealedBattery` | Latest sealed byte as an unsigned integer, 0 through 255. Forward unchanged |
+| `sealedBattery` | Latest sealed byte as an unsigned integer, 0 through 255. It carries the movement energy. Forward unchanged |
 
 Use HTTPS with certificate validation outside local bench testing. Send a plain JSON POST every second to the path below. The bearer token identifies the gateway. No login, gateway ID, wall-clock timestamp or gRPC framing is needed. The server marks the gateway offline after 15 seconds of silence.
 
@@ -120,7 +120,7 @@ printf '%s\n' 000102030405060708090a0b0c0d0e0f | make -s bracelets ARGS=import
 
 1. **Heartbeat** — send the empty body once per second. Check gateway health. Stop for at least 15 seconds and check that it goes offline.
 2. **Discovery** — send the bench request repeatedly. Allow up to 30 seconds for a key refresh. Under **Setup → Bracelet handout**, the imported ID should appear once as detected and pending. No tracking starts. An unknown tag must create no row.
-3. **Hardware** — replace curl with the scanner and one bracelet. Compare the raw first-boot packet, rotate once, then power cycle. Check the three known answers above, a changed address each time and a single inventory row. Real battery readings change only the last payload byte for a given counter.
+3. **Hardware** — replace curl with the scanner and one bracelet. Compare the raw first-boot packet, rotate once, then power cycle. Check the three known answers above, a changed address each time and a single inventory row. Real energy readings change only the last payload byte for a given counter.
 4. **Negative tests** — duplicate a tag inside one batch and expect 400. Omit authorization and expect 401. Disconnect Wi-Fi and check that the queue stays bounded and ages increase.
 5. **Crowd test** — use at least five independently keyed bench units. Configure a zone and assign the gateway to it. An admin must schedule retirement and enable crowd participation for each test unit. Maintain stable reports for over ten seconds. Expect a grouped zone count of five. Turn one off through handout and check suppression. Never infer consent from reception.
 

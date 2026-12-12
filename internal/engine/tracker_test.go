@@ -108,6 +108,20 @@ func TestTrackerHysteresis(t *testing.T) {
 	}
 }
 
+func TestTrackerKeepsEnergy(t *testing.T) {
+	site := NewSite([]Gateway{{ID: "a", RSSI1m: -59, PathLossN: 2, ZoneID: 1}}, nil)
+	tr := NewTracker(DefaultConfig())
+	now := time.Date(2026, 7, 4, 18, 0, 0, 0, time.UTC)
+	tr.Update(now, []Sighting{{GatewayID: "a", BraceletID: 7, RSSI: -60, Energy: 72, SeenAt: now}}, site)
+	if got := tr.bracelets[7].energy; got != 72 {
+		t.Fatalf("energy: got %d, want 72", got)
+	}
+	tr.Update(now.Add(time.Second), []Sighting{{GatewayID: "a", BraceletID: 7, RSSI: -60, Energy: -1, SeenAt: now.Add(time.Second)}}, site)
+	if got := tr.bracelets[7].energy; got != 72 {
+		t.Fatalf("energy after an unknown reading: got %d, want 72", got)
+	}
+}
+
 func TestTrackerRestoreClosesLostVisit(t *testing.T) {
 	tr := NewTracker(DefaultConfig())
 	lastSeen := time.Date(2026, 7, 4, 18, 0, 0, 0, time.UTC)

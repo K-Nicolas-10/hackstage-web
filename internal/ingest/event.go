@@ -50,7 +50,11 @@ func eventReadings(ctx context.Context, q *database.Queries, gateway string, rec
 		if at.Before(*d.DecidedAt) {
 			continue
 		}
-		rows = append(rows, privacy.Reading{ID: d.ID, Gateway: gateway, RSSI: float64(b.rssiTotal) / float64(b.count), At: at})
+		energy := int16(-1)
+		if b.battery != nil {
+			energy = *b.battery
+		}
+		rows = append(rows, privacy.Reading{ID: d.ID, Gateway: gateway, RSSI: float64(b.rssiTotal) / float64(b.count), Energy: energy, At: at})
 	}
 	return rows, nil
 }

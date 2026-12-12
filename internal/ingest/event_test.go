@@ -59,13 +59,15 @@ func TestEventFirstContact(t *testing.T) {
 			t.Fatal("missing device")
 		}
 	}
-	b := &braceletSighting{id: id, count: 1, rssiTotal: -56}
-	read := func(at time.Time, want int) {
+	energy := int16(72)
+	b := &braceletSighting{id: id, count: 1, rssiTotal: -56, battery: &energy}
+	read := func(at time.Time, want int) []privacy.Reading {
 		t.Helper()
 		got, err := eventReadings(ctx, q, "gate", at, []*braceletSighting{b})
 		if err != nil || len(got) != want {
 			t.Fatalf("readings %d, want %d, error %v", len(got), want, err)
 		}
+		return got
 	}
 	choose := func(choice string, want int64) {
 		t.Helper()
@@ -87,14 +89,16 @@ func TestEventFirstContact(t *testing.T) {
 	}
 	choose("wrapped", 1)
 	read(time.Now().Add(-time.Minute), 0)
-	read(time.Now().Add(time.Second), 1)
+	if got := read(time.Now().Add(time.Second), 1); got[0].Energy != 72 {
+		t.Fatalf("energy: got %d, want 72", got[0].Energy)
+	}
 	devices, err := q.EventDevices(ctx, []int64{id})
 	if err != nil || len(devices) != 1 {
 		t.Fatal(err)
 	}
 	choose("off", 1)
 	read(time.Now().Add(time.Second), 0)
-	if err := q.AddRecapMinutes(ctx, database.AddRecapMinutesParams{BraceletID: id, ZoneID: -1, Decision: devices[0].DecidedAt}); err != nil {
+	if err := q.AddRecapMinutes(ctx, database.AddRecapMinutesParams{BraceletID: id, ZoneID: -1, Decision: devices[0].DecidedAt, Energetic: 1}); err != nil {
 		t.Fatal(err)
 	}
 

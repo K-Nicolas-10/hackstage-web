@@ -91,7 +91,9 @@ type Sighting struct {
 	GatewayID  string
 	BraceletID int64
 	RSSI       float64
-	SeenAt     time.Time
+	// Energy is the bracelet's 0 to 100 movement average, or -1 when unknown.
+	Energy int16
+	SeenAt time.Time
 }
 
 // Visit is a zone change. At is entered_at for an entry and left_at for an exit.
@@ -129,6 +131,8 @@ type braceletState struct {
 	candidateKnown bool
 	candidateSince time.Time
 	lastSeen       time.Time
+	// energy is the latest 0 to 100 movement average, or -1 when unknown.
+	energy int16
 }
 
 // Tracker turns sightings into positions and zone visits. It is not safe for concurrent use.
@@ -150,6 +154,7 @@ func (t *Tracker) Restore(braceletID, zoneID int64, lastSeen time.Time) {
 func (t *Tracker) Update(now time.Time, sightings []Sighting, site *Site) Result {
 	byBracelet := map[int64]map[string][]float64{}
 	lastSeen := map[int64]time.Time{}
+	lastEnergy := map[int64]int16{}
 	for _, s := range sightings {
 		if _, ok := site.gateways[s.GatewayID]; !ok {
 			continue
@@ -160,6 +165,9 @@ func (t *Tracker) Update(now time.Time, sightings []Sighting, site *Site) Result
 		byBracelet[s.BraceletID][s.GatewayID] = append(byBracelet[s.BraceletID][s.GatewayID], s.RSSI)
 		if s.SeenAt.After(lastSeen[s.BraceletID]) {
 			lastSeen[s.BraceletID] = s.SeenAt
+		}
+		if s.Energy >= 0 {
+			lastEnergy[s.BraceletID] = s.Energy
 		}
 	}
 
@@ -172,6 +180,9 @@ func (t *Tracker) Update(now time.Time, sightings []Sighting, site *Site) Result
 		}
 		if lastSeen[id].After(st.lastSeen) {
 			st.lastSeen = lastSeen[id]
+		}
+		if e, ok := lastEnergy[id]; ok {
+			st.energy = e
 		}
 		t.observe(id, st, now, perGateway, site, &res)
 	}
