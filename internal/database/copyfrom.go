@@ -9,6 +9,43 @@ import (
 	"context"
 )
 
+// iteratorForInsertPositions implements pgx.CopyFromSource.
+type iteratorForInsertPositions struct {
+	rows                 []InsertPositionsParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForInsertPositions) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForInsertPositions) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].BraceletID,
+		r.rows[0].At,
+		r.rows[0].XM,
+		r.rows[0].YM,
+		r.rows[0].RadiusM,
+		r.rows[0].ZoneID,
+	}, nil
+}
+
+func (r iteratorForInsertPositions) Err() error {
+	return nil
+}
+
+func (q *Queries) InsertPositions(ctx context.Context, arg []InsertPositionsParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"positions"}, []string{"bracelet_id", "at", "x_m", "y_m", "radius_m", "zone_id"}, &iteratorForInsertPositions{rows: arg})
+}
+
 // iteratorForInsertSightings implements pgx.CopyFromSource.
 type iteratorForInsertSightings struct {
 	rows                 []InsertSightingsParams

@@ -37,12 +37,22 @@ type Gateway struct {
 	LastSeenAt      *time.Time
 	LastUptimeMs    *int64
 	CreatedAt       time.Time
+	ZoneID          *int64
 }
 
 type Ping struct {
 	ID        int64
 	Message   string
 	CreatedAt time.Time
+}
+
+type Position struct {
+	BraceletID int64
+	At         time.Time
+	XM         float64
+	YM         float64
+	RadiusM    float64
+	ZoneID     *int64
 }
 
 type Session struct {
@@ -59,4 +69,21 @@ type Sighting struct {
 	RssiMax    int16
 	Count      int32
 	SeenAt     time.Time
+}
+
+type Zone struct {
+	ID       int64
+	Name     string
+	Kind     string
+	Color    string
+	Polygon  []byte
+	Capacity *int32
+}
+
+type ZoneVisit struct {
+	ID         int64
+	BraceletID int64
+	ZoneID     int64
+	EnteredAt  time.Time
+	LeftAt     *time.Time
 }

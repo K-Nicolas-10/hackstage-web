@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	_ "embed"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -31,10 +31,12 @@ import (
 	"github.com/bmardale/hackstage-web/internal/simulate"
 )
 
-//go:embed demo.json
-var demoScenario []byte
-
 const firmwareVersion = "sim-0.1.0"
+
+var zoneColors = map[string]string{
+	"stage": "#d1495b", "bar": "#edae49", "food": "#66a182",
+	"camping": "#00798c", "entrance": "#30638e", "other": "#8d99ae",
+}
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -105,7 +107,7 @@ func run(ctx context.Context, args []string) error {
 
 func loadScenario(path string) (*simulate.Scenario, error) {
 	if path == "" {
-		return simulate.LoadScenario(bytes.NewReader(demoScenario))
+		return simulate.Demo(), nil
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -141,14 +143,36 @@ func provision(ctx context.Context, scenario *simulate.Scenario, secretsPath str
 	defer tx.Rollback(ctx)
 	q := database.New(tx)
 
+	zoneIDs := make([]int64, len(scenario.Zones))
+	for i, z := range scenario.Zones {
+		polygon, err := json.Marshal(z.Polygon)
+		if err != nil {
+			return err
+		}
+		var capacity *int32
+		if z.Capacity > 0 {
+			c := int32(z.Capacity)
+			capacity = &c
+		}
+		zoneIDs[i], err = q.UpsertZone(ctx, database.UpsertZoneParams{
+			Name: z.Name, Kind: z.Kind, Color: zoneColors[z.Kind], Polygon: polygon, Capacity: capacity,
+		})
+		if err != nil {
+			return fmt.Errorf("zone %s: %w", z.Name, err)
+		}
+	}
+
 	sec := &secrets{Gateways: map[string]string{}}
-	for _, g := range scenario.Gateways {
+	for i, g := range scenario.Gateways {
 		token, hash := auth.NewGatewayToken()
 		err := q.ProvisionGateway(ctx, database.ProvisionGatewayParams{
 			ID: g.ID, TokenHash: hash, XM: &g.X, YM: &g.Y, Rssi1m: g.RSSI1m, PathLossN: g.PathLossN,
 		})
 		if err != nil {
 			return fmt.Errorf("provision %s: %w", g.ID, err)
+		}
+		if err := q.SetGatewayZone(ctx, database.SetGatewayZoneParams{ID: g.ID, ZoneID: &zoneIDs[scenario.GatewayZone(i)]}); err != nil {
+			return err
 		}
 		sec.Gateways[g.ID] = token
 	}
@@ -179,7 +203,8 @@ func provision(ctx context.Context, scenario *simulate.Scenario, secretsPath str
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "Provisioned %d gateways and %d bracelets. Secrets are in %s.\n", len(sec.Gateways), len(keys), secretsPath)
+	fmt.Fprintf(os.Stderr, "Provisioned %d zones, %d gateways, and %d bracelets. Secrets are in %s.\n",
+		len(zoneIDs), len(sec.Gateways), len(keys), secretsPath)
 	return nil
 }
 
