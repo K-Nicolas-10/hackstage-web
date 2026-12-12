@@ -43,7 +43,7 @@ function Login() {
           ))}
         </svg>
         <div>
-          <span className="eyebrow">01 / Festival operations</span>
+          <span className="eyebrow">Festival operations</span>
           <h1>
             Feel the crowd
             <br />

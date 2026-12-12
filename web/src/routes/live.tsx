@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   Notification02Icon,
   Maximize01Icon,
@@ -89,7 +89,6 @@ function Meter({ zone, frame }: { zone: Zone; frame?: WatchResponse }) {
 
 function Live() {
   const { data: site, error } = useQuery({ ...siteOptions, refetchInterval: 15000 })
-  const reducedMotion = useReducedMotion()
   const { frame, status } = useLive()
   const [open, setOpen] = useState(() => innerWidth > 760)
   const [panel, setPanel] = useState(false)
@@ -285,60 +284,64 @@ function Live() {
         )}
         <section className="canvas">
           <VenueMap site={site} frame={frame} selected={selected} onSelect={choose} />
-          {(zone || gateway) && (
-            <motion.section
-              className="details glass"
-              key={String(selected)}
-              initial={reducedMotion ? false : { opacity: 0, y: 6 }}
-              transition={{ duration: 0.16, ease: 'easeOut' }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <div className="flex items-center justify-between">
-                <span className="eyebrow">{zone?.kind ?? 'Gateway'}</span>
-                <Tool
-                  title="Close details"
-                  icon={Cancel01Icon}
-                  onClick={() => setSelected(undefined)}
-                />
-              </div>
-              {zone && (
-                <>
-                  <h2>{zone.name}</h2>
-                  <strong style={{ color: occupancy(zone, frame).color }}>
-                    {frame ? occupancy(zone, frame).count : '–'}
-                  </strong>{' '}
-                  tracked
-                  <p>
-                    {zone.capacity && frame && !frame.crowd
-                      ? occupancy(zone, frame).percent + '% of ' + zone.capacity + ' capacity'
-                      : 'Capacity ' + (zone.capacity ?? 'not set')}
-                  </p>
-                  <p className="muted">
-                    Fallback for {site.gateways.filter((g) => g.zoneId === zone.id).length} gateways
-                  </p>
-                </>
-              )}
-              {gateway && (
-                <>
-                  <h2>{gateway.id}</h2>
-                  <p className={device?.online ? 'online' : ''}>
-                    {!frame ? 'Waiting' : device?.online ? 'Online' : 'Offline'}
-                  </p>
-                  <p>Firmware · {device?.firmwareVersion || 'Unknown'}</p>
-                  <p>
-                    Last seen ·{' '}
-                    {device?.lastSeenAt
-                      ? new Date(Number(device.lastSeenAt.seconds) * 1000).toLocaleTimeString(
-                          'en-GB',
-                          { timeZone: site.timezone },
-                        )
-                      : 'Never'}
-                  </p>
-                  <p>Uptime · {(Number(device?.uptimeMs ?? 0n) / 1000) | 0}s</p>
-                </>
-              )}
-            </motion.section>
-          )}
+          <AnimatePresence>
+            {(zone || gateway) && (
+              <motion.section
+                className="details glass"
+                key={String(selected)}
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="eyebrow">{zone?.kind ?? 'Gateway'}</span>
+                  <Tool
+                    title="Close details"
+                    icon={Cancel01Icon}
+                    onClick={() => setSelected(undefined)}
+                  />
+                </div>
+                {zone && (
+                  <>
+                    <h2>{zone.name}</h2>
+                    <strong style={{ color: occupancy(zone, frame).color }}>
+                      {frame ? occupancy(zone, frame).count : '–'}
+                    </strong>{' '}
+                    tracked
+                    <p>
+                      {zone.capacity && frame && !frame.crowd
+                        ? occupancy(zone, frame).percent + '% of ' + zone.capacity + ' capacity'
+                        : 'Capacity ' + (zone.capacity ?? 'not set')}
+                    </p>
+                    <p className="muted">
+                      Fallback for {site.gateways.filter((g) => g.zoneId === zone.id).length}{' '}
+                      gateways
+                    </p>
+                  </>
+                )}
+                {gateway && (
+                  <>
+                    <h2>{gateway.id}</h2>
+                    <p className={device?.online ? 'online' : ''}>
+                      {!frame ? 'Waiting' : device?.online ? 'Online' : 'Offline'}
+                    </p>
+                    <p>Firmware · {device?.firmwareVersion || 'Unknown'}</p>
+                    <p>
+                      Last seen ·{' '}
+                      {device?.lastSeenAt
+                        ? new Date(Number(device.lastSeenAt.seconds) * 1000).toLocaleTimeString(
+                            'en-GB',
+                            { timeZone: site.timezone },
+                          )
+                        : 'Never'}
+                    </p>
+                    <p>Uptime · {(Number(device?.uptimeMs ?? 0n) / 1000) | 0}s</p>
+                  </>
+                )}
+              </motion.section>
+            )}
+          </AnimatePresence>
         </section>
       </div>
     </main>
