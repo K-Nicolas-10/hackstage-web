@@ -370,6 +370,129 @@ func (*SetEventEndResponse) Descriptor() ([]byte, []int) {
 	return file_hackstage_v1_privacy_proto_rawDescGZIP(), []int{6}
 }
 
+type PeakEnergyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PeakEnergyRequest) Reset() {
+	*x = PeakEnergyRequest{}
+	mi := &file_hackstage_v1_privacy_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PeakEnergyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PeakEnergyRequest) ProtoMessage() {}
+
+func (x *PeakEnergyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hackstage_v1_privacy_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PeakEnergyRequest.ProtoReflect.Descriptor instead.
+func (*PeakEnergyRequest) Descriptor() ([]byte, []int) {
+	return file_hackstage_v1_privacy_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PeakEnergyRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+// PeakEnergyResponse is empty when the bracelet has no Wrapped energy yet.
+type PeakEnergyResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	StartsAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	EndsAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// Mean energy from 0 to 100 over the minutes recorded in the window.
+	Energy int32  `protobuf:"varint,3,opt,name=energy,proto3" json:"energy,omitempty"`
+	Zone   string `protobuf:"bytes,4,opt,name=zone,proto3" json:"zone,omitempty"`
+	// Minutes recorded in the window. A bracelet records a minute only while it stays in a zone.
+	Minutes       int32 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PeakEnergyResponse) Reset() {
+	*x = PeakEnergyResponse{}
+	mi := &file_hackstage_v1_privacy_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PeakEnergyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PeakEnergyResponse) ProtoMessage() {}
+
+func (x *PeakEnergyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hackstage_v1_privacy_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PeakEnergyResponse.ProtoReflect.Descriptor instead.
+func (*PeakEnergyResponse) Descriptor() ([]byte, []int) {
+	return file_hackstage_v1_privacy_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *PeakEnergyResponse) GetStartsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartsAt
+	}
+	return nil
+}
+
+func (x *PeakEnergyResponse) GetEndsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndsAt
+	}
+	return nil
+}
+
+func (x *PeakEnergyResponse) GetEnergy() int32 {
+	if x != nil {
+		return x.Energy
+	}
+	return 0
+}
+
+func (x *PeakEnergyResponse) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+func (x *PeakEnergyResponse) GetMinutes() int32 {
+	if x != nil {
+		return x.Minutes
+	}
+	return 0
+}
+
 var File_hackstage_v1_privacy_proto protoreflect.FileDescriptor
 
 const file_hackstage_v1_privacy_proto_rawDesc = "" +
@@ -393,11 +516,21 @@ const file_hackstage_v1_privacy_proto_rawDesc = "" +
 	"\x12SetEventEndRequest\x123\n" +
 	"\aends_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x1c\n" +
 	"\tconfirmed\x18\x02 \x01(\bR\tconfirmed\"\x15\n" +
-	"\x13SetEventEndResponse2\x9b\x02\n" +
+	"\x13SetEventEndResponse\"#\n" +
+	"\x11PeakEnergyRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"\xc8\x01\n" +
+	"\x12PeakEnergyResponse\x127\n" +
+	"\tstarts_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
+	"\aends_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x16\n" +
+	"\x06energy\x18\x03 \x01(\x05R\x06energy\x12\x12\n" +
+	"\x04zone\x18\x04 \x01(\tR\x04zone\x12\x18\n" +
+	"\aminutes\x18\x05 \x01(\x05R\aminutes2\xee\x02\n" +
 	"\x0ePrivacyService\x12N\n" +
 	"\tInventory\x12\x1e.hackstage.v1.InventoryRequest\x1a\x1f.hackstage.v1.InventoryResponse\"\x00\x12T\n" +
 	"\vSetEventEnd\x12 .hackstage.v1.SetEventEndRequest\x1a!.hackstage.v1.SetEventEndResponse\"\x00\x12c\n" +
-	"\x10SetParticipation\x12%.hackstage.v1.SetParticipationRequest\x1a&.hackstage.v1.SetParticipationResponse\"\x00B\xba\x01\n" +
+	"\x10SetParticipation\x12%.hackstage.v1.SetParticipationRequest\x1a&.hackstage.v1.SetParticipationResponse\"\x00\x12Q\n" +
+	"\n" +
+	"PeakEnergy\x12\x1f.hackstage.v1.PeakEnergyRequest\x1a .hackstage.v1.PeakEnergyResponse\"\x00B\xba\x01\n" +
 	"\x10com.hackstage.v1B\fPrivacyProtoP\x01ZGgithub.com/bmardale/hackstage-web/internal/gen/hackstage/v1;hackstagev1\xa2\x02\x03HXX\xaa\x02\fHackstage.V1\xca\x02\fHackstage\\V1\xe2\x02\x18Hackstage\\V1\\GPBMetadata\xea\x02\rHackstage::V1b\x06proto3"
 
 var (
@@ -412,7 +545,7 @@ func file_hackstage_v1_privacy_proto_rawDescGZIP() []byte {
 	return file_hackstage_v1_privacy_proto_rawDescData
 }
 
-var file_hackstage_v1_privacy_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_hackstage_v1_privacy_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_hackstage_v1_privacy_proto_goTypes = []any{
 	(*InventoryRequest)(nil),         // 0: hackstage.v1.InventoryRequest
 	(*InventoryResponse)(nil),        // 1: hackstage.v1.InventoryResponse
@@ -421,23 +554,29 @@ var file_hackstage_v1_privacy_proto_goTypes = []any{
 	(*SetParticipationResponse)(nil), // 4: hackstage.v1.SetParticipationResponse
 	(*SetEventEndRequest)(nil),       // 5: hackstage.v1.SetEventEndRequest
 	(*SetEventEndResponse)(nil),      // 6: hackstage.v1.SetEventEndResponse
-	(*timestamppb.Timestamp)(nil),    // 7: google.protobuf.Timestamp
+	(*PeakEnergyRequest)(nil),        // 7: hackstage.v1.PeakEnergyRequest
+	(*PeakEnergyResponse)(nil),       // 8: hackstage.v1.PeakEnergyResponse
+	(*timestamppb.Timestamp)(nil),    // 9: google.protobuf.Timestamp
 }
 var file_hackstage_v1_privacy_proto_depIdxs = []int32{
 	2, // 0: hackstage.v1.InventoryResponse.devices:type_name -> hackstage.v1.Device
-	7, // 1: hackstage.v1.InventoryResponse.ends_at:type_name -> google.protobuf.Timestamp
-	7, // 2: hackstage.v1.SetEventEndRequest.ends_at:type_name -> google.protobuf.Timestamp
-	0, // 3: hackstage.v1.PrivacyService.Inventory:input_type -> hackstage.v1.InventoryRequest
-	5, // 4: hackstage.v1.PrivacyService.SetEventEnd:input_type -> hackstage.v1.SetEventEndRequest
-	3, // 5: hackstage.v1.PrivacyService.SetParticipation:input_type -> hackstage.v1.SetParticipationRequest
-	1, // 6: hackstage.v1.PrivacyService.Inventory:output_type -> hackstage.v1.InventoryResponse
-	6, // 7: hackstage.v1.PrivacyService.SetEventEnd:output_type -> hackstage.v1.SetEventEndResponse
-	4, // 8: hackstage.v1.PrivacyService.SetParticipation:output_type -> hackstage.v1.SetParticipationResponse
-	6, // [6:9] is the sub-list for method output_type
-	3, // [3:6] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	9, // 1: hackstage.v1.InventoryResponse.ends_at:type_name -> google.protobuf.Timestamp
+	9, // 2: hackstage.v1.SetEventEndRequest.ends_at:type_name -> google.protobuf.Timestamp
+	9, // 3: hackstage.v1.PeakEnergyResponse.starts_at:type_name -> google.protobuf.Timestamp
+	9, // 4: hackstage.v1.PeakEnergyResponse.ends_at:type_name -> google.protobuf.Timestamp
+	0, // 5: hackstage.v1.PrivacyService.Inventory:input_type -> hackstage.v1.InventoryRequest
+	5, // 6: hackstage.v1.PrivacyService.SetEventEnd:input_type -> hackstage.v1.SetEventEndRequest
+	3, // 7: hackstage.v1.PrivacyService.SetParticipation:input_type -> hackstage.v1.SetParticipationRequest
+	7, // 8: hackstage.v1.PrivacyService.PeakEnergy:input_type -> hackstage.v1.PeakEnergyRequest
+	1, // 9: hackstage.v1.PrivacyService.Inventory:output_type -> hackstage.v1.InventoryResponse
+	6, // 10: hackstage.v1.PrivacyService.SetEventEnd:output_type -> hackstage.v1.SetEventEndResponse
+	4, // 11: hackstage.v1.PrivacyService.SetParticipation:output_type -> hackstage.v1.SetParticipationResponse
+	8, // 12: hackstage.v1.PrivacyService.PeakEnergy:output_type -> hackstage.v1.PeakEnergyResponse
+	9, // [9:13] is the sub-list for method output_type
+	5, // [5:9] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_hackstage_v1_privacy_proto_init() }
@@ -451,7 +590,7 @@ func file_hackstage_v1_privacy_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hackstage_v1_privacy_proto_rawDesc), len(file_hackstage_v1_privacy_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

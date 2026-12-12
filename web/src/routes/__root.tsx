@@ -6,6 +6,7 @@ import {
   Time01Icon,
   Settings02Icon,
   Logout03Icon,
+  FireIcon,
 } from '@hugeicons/core-free-icons'
 import { Icon, Brand, Tool } from '@/common'
 import { auth, userOptions, message } from '@/api'
@@ -42,6 +43,12 @@ function Root() {
             <Icon icon={ChartHistogramIcon} />
             Analytics
           </Link>
+          {admin && (
+            <Link to="/energy">
+              <Icon icon={FireIcon} />
+              Energy (test)
+            </Link>
+          )}
           {admin && (
             <Link to="/setup">
               <Icon icon={Settings02Icon} />

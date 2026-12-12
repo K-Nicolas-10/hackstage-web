@@ -395,17 +395,18 @@ WITH windows AS (
     SELECT slot_at,
         sum(energy) OVER w AS energy,
         sum(minutes) OVER w AS minutes
-    FROM recap_energy WHERE bracelet_id = $1
+    FROM recap_energy WHERE recap_energy.bracelet_id = $1::bigint
     WINDOW w AS (ORDER BY slot_at RANGE BETWEEN CURRENT ROW AND interval '25 minutes' FOLLOWING)
 ), best AS (
     SELECT slot_at, energy, minutes FROM windows ORDER BY energy DESC, slot_at LIMIT 1
-)
-SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, best.minutes::bigint AS minutes, (
-    SELECT r.zone_id FROM recap_energy r
-    WHERE r.bracelet_id = $1 AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
+), peak_zone AS (
+    SELECT r.zone_id FROM recap_energy r, best
+    WHERE r.bracelet_id = $1::bigint AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
     ORDER BY r.energy DESC, r.slot_at LIMIT 1
-)::bigint AS zone_id
-FROM best
+)
+SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, best.minutes::bigint AS minutes,
+    zones.id AS zone_id, zones.name AS zone_name
+FROM best, peak_zone JOIN zones ON zones.id = peak_zone.zone_id
 `
 
 type PeakEnergyRow struct {
@@ -413,6 +414,7 @@ type PeakEnergyRow struct {
 	Energy   int64
 	Minutes  int64
 	ZoneID   int64
+	ZoneName string
 }
 
 // PeakEnergy ranks 30-minute windows by total energy, so absent minutes add nothing. Minutes counts the recorded ones.
@@ -424,6 +426,7 @@ func (q *Queries) PeakEnergy(ctx context.Context, braceletID int64) (PeakEnergyR
 		&i.Energy,
 		&i.Minutes,
 		&i.ZoneID,
+		&i.ZoneName,
 	)
 	return i, err
 }

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file hackstage/v1/privacy.proto.
  */
 export const file_hackstage_v1_privacy: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYWNrc3RhZ2UvdjEvcHJpdmFjeS5wcm90bxIMaGFja3N0YWdlLnYxIhIKEEludmVudG9yeVJlcXVlc3QieAoRSW52ZW50b3J5UmVzcG9uc2USJQoHZGV2aWNlcxgBIAMoCzIULmhhY2tzdGFnZS52MS5EZXZpY2USKwoHZW5kc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHcmV0aXJlZBgDIAEoCCJOCgZEZXZpY2USCgoCaWQYASABKAMSEAoIZGV0ZWN0ZWQYAiABKAgSFQoNcGFydGljaXBhdGlvbhgDIAEoCRIPCgdyZXRpcmVkGAQgASgIIk8KF1NldFBhcnRpY2lwYXRpb25SZXF1ZXN0EgoKAmlkGAEgASgDEhUKDXBhcnRpY2lwYXRpb24YAiABKAkSEQoJY29uZmlybWVkGAMgASgIIhoKGFNldFBhcnRpY2lwYXRpb25SZXNwb25zZSJUChJTZXRFdmVudEVuZFJlcXVlc3QSKwoHZW5kc19hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoJY29uZmlybWVkGAIgASgIIhUKE1NldEV2ZW50RW5kUmVzcG9uc2UymwIKDlByaXZhY3lTZXJ2aWNlEk4KCUludmVudG9yeRIeLmhhY2tzdGFnZS52MS5JbnZlbnRvcnlSZXF1ZXN0Gh8uaGFja3N0YWdlLnYxLkludmVudG9yeVJlc3BvbnNlIgASVAoLU2V0RXZlbnRFbmQSIC5oYWNrc3RhZ2UudjEuU2V0RXZlbnRFbmRSZXF1ZXN0GiEuaGFja3N0YWdlLnYxLlNldEV2ZW50RW5kUmVzcG9uc2UiABJjChBTZXRQYXJ0aWNpcGF0aW9uEiUuaGFja3N0YWdlLnYxLlNldFBhcnRpY2lwYXRpb25SZXF1ZXN0GiYuaGFja3N0YWdlLnYxLlNldFBhcnRpY2lwYXRpb25SZXNwb25zZSIAQroBChBjb20uaGFja3N0YWdlLnYxQgxQcml2YWN5UHJvdG9QAVpHZ2l0aHViLmNvbS9ibWFyZGFsZS9oYWNrc3RhZ2Utd2ViL2ludGVybmFsL2dlbi9oYWNrc3RhZ2UvdjE7aGFja3N0YWdldjGiAgNIWFiqAgxIYWNrc3RhZ2UuVjHKAgxIYWNrc3RhZ2VcVjHiAhhIYWNrc3RhZ2VcVjFcR1BCTWV0YWRhdGHqAg1IYWNrc3RhZ2U6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChpoYWNrc3RhZ2UvdjEvcHJpdmFjeS5wcm90bxIMaGFja3N0YWdlLnYxIhIKEEludmVudG9yeVJlcXVlc3QieAoRSW52ZW50b3J5UmVzcG9uc2USJQoHZGV2aWNlcxgBIAMoCzIULmhhY2tzdGFnZS52MS5EZXZpY2USKwoHZW5kc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHcmV0aXJlZBgDIAEoCCJOCgZEZXZpY2USCgoCaWQYASABKAMSEAoIZGV0ZWN0ZWQYAiABKAgSFQoNcGFydGljaXBhdGlvbhgDIAEoCRIPCgdyZXRpcmVkGAQgASgIIk8KF1NldFBhcnRpY2lwYXRpb25SZXF1ZXN0EgoKAmlkGAEgASgDEhUKDXBhcnRpY2lwYXRpb24YAiABKAkSEQoJY29uZmlybWVkGAMgASgIIhoKGFNldFBhcnRpY2lwYXRpb25SZXNwb25zZSJUChJTZXRFdmVudEVuZFJlcXVlc3QSKwoHZW5kc19hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoJY29uZmlybWVkGAIgASgIIhUKE1NldEV2ZW50RW5kUmVzcG9uc2UiHwoRUGVha0VuZXJneVJlcXVlc3QSCgoCaWQYASABKAMinwEKElBlYWtFbmVyZ3lSZXNwb25zZRItCglzdGFydHNfYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmVuZXJneRgDIAEoBRIMCgR6b25lGAQgASgJEg8KB21pbnV0ZXMYBSABKAUy7gIKDlByaXZhY3lTZXJ2aWNlEk4KCUludmVudG9yeRIeLmhhY2tzdGFnZS52MS5JbnZlbnRvcnlSZXF1ZXN0Gh8uaGFja3N0YWdlLnYxLkludmVudG9yeVJlc3BvbnNlIgASVAoLU2V0RXZlbnRFbmQSIC5oYWNrc3RhZ2UudjEuU2V0RXZlbnRFbmRSZXF1ZXN0GiEuaGFja3N0YWdlLnYxLlNldEV2ZW50RW5kUmVzcG9uc2UiABJjChBTZXRQYXJ0aWNpcGF0aW9uEiUuaGFja3N0YWdlLnYxLlNldFBhcnRpY2lwYXRpb25SZXF1ZXN0GiYuaGFja3N0YWdlLnYxLlNldFBhcnRpY2lwYXRpb25SZXNwb25zZSIAElEKClBlYWtFbmVyZ3kSHy5oYWNrc3RhZ2UudjEuUGVha0VuZXJneVJlcXVlc3QaIC5oYWNrc3RhZ2UudjEuUGVha0VuZXJneVJlc3BvbnNlIgBCugEKEGNvbS5oYWNrc3RhZ2UudjFCDFByaXZhY3lQcm90b1ABWkdnaXRodWIuY29tL2JtYXJkYWxlL2hhY2tzdGFnZS13ZWIvaW50ZXJuYWwvZ2VuL2hhY2tzdGFnZS92MTtoYWNrc3RhZ2V2MaICA0hYWKoCDEhhY2tzdGFnZS5WMcoCDEhhY2tzdGFnZVxWMeICGEhhY2tzdGFnZVxWMVxHUEJNZXRhZGF0YeoCDUhhY2tzdGFnZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message hackstage.v1.InventoryRequest
@@ -162,6 +162,66 @@ export const SetEventEndResponseSchema: GenMessage<SetEventEndResponse> = /*@__P
   messageDesc(file_hackstage_v1_privacy, 6);
 
 /**
+ * @generated from message hackstage.v1.PeakEnergyRequest
+ */
+export type PeakEnergyRequest = Message<"hackstage.v1.PeakEnergyRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message hackstage.v1.PeakEnergyRequest.
+ * Use `create(PeakEnergyRequestSchema)` to create a new message.
+ */
+export const PeakEnergyRequestSchema: GenMessage<PeakEnergyRequest> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_privacy, 7);
+
+/**
+ * PeakEnergyResponse is empty when the bracelet has no Wrapped energy yet.
+ *
+ * @generated from message hackstage.v1.PeakEnergyResponse
+ */
+export type PeakEnergyResponse = Message<"hackstage.v1.PeakEnergyResponse"> & {
+  /**
+   * @generated from field: google.protobuf.Timestamp starts_at = 1;
+   */
+  startsAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ends_at = 2;
+   */
+  endsAt?: Timestamp | undefined;
+
+  /**
+   * Mean energy from 0 to 100 over the minutes recorded in the window.
+   *
+   * @generated from field: int32 energy = 3;
+   */
+  energy: number;
+
+  /**
+   * @generated from field: string zone = 4;
+   */
+  zone: string;
+
+  /**
+   * Minutes recorded in the window. A bracelet records a minute only while it stays in a zone.
+   *
+   * @generated from field: int32 minutes = 5;
+   */
+  minutes: number;
+};
+
+/**
+ * Describes the message hackstage.v1.PeakEnergyResponse.
+ * Use `create(PeakEnergyResponseSchema)` to create a new message.
+ */
+export const PeakEnergyResponseSchema: GenMessage<PeakEnergyResponse> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_privacy, 8);
+
+/**
  * @generated from service hackstage.v1.PrivacyService
  */
 export const PrivacyService: GenService<{
@@ -188,6 +248,14 @@ export const PrivacyService: GenService<{
     methodKind: "unary";
     input: typeof SetParticipationRequestSchema;
     output: typeof SetParticipationResponseSchema;
+  },
+  /**
+   * @generated from rpc hackstage.v1.PrivacyService.PeakEnergy
+   */
+  peakEnergy: {
+    methodKind: "unary";
+    input: typeof PeakEnergyRequestSchema;
+    output: typeof PeakEnergyResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_hackstage_v1_privacy, 0);

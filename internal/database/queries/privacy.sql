@@ -97,17 +97,18 @@ WITH windows AS (
     SELECT slot_at,
         sum(energy) OVER w AS energy,
         sum(minutes) OVER w AS minutes
-    FROM recap_energy WHERE bracelet_id = @bracelet_id
+    FROM recap_energy WHERE recap_energy.bracelet_id = sqlc.arg(bracelet_id)::bigint
     WINDOW w AS (ORDER BY slot_at RANGE BETWEEN CURRENT ROW AND interval '25 minutes' FOLLOWING)
 ), best AS (
     SELECT slot_at, energy, minutes FROM windows ORDER BY energy DESC, slot_at LIMIT 1
-)
-SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, best.minutes::bigint AS minutes, (
-    SELECT r.zone_id FROM recap_energy r
-    WHERE r.bracelet_id = @bracelet_id AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
+), peak_zone AS (
+    SELECT r.zone_id FROM recap_energy r, best
+    WHERE r.bracelet_id = sqlc.arg(bracelet_id)::bigint AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
     ORDER BY r.energy DESC, r.slot_at LIMIT 1
-)::bigint AS zone_id
-FROM best;
+)
+SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, best.minutes::bigint AS minutes,
+    zones.id AS zone_id, zones.name AS zone_name
+FROM best, peak_zone JOIN zones ON zones.id = peak_zone.zone_id;
 
 -- name: ExpireFrames :exec
 DELETE FROM crowd_frames WHERE at < now()-interval '30 days';

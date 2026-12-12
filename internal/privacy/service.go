@@ -2,6 +2,7 @@ package privacy
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -73,4 +74,24 @@ func (e *Event) SetParticipation(ctx context.Context, r *v1.SetParticipationRequ
 	}
 	e.readings = slices.DeleteFunc(e.readings, func(x Reading) bool { return x.ID == r.Id })
 	return &v1.SetParticipationResponse{}, nil
+}
+
+// PeakWindow matches the 30-minute window in the PeakEnergy query.
+const PeakWindow = 30 * time.Minute
+
+func (e *Event) PeakEnergy(ctx context.Context, r *v1.PeakEnergyRequest) (*v1.PeakEnergyResponse, error) {
+	peak, err := database.New(e.pool).PeakEnergy(ctx, r.Id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &v1.PeakEnergyResponse{}, nil
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, "Cannot load peak energy")
+	}
+	return &v1.PeakEnergyResponse{
+		StartsAt: timestamppb.New(peak.StartsAt),
+		EndsAt:   timestamppb.New(peak.StartsAt.Add(PeakWindow)),
+		Energy:   int32(peak.Energy / max(peak.Minutes, 1)),
+		Zone:     peak.ZoneName,
+		Minutes:  int32(peak.Minutes),
+	}, nil
 }

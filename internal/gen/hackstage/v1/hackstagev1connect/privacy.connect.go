@@ -31,6 +31,8 @@ const (
 	// PrivacyServiceSetParticipationProcedure is the procedure name of the PrivacyService's
 	// SetParticipation RPC.
 	PrivacyServiceSetParticipationProcedure = "/hackstage.v1.PrivacyService/SetParticipation"
+	// PrivacyServicePeakEnergyProcedure is the procedure name of the PrivacyService's PeakEnergy RPC.
+	PrivacyServicePeakEnergyProcedure = "/hackstage.v1.PrivacyService/PeakEnergy"
 )
 
 var (
@@ -55,6 +57,13 @@ var (
 			Procedure:  PrivacyServiceSetParticipationProcedure,
 		}
 	})
+	privacyServicePeakEnergySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_hackstage_v1_privacy_proto.Services().ByName("PrivacyService").Methods().ByName("PeakEnergy"),
+			Procedure:  PrivacyServicePeakEnergyProcedure,
+		}
+	})
 )
 
 // PrivacyServiceClient is a client for the hackstage.v1.PrivacyService service.
@@ -62,6 +71,7 @@ type PrivacyServiceClient interface {
 	Inventory(context.Context, *v1.InventoryRequest) (*v1.InventoryResponse, error)
 	SetEventEnd(context.Context, *v1.SetEventEndRequest) (*v1.SetEventEndResponse, error)
 	SetParticipation(context.Context, *v1.SetParticipationRequest) (*v1.SetParticipationResponse, error)
+	PeakEnergy(context.Context, *v1.PeakEnergyRequest) (*v1.PeakEnergyResponse, error)
 }
 
 // NewPrivacyServiceClient constructs a client for the hackstage.v1.PrivacyService service. Multiple
@@ -75,6 +85,7 @@ type PrivacyServiceHandler interface {
 	Inventory(context.Context, *v1.InventoryRequest) (*v1.InventoryResponse, error)
 	SetEventEnd(context.Context, *v1.SetEventEndRequest) (*v1.SetEventEndResponse, error)
 	SetParticipation(context.Context, *v1.SetParticipationRequest) (*v1.SetParticipationResponse, error)
+	PeakEnergy(context.Context, *v1.PeakEnergyRequest) (*v1.PeakEnergyResponse, error)
 }
 
 // RegisterPrivacyServiceHandler registers svc as the hackstage.v1.PrivacyService implementation on
@@ -85,6 +96,7 @@ func RegisterPrivacyServiceHandler(server *connect.Server, svc PrivacyServiceHan
 		connect.Method{Spec: privacyServiceInventorySpec(), Handler: adapter.inventory},
 		connect.Method{Spec: privacyServiceSetEventEndSpec(), Handler: adapter.setEventEnd},
 		connect.Method{Spec: privacyServiceSetParticipationSpec(), Handler: adapter.setParticipation},
+		connect.Method{Spec: privacyServicePeakEnergySpec(), Handler: adapter.peakEnergy},
 	)
 }
 
@@ -101,6 +113,10 @@ func (UnimplementedPrivacyServiceHandler) SetEventEnd(context.Context, *v1.SetEv
 
 func (UnimplementedPrivacyServiceHandler) SetParticipation(context.Context, *v1.SetParticipationRequest) (*v1.SetParticipationResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "hackstage.v1.PrivacyService.SetParticipation is not implemented")
+}
+
+func (UnimplementedPrivacyServiceHandler) PeakEnergy(context.Context, *v1.PeakEnergyRequest) (*v1.PeakEnergyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "hackstage.v1.PrivacyService.PeakEnergy is not implemented")
 }
 
 type privacyServiceClient struct {
@@ -126,6 +142,14 @@ func (c *privacyServiceClient) SetEventEnd(ctx context.Context, req *v1.SetEvent
 func (c *privacyServiceClient) SetParticipation(ctx context.Context, req *v1.SetParticipationRequest) (*v1.SetParticipationResponse, error) {
 	var res v1.SetParticipationResponse
 	if err := c.client.CallUnary(ctx, privacyServiceSetParticipationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *privacyServiceClient) PeakEnergy(ctx context.Context, req *v1.PeakEnergyRequest) (*v1.PeakEnergyResponse, error) {
+	var res v1.PeakEnergyResponse
+	if err := c.client.CallUnary(ctx, privacyServicePeakEnergySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -163,6 +187,18 @@ func (h privacyServiceHandler) setParticipation(ctx context.Context, _ connect.S
 		return err
 	}
 	res, err := h.svc.SetParticipation(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h privacyServiceHandler) peakEnergy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PeakEnergyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PeakEnergy(ctx, &req)
 	if err != nil {
 		return err
 	}

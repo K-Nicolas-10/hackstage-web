@@ -8,6 +8,7 @@ service PrivacyService {
   rpc Inventory(InventoryRequest) returns (InventoryResponse) {}
   rpc SetEventEnd(SetEventEndRequest) returns (SetEventEndResponse) {}
   rpc SetParticipation(SetParticipationRequest) returns (SetParticipationResponse) {}
+  rpc PeakEnergy(PeakEnergyRequest) returns (PeakEnergyResponse) {}
 }
 
 message InventoryRequest {}
@@ -33,3 +34,16 @@ message SetEventEndRequest {
   bool confirmed = 2;
 }
 message SetEventEndResponse {}
+message PeakEnergyRequest {
+  int64 id = 1;
+}
+// PeakEnergyResponse is empty when the bracelet has no Wrapped energy yet.
+message PeakEnergyResponse {
+  google.protobuf.Timestamp starts_at = 1;
+  google.protobuf.Timestamp ends_at = 2;
+  // Mean energy from 0 to 100 over the minutes recorded in the window.
+  int32 energy = 3;
+  string zone = 4;
+  // Minutes recorded in the window. A bracelet records a minute only while it stays in a zone.
+  int32 minutes = 5;
+}
