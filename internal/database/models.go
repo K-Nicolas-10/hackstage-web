@@ -8,8 +8,23 @@ import (
 	"time"
 )
 
+type Account struct {
+	Email        string
+	PasswordHash []byte
+	Role         string
+	Enabled      bool
+	Revision     int64
+}
+
 type Ping struct {
 	ID        int64
 	Message   string
 	CreatedAt time.Time
+}
+
+type Session struct {
+	TokenHash []byte
+	Email     string
+	Revision  int64
+	ExpiresAt time.Time
 }
