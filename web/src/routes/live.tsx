@@ -1,4 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { timestampMs } from '@bufbuild/protobuf/wkt'
+import { stages, stageMetrics } from '@/energy/stages'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -12,7 +14,7 @@ import {
   UserGroupIcon,
   Activity01Icon,
 } from '@hugeicons/core-free-icons'
-import { live, message, siteOptions } from '@/api'
+import { lineupApi, live, message, siteOptions } from '@/api'
 import { Icon, MapPopover, Tool } from '@/common'
 import { VenueMap, occupancy, attendance } from '@/map'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -90,6 +92,11 @@ function Meter({ zone, frame }: { zone: Zone; frame?: WatchResponse }) {
 function Live() {
   const { data: site, error } = useQuery({ ...siteOptions, refetchInterval: 15000 })
   const { frame, status } = useLive()
+  const lineup = useQuery({
+    queryKey: ['lineup'],
+    queryFn: ({ signal }) => lineupApi.listPerformances({}, { signal }),
+    refetchInterval: 60000,
+  })
   const [open, setOpen] = useState(() => innerWidth > 760)
   const [panel, setPanel] = useState(false)
   const [full, setFull] = useState(false)
@@ -133,6 +140,28 @@ function Live() {
   const offline = frame?.gateways.filter((g) => !g.online) ?? []
   const notices = alerts.length + influxes.length + offline.length
   const name = (id: bigint) => site.zones.find((z) => z.id === id)?.name ?? 'Zone ' + id
+  const now = frame?.at ? timestampMs(frame.at) : Date.now()
+  const artists = (lineup.data?.performances ?? [])
+    .flatMap((set) => {
+      if (
+        !set.startsAt ||
+        !set.endsAt ||
+        timestampMs(set.startsAt) > now ||
+        timestampMs(set.endsAt) <= now
+      )
+        return []
+      const stage = site.zones.find((z) => z.id === set.zoneId)
+      if (!stage) return []
+      const tracked = frame?.zones.find((z) => z.zoneId === stage.id)?.count ?? 0
+      return [{ set, stage, tracked }]
+    })
+    .sort((a, b) => b.tracked - a.tracked)
+  const current = artists.find((a) => a.stage.id === selected)
+  const stageIndex = stages.findIndex((s) => s.name === zone?.name)
+  const metrics =
+    current && stageIndex >= 0 && !site.eventMode
+      ? stageMetrics(stageIndex, (now - timestampMs(current.set.startsAt!)) / 60000)
+      : undefined
   const critical = alerts.some((a) => a.criticalAt)
   return (
     <main className={'live ' + (full ? 'full' : '')}>
@@ -246,6 +275,39 @@ function Live() {
                 </p>
               )}
             </div>
+            <section className="liveArtists">
+              <div>
+                <h2>On stage</h2>
+                <Link to="/intelligence">Demo report ↗</Link>
+              </div>
+              {artists.length ? (
+                <>
+                  <p>Ranked by tracked crowd</p>
+                  {artists.map(({ set, stage }, i) => (
+                    <button
+                      key={String(set.id)}
+                      aria-pressed={selected === stage.id}
+                      onClick={() => choose(stage.id)}
+                    >
+                      <span>{frame ? i + 1 : '–'}</span>
+                      <div>
+                        {set.artist}
+                        <small>{stage.name}</small>
+                      </div>
+                      <b>{frame ? occupancy(stage, frame).count : '–'}</b>
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <p>
+                  {lineup.isError
+                    ? 'Lineup unavailable'
+                    : lineup.isPending
+                      ? 'Loading lineup…'
+                      : 'No sets playing now'}
+                </p>
+              )}
+            </section>
             <Tabs defaultValue="zones">
               <TabsList className="w-full">
                 <TabsTrigger value="zones">Zones · {site.zones.length}</TabsTrigger>
@@ -305,6 +367,7 @@ function Live() {
                 {zone && (
                   <>
                     <h2>{zone.name}</h2>
+                    {current && <p className="text-primary">{current.set.artist}</p>}
                     <strong style={{ color: occupancy(zone, frame).color }}>
                       {frame ? occupancy(zone, frame).count : '–'}
                     </strong>{' '}
@@ -318,6 +381,14 @@ function Live() {
                       Fallback for {site.gateways.filter((g) => g.zoneId === zone.id).length}{' '}
                       gateways
                     </p>
+                    {metrics && (
+                      <div className="stageMetrics">
+                        <span className="eyebrow">Simulated set metrics</span>
+                        <p>
+                          <b>{metrics.score}/100</b> energy · <b>{metrics.retained}%</b> retained
+                        </p>
+                      </div>
+                    )}
                   </>
                 )}
                 {gateway && (

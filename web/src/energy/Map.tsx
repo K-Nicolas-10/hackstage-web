@@ -2,26 +2,18 @@ import { useEffect, useState } from 'react'
 import venue from '../../../demo/map.jpg'
 import './map.css'
 
-const stages = [
-  { name: 'Main Stage', x: 24, y: 74, artist: 'Playboi Carti', previous: 'Don Toliver', base: 84 },
-  { name: 'Horizon', x: 52, y: 81, artist: 'Yeat', previous: 'Tyla', base: 70 },
-  { name: 'Club East', x: 78, y: 72, artist: 'Killa Fonic', previous: 'Quavo', base: 60 },
-  { name: 'North Stage', x: 27, y: 20, artist: 'Puya', previous: 'Ian', base: 42 },
-  { name: 'Sunrise', x: 80, y: 26, artist: 'Deliric', previous: 'YNY Sebi', base: 54 },
-]
+import { stages, stageMetrics } from './stages'
+import { download } from '@/intelligence/export'
+import { headline } from '@/intelligence/night'
 
 function sample(i: number, t: number) {
-  const offset = i * 3.1
-  const score = Math.min(
-    100,
-    Math.round(
-      stages[i].base +
-        11 * Math.sin(t / 7 + offset) +
-        6 * Math.cos(t / 3 + i) +
-        2 * Math.sin(t * 4 + i),
-    ),
-  )
-  return { ...stages[i], i, score, artist: t < 0 ? stages[i].previous : stages[i].artist }
+  const stage = stages[i]
+  return {
+    ...stage,
+    i,
+    ...stageMetrics(i, t < 0 ? t + 60 : t),
+    artist: t < 0 ? stage.previous : stage.artist,
+  }
 }
 const tint = (v: number) => (v >= 80 ? '#c1ff36' : v >= 60 ? '#ff9461' : '#b89aff')
 function clock(t: number) {
@@ -50,11 +42,19 @@ export default function EnergyMap() {
     <main className="energyMap">
       <header>
         <span>▼ BPConnect</span>
+        <a href="/intelligence">Intelligence ↗</a>
         <a href="/wrapped/DEMO123456#energy">View Wrapped ↗</a>
       </header>
       <div className="energyTitle">
         <h1>Crowd energy</h1>
         <span>Simulated · {clock(minute)}</span>
+      </div>
+      <div className="energyBrief">
+        <div>
+          <a href="/intelligence">Organizer intelligence ↗</a>
+          <p>{headline}</p>
+        </div>
+        <button onClick={() => download('html')}>Download demo report ↓</button>
       </div>
       <div className="energyGrid">
         <section>
@@ -93,13 +93,13 @@ export default function EnergyMap() {
           </div>
         </section>
         <section className="energyList">
-          <h2>{past === undefined ? 'Live ranking' : 'Stage ranking'}</h2>
+          <h2>{past === undefined ? 'Live artist ranking' : 'Artist ranking'}</h2>
           {ranking.map((s, i) => (
             <button key={s.i} aria-pressed={selected === s.i} onClick={() => select(s.i)}>
               <span>0{i + 1}</span>
               <div>
-                {s.name}
-                <small>{s.artist}</small>
+                {s.artist}
+                <small>{s.name}</small>
               </div>
               <b style={{ color: tint(s.score) }}>{s.score}</b>
             </button>
@@ -115,7 +115,8 @@ export default function EnergyMap() {
             </button>
           </div>
           <p>
-            Last hour · Peak {best.score}/100 during {best.artist}
+            <b>{stage.score}/100 energy</b> · <b>{stage.retained}% retained</b> · Last hour peak{' '}
+            {best.score}/100 during {best.artist}
           </p>
           <div className="energyTrack">
             {history.map((s, i) => (

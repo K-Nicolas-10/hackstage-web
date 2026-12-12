@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet, Link, useLocation, Navigate } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import {
+  Activity01Icon,
   MapsIcon,
   ChartHistogramIcon,
   Time01Icon,
@@ -16,16 +17,17 @@ export const Route = createRootRoute({
 })
 function Root() {
   const path = useLocation({ select: (l) => l.pathname })
+  const sample = import.meta.env.MODE === 'energy' && path === '/intelligence'
   const user = useQuery({
     ...userOptions,
-    enabled: path != '/login' && !/^\/wrapped(\/|$)/.test(path),
+    enabled: !sample && path != '/login' && !/^\/wrapped(\/|$)/.test(path),
     refetchInterval: 60000,
   })
   const logout = useMutation({
     mutationFn: () => auth.logout({}),
     onSuccess: () => location.replace('/login'),
   })
-  if (path === '/login' || /^\/wrapped(\/|$)/.test(path)) return <Outlet />
+  if (sample || path === '/login' || /^\/wrapped(\/|$)/.test(path)) return <Outlet />
   if (!user.data)
     return <div className="center">{user.error ? message(user.error) : 'Connecting…'}</div>
   const admin = user.data.role === 'admin'
@@ -38,6 +40,10 @@ function Root() {
           <Link to="/live">
             <Icon icon={MapsIcon} />
             Live map
+          </Link>
+          <Link to="/intelligence">
+            <Icon icon={Activity01Icon} />
+            Intelligence
           </Link>
           <Link to="/replay">
             <Icon icon={Time01Icon} />

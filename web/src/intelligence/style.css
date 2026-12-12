@@ -1,0 +1,201 @@
+.intelligence .reportTop a {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--primary);
+  font-size: 13px;
+}
+.intelligence .muted,
+.intelligence small,
+.nightLegend {
+  font-size: 12px;
+  color: var(--dim);
+}
+.intelligence small,
+.nightScore span {
+  display: block;
+  margin-top: 3px;
+}
+.intelligence strong {
+  margin: 0;
+  display: inline;
+}
+.nightLead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background:
+    radial-gradient(ellipse at top right, #384b20, transparent 58%),
+    linear-gradient(110deg, #202c19, #181e17);
+  border-color: #41522f;
+  padding: clamp(18px, 2.4vw, 36px);
+}
+.nightLead h2 {
+  font-size: clamp(25px, 2.4vw, 38px);
+  line-height: 1.13;
+  max-width: 32ch;
+  margin: 10px 0;
+}
+.nightLead p {
+  color: #ced6c8;
+  max-width: 76ch;
+}
+.nightLead .eyebrow,
+.nightScore strong,
+.nightStats div:first-child strong,
+.nightBadge {
+  color: var(--primary);
+}
+.nightScore {
+  white-space: nowrap;
+  margin-right: 3%;
+  color: #c3d0b5;
+}
+.nightScore strong {
+  font-size: clamp(52px, 6vw, 86px);
+  line-height: 1;
+}
+.nightGrid,
+.nightMovement {
+  display: grid;
+  grid-template-columns: minmax(350px, 2fr) minmax(0, 3fr);
+  gap: 18px;
+}
+.nightList {
+  margin: 14px 0;
+}
+.nightList button,
+.nightMovement > div:last-child > div {
+  display: grid;
+  grid-template-columns: 24px minmax(105px, 1.5fr) 1fr 54px;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+.nightList button:hover {
+  background: #212629;
+}
+.nightList button[aria-pressed='true'] {
+  background: #262f20;
+  border-color: #485e30;
+  color: var(--primary);
+}
+.nightList span,
+.nightMovement span:last-child {
+  font-size: 12px;
+  color: var(--dim);
+}
+.nightList strong,
+.nightMovement b,
+.nightMovement span:last-child {
+  text-align: right;
+}
+.nightList strong {
+  font-size: 18px;
+}
+.intelligence i {
+  display: block;
+  height: 6px;
+  border-radius: 8px;
+  background: #303639;
+}
+.intelligence i i {
+  background: #86949b;
+}
+.nightList [aria-pressed='true'] i i,
+.nightMovement > div > div:first-child i i {
+  background: var(--primary);
+}
+.nightBadge {
+  background: #293420;
+  border-radius: 30px;
+  font-size: 12px;
+  padding: 7px 12px;
+}
+.nightStats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 18px 0;
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+}
+.nightStats strong {
+  font-size: clamp(20px, 2vw, 32px);
+}
+.nightLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.nightLegend span:before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin: 0 6px 3px 0;
+  background: var(--primary);
+}
+.nightLegend span:nth-child(2):before,
+.nightMovement > div > div:nth-child(2) i i {
+  background: #b599ff;
+}
+.nightLegend span:last-child:before,
+.nightMovement > div > div:nth-child(3) i i {
+  background: #67d5ff;
+}
+.nightChart {
+  height: 214px;
+  margin: 14px 0 6px;
+}
+.nightTip {
+  background: #101315;
+  border: 1px solid #43484b;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.nightMovement {
+  align-items: center;
+}
+.nightMovement h2 {
+  margin: 8px 0;
+}
+.nightMovement > div:last-child > div {
+  grid-template-columns: minmax(115px, 1fr) 2fr 48px 36px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .nightGrid,
+  .nightMovement {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .nightScore {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .nightList button {
+    grid-template-columns: 18px 1.6fr 1fr 48px;
+    gap: 6px;
+    padding: 8px 5px;
+  }
+  .nightStats small {
+    font-size: 10px;
+  }
+  .nightStats strong {
+    font-size: 18px;
+  }
+  .nightMovement > div:last-child > div {
+    gap: 5px;
+  }
+  .intelligence .reportActions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}

@@ -65,7 +65,10 @@ function Analytics() {
               : 'Festival activity'}
           </p>
         </div>
-        <div className="reportActions">
+        <div className="reportActions flex-wrap">
+          <Button asChild>
+            <Link to="/intelligence">Organizer intelligence · Demo ↗</Link>
+          </Button>
           <Tool
             title="Previous window"
             icon={ArrowLeft01Icon}
