@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/bmardale/hackstage-web/internal/geo"
+	"github.com/bmardale/hackstage-web/internal/privacy"
 )
 
 func TestCrowdSuppression(t *testing.T) {
@@ -12,13 +13,24 @@ func TestCrowdSuppression(t *testing.T) {
 	for i := range 11 {
 		r.Estimates = append(r.Estimates, Estimate{BraceletID: int64(i + 1), Position: geo.Point{X: float64(i * 3), Y: 1}})
 	}
-	zones, crowd := aggregate(r)
+	zones, crowd := aggregate(r, privacy.Minimum)
 	if zones[1] != 0 || zones[2] != 5 || crowd.Total != 10 || len(crowd.Cells) != 1 {
 		t.Fatalf("zones %v crowd %v", zones, crowd)
 	}
 	cell := crowd.Cells[0]
 	if cell.Count != 5 || cell.XM != 10 || cell.YM != 10 {
 		t.Fatal(cell)
+	}
+}
+
+func TestIndividualsShowExactCounts(t *testing.T) {
+	r := Result{Occupancy: map[int64]uint32{1: 4, 2: 9}}
+	for i := range 11 {
+		r.Estimates = append(r.Estimates, Estimate{BraceletID: int64(i + 1), Position: geo.Point{X: float64(i * 3), Y: 1}})
+	}
+	zones, crowd := aggregate(r, 1)
+	if zones[1] != 4 || zones[2] != 9 || crowd.Total != 11 || len(crowd.Cells) != 2 {
+		t.Fatalf("zones %v crowd %v", zones, crowd)
 	}
 }
 

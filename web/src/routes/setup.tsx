@@ -9,6 +9,7 @@ import {
   Tick02Icon,
   Copy01Icon,
   MusicNote03Icon,
+  TestTube01Icon,
   UserMultipleIcon,
 } from '@hugeicons/core-free-icons'
 import { lineupApi, siteApi, siteOptions, message, query } from '@/api'
@@ -499,6 +500,14 @@ function Editor({ site }: { site: GetSiteResponse }) {
               <Icon icon={ArrowRight01Icon} size={16} />
             </Link>
           )}
+          <Link to="/demo">
+            <Icon icon={TestTube01Icon} size={17} />
+            <span>
+              Demo settings
+              <small>Individuals, simulation, seed</small>
+            </span>
+            <Icon icon={ArrowRight01Icon} size={16} />
+          </Link>
         </div>
       </aside>
       <section className="canvas">

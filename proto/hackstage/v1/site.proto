@@ -45,6 +45,8 @@ message GetSiteResponse {
   repeated Zone zones = 7;
   repeated Gateway gateways = 8;
   bool event_mode = 9;
+  // Individuals is the demo setting that shows each bracelet instead of groups.
+  bool individuals = 10;
 }
 
 message UpdateSiteRequest {

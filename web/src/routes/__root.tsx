@@ -24,6 +24,7 @@ const titles: Record<string, string> = {
   '/lineup': 'Lineup',
   '/setup': 'Site setup',
   '/participation': 'Bracelet handout',
+  '/demo': 'Demo settings',
   '/login': 'Sign in',
 }
 function NavIndicator({ path }: { path: string }) {

@@ -19,7 +19,7 @@ for i in {1..60}; do
   sleep 0.5
 done
 make migrate-up DATABASE_URL="$DATABASE_URL"
-bin/simulate provision -scenario demo/scenario.json -secrets "$tmp/keys"
+bin/simulate provision -scenario internal/beachplease/scenario.json -secrets "$tmp/keys"
 DEMO_DATABASE_URL="$DATABASE_URL" bin/demo
 bin/simulate seed -site -hours 8 -seed 42 -secrets "$tmp/keys"
 bin/server &
