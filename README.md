@@ -84,6 +84,8 @@ Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}` 
 
 ## Gateways
 
+Start with the [standalone firmware handoff](docs/FIRMWARE.md) for both devices, known BLE packets and a working gateway request.
+
 BLE gateways POST sighting batches to `/hackstage.v1.IngestService/ReportSightings` with `Authorization: Bearer <token>`. [`ingest.proto`](proto/hackstage/v1/ingest.proto) is the firmware contract. A gateway token works only for ingest. The database stores only its SHA-256 hash.
 
 ```sh

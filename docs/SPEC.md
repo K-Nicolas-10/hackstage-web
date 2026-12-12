@@ -52,54 +52,9 @@ One Go binary serves the ConnectRPC API, the ingest endpoint, map images, and th
 
 ## Firmware contract
 
-The firmware repo implements this contract. `proto/hackstage/v1/ingest.proto` is the source of truth.
+Give the firmware developer [the standalone bracelet and gateway handoff](FIRMWARE.md). It covers provisioning, BLE v2 packet bytes, boot and rotation vectors, JSON reporting, retries and bench checks. The [ingest schema](../proto/hackstage/v1/ingest.proto) defines the HTTP fields.
 
-Bracelet advertisement (details: [ADR 0008](adr/0008-rotating-bracelet-tags.md)):
-- Interval 250 ms, TX power 0 dBm, non-connectable.
-- Manufacturer data, 14 bytes: company ID `0xFFFF` (test ID), magic `"HS"`, version `0x02`, tag (8 bytes), sealed battery (1 byte).
-- `mac = HMAC-SHA256(key, "HSv2" ‖ counter)`, with the counter as 4 big-endian bytes. Tag = `mac[0:8]`. Sealed battery = battery percent XOR `mac[8]`.
-- Every 15 min of powered-on time: increment the counter, recompute the tag, and change to a new non-resolvable private address.
-- At boot: `counter = saved + 64`, then save it. Save again every 64 rotations. A counter never repeats.
-- The key (16 bytes) and the start counter (0) come from `bracelets create`. Test vectors are in `internal/beacon/beacon_test.go`.
-- Legacy advertising only. The ESP32-C6 supports BLE 5 extended advertising, but the BLE 4.2 gateways cannot scan it. 19 bytes of advertising data:
-
-| Bytes | Value | Meaning |
-| --- | --- | --- |
-| 0–2 | `02 01 06` | Flags AD structure: LE General Discoverable, BR/EDR not supported |
-| 3–4 | `0F FF` | Manufacturer-specific AD structure: length 15, type `0xFF` |
-| 5–6 | `FF FF` | Company ID `0xFFFF`, little endian |
-| 7–8 | `48 53` | Magic `"HS"` |
-| 9 | `02` | Version |
-| 10–17 | tag | `mac[0:8]` |
-| 18 | sealed battery | battery percent XOR `mac[8]` |
-
-Example with the test key `000102…0f`, counter 0, battery 87: `02 01 06 0F FF FF FF 48 53 02 8F 1E 5C A5 EF 4F 23 11 66`.
-
-`make bracelets ARGS="advert ID [COUNTER] [BATTERY]"` prints this payload for a registered bracelet. A phone with nRF Connect (Android) or a spare ESP32-C6 can then stand in for a bracelet while bracelet firmware is not ready.
-
-Gateway:
-- Scans continuously. Walks the AD structures and does not assume fixed offsets. Ignores advertisements without a manufacturer-specific structure of length 15 with company ID `0xFFFF`, magic `"HS"`, and version `0x02`.
-- Aggregates per tag per 1 s window: mean RSSI, max RSSI, packet count, age of the last packet. Copies the tag and the sealed battery unchanged.
-- Sends one batch per second: `POST /hackstage.v1.IngestService/ReportSightings`, `Content-Type: application/json`, `Authorization: Bearer <gateway token>`.
-- Sends a batch every second, also an empty one. The server uses it as a health heartbeat.
-- Retries a failed batch once, then drops it. Buffers at most 10 s of batches.
-- Buffers aggregated records, not JSON. It encodes JSON at send time. A 100-bracelet batch is about 11 KB as JSON, and the ESP32 heap is small next to the Wi-Fi and BLE stacks.
-- Recomputes `ageMs` on every send, retries included. Otherwise buffered batches get a wrong `seen_at`.
-- Limits: at most 256 sightings per batch, one per tag. RSSI from −127 to 0 dBm. `ageMs` at most 15000. The server rejects an invalid batch whole with `invalid_argument`.
-
-```json
-{
-  "firmwareVersion": "0.1.0",
-  "uptimeMs": 123456,
-  "sightings": [
-    { "tag": "jx5cpe9PIxE=", "rssiMean": -71, "rssiMax": -66, "count": 4, "ageMs": 180, "sealedBattery": 102 }
-  ]
-}
-```
-
-`tag` is base64, as in all protobuf JSON `bytes` fields. The example uses the test key `000102…0f`, counter 0, and battery 87.
-
-The server resolves each tag to a bracelet and drops tags it does not know. It derives `seen_at = received_at - age_ms`. Gateways need no clock sync.
+The first matching report makes factory stock visible as pending. The server handles participation separately. Firmware never receives attendee choices or claim secrets. See [ADR 0009](adr/0009-event-privacy.md).
 
 ## Positioning
 
@@ -165,7 +120,7 @@ Sketch only. Final shapes live in `proto/hackstage/v1/`.
 | `LiveService` | `Watch` (server stream, 1 snapshot/s: zone counts, bracelet dots, gateway health, capacity alerts and rapid arrivals) | viewer |
 | `HistoryService` | `GetRange`, `GetFrames(from, to, step)`, `GetActivity` for replay | viewer |
 | `AnalyticsService` | `GetReport(from, to)` (footfall, unique visitors, dwell, zone transitions and capacity incidents) | viewer |
-| `BraceletService` | `ListBracelets`, `RegisterBracelets` (generates claim codes), `GetTrail` | admin |
+| `PrivacyService` | `Inventory`, `SetEventEnd`, `SetParticipation` | admin, event only |
 | `LineupService` | `ListPerformances`, `ImportPerformances` (CSV), `UpdatePerformance` | viewer read, admin write |
 | `WrappedService` | `GetWrapped(claim_code)`, `DeleteMyData(claim_code)` | Public, rate limited |
 
@@ -188,7 +143,9 @@ The auth interceptor gains two exceptions. Ingest RPCs check gateway tokens. Wra
 - Flows: count of transitions from zone A to zone B, where the next visit starts within 5 min of leaving A. Shown as a Sankey per selected window.
 - Replay: frames from `positions` at the chosen step (default 10 s). The slider plays them back at 1×, 10×, 30×, 60× or 100×. Both maps offer dots and a density heatmap.
 
-## Festival Wrapped
+## Festival Wrapped (future design)
+
+These ideas require separate design review. Event mode currently saves only zone minutes for participants who choose Wrapped. Firmware has no claim or playlist responsibilities.
 
 - Each bracelet has a printed claim code (10 chars, Crockford base32, about 50 bits) and a QR code linking to `/wrapped/<code>`.
 - The page is mobile first and needs no login. It shows total time on site, time per zone, top stage, longest set attended, and the artists seen.
@@ -197,17 +154,9 @@ The auth interceptor gains two exceptions. Ingest RPCs check gateway tokens. Wra
 - Wrapped generation runs on demand once the attendee's last visit has closed, and is cached. An admin can trigger it for all bracelets.
 - Lineup import: a CSV with columns `stage,artist,starts_at,ends_at,spotify_artist_id`. If an ID is empty, the server resolves it with Spotify search and an admin confirms it.
 
-## Privacy (GDPR)
+## Event privacy
 
-Details: [ADR 0006](adr/0006-pseudonymous-bracelets.md).
-
-Bracelet IDs are pseudonymous. Pseudonymous location data is still personal data under GDPR. For the demo:
-- Bracelets advertise rotating tags, not their ID ([ADR 0008](adr/0008-rotating-bracelet-tags.md)). Strangers can follow a bracelet for at most 15 min.
-- Store no names, emails, or ticket IDs.
-- Give notice at bracelet handout. Wearing the bracelet is opt-in.
-- Retention: sightings 7 days, positions 30 days, zone visits and Wrapped 90 days. A daily job deletes older rows.
-- `DeleteMyData(claim_code)` deletes all rows for that bracelet.
-- A real event needs a DPIA and a legal basis review first. Attendee location and friend features wait until then.
+[ADR 0009](adr/0009-event-privacy.md) defines participation, aggregation and deletion. The admin handout screen records an explicit choice. Pending and off devices contribute no readings. Only the simulator supports individual replay.
 
 ## Frontend
 
@@ -222,7 +171,7 @@ Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-
   - `/analytics`: footfall, dwell, Sankey
   - `/setup` (admin): map upload, scale, gateway placement and calibration, zone polygon editor
   - `/lineup` (admin): CSV import and Spotify ID confirmation
-  - `/bracelets` (admin): register bracelets, print claim codes and QR codes
+  - `/participation` (admin) for handout and key retirement
   - `/wrapped/:code` (public)
 
 ## Simulator

@@ -11,7 +11,7 @@ package hackstage.v1;
 //
 // A gateway sends one batch per second, also when it has no sightings.
 // The server uses each batch as a health heartbeat.
-// It retries a failed batch once, then drops it.
+// The gateway retries a transient failure once. It then drops the batch.
 service IngestService {
   rpc ReportSightings(ReportSightingsRequest) returns (ReportSightingsResponse) {}
 }
@@ -26,7 +26,7 @@ message ReportSightingsRequest {
 }
 
 // Sighting aggregates the advertisements of one tag in one 1 s window.
-// Bracelets advertise a rotating tag instead of their ID. See docs/adr/0008-rotating-bracelet-tags.md.
+// Bracelets advertise a rotating tag instead of their ID. See docs/FIRMWARE.md.
 message Sighting {
   // The 8-byte tag from the advertisement, copied unchanged. JSON carries it as base64.
   bytes tag = 1;
@@ -38,7 +38,7 @@ message Sighting {
   uint32 count = 4;
   // Milliseconds from the last packet to the moment the gateway sends the batch.
   // The gateway recomputes it on every send, retries included, so buffered batches stay correct.
-  // The server stores seen_at = received_at - age_ms. At most 15000.
+  // The server computes seen_at = received_at - age_ms. At most 15000.
   uint32 age_ms = 5;
   // The sealed battery byte from the advertisement, copied unchanged. From 0 to 255.
   uint32 sealed_battery = 6;

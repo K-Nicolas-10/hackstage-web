@@ -85,7 +85,7 @@ func (x *ReportSightingsRequest) GetSightings() []*Sighting {
 }
 
 // Sighting aggregates the advertisements of one tag in one 1 s window.
-// Bracelets advertise a rotating tag instead of their ID. See docs/adr/0008-rotating-bracelet-tags.md.
+// Bracelets advertise a rotating tag instead of their ID. See docs/FIRMWARE.md.
 type Sighting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The 8-byte tag from the advertisement, copied unchanged. JSON carries it as base64.
@@ -98,7 +98,7 @@ type Sighting struct {
 	Count uint32 `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	// Milliseconds from the last packet to the moment the gateway sends the batch.
 	// The gateway recomputes it on every send, retries included, so buffered batches stay correct.
-	// The server stores seen_at = received_at - age_ms. At most 15000.
+	// The server computes seen_at = received_at - age_ms. At most 15000.
 	AgeMs uint32 `protobuf:"varint,5,opt,name=age_ms,json=ageMs,proto3" json:"age_ms,omitempty"`
 	// The sealed battery byte from the advertisement, copied unchanged. From 0 to 255.
 	SealedBattery uint32 `protobuf:"varint,6,opt,name=sealed_battery,json=sealedBattery,proto3" json:"sealed_battery,omitempty"`
