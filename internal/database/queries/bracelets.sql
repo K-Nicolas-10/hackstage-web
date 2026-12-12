@@ -9,3 +9,6 @@ SELECT id, counter, battery, last_seen_at, claim_code IS NOT NULL AS claimed FRO
 
 -- name: BraceletKeys :many
 SELECT id, key, counter FROM bracelets;
+
+-- name: GetBraceletKey :one
+SELECT key, counter FROM bracelets WHERE id = $1;

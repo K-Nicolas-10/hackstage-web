@@ -20,6 +20,9 @@ const (
 	Lookahead = 1024
 	// RotationInterval is the firmware rotation period. The server does not depend on it.
 	RotationInterval = 15 * time.Minute
+
+	CompanyID = 0xFFFF
+	Version   = 0x02
 )
 
 type Tag [TagSize]byte
@@ -38,4 +41,18 @@ func Compute(key []byte, counter uint32) (Tag, byte) {
 	mac.Write(msg)
 	sum := mac.Sum(nil)
 	return Tag(sum[:TagSize]), sum[TagSize]
+}
+
+// ManufacturerData returns the 14 bytes after the length and type of the manufacturer-specific AD structure.
+func ManufacturerData(tag Tag, sealedBattery byte) []byte {
+	b := binary.LittleEndian.AppendUint16(nil, CompanyID)
+	b = append(b, 'H', 'S', Version)
+	b = append(b, tag[:]...)
+	return append(b, sealedBattery)
+}
+
+// AdvertisingData returns the full legacy advertising payload: a flags AD structure, then the manufacturer data.
+func AdvertisingData(tag Tag, sealedBattery byte) []byte {
+	data := ManufacturerData(tag, sealedBattery)
+	return append([]byte{0x02, 0x01, 0x06, byte(len(data) + 1), 0xFF}, data...)
 }

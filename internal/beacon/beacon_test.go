@@ -24,3 +24,12 @@ func TestComputeVectors(t *testing.T) {
 		}
 	}
 }
+
+func TestAdvertisingData(t *testing.T) {
+	key, _ := hex.DecodeString("000102030405060708090a0b0c0d0e0f")
+	tag, mask := Compute(key, 0)
+	got := hex.EncodeToString(AdvertisingData(tag, 87^mask))
+	if want := "0201060fffffff4853028f1e5ca5ef4f231166"; got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+}

@@ -51,6 +51,22 @@ func (q *Queries) CreateBracelet(ctx context.Context, key []byte) (int64, error)
 	return id, err
 }
 
+const getBraceletKey = `-- name: GetBraceletKey :one
+SELECT key, counter FROM bracelets WHERE id = $1
+`
+
+type GetBraceletKeyRow struct {
+	Key     []byte
+	Counter int64
+}
+
+func (q *Queries) GetBraceletKey(ctx context.Context, id int64) (GetBraceletKeyRow, error) {
+	row := q.db.QueryRow(ctx, getBraceletKey, id)
+	var i GetBraceletKeyRow
+	err := row.Scan(&i.Key, &i.Counter)
+	return i, err
+}
+
 const listBracelets = `-- name: ListBracelets :many
 SELECT id, counter, battery, last_seen_at, claim_code IS NOT NULL AS claimed FROM bracelets ORDER BY id
 `
