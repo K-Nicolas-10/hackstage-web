@@ -1,0 +1,27 @@
+services:
+  postgres:
+    platforms: [linux]
+    port: 5433
+    command: >-
+      exec "$(pg_config --bindir)/postgres" -D "$HOME/.local/share/hackstage/postgres"
+      -h 127.0.0.1 -p "$PORT" -k '' -c fsync=off -c synchronous_commit=off
+  api:
+    platforms: [linux]
+    command: |
+      set -e
+      for ((i=0; i<30; i++)); do
+        if pg_isready -h 127.0.0.1 -p 5433 -q; then break; fi
+        sleep 1
+      done
+      export PGHOST=127.0.0.1 PGPORT=5433 PGUSER=hackstage
+      if ! psql -d postgres -Atqc "SELECT 1 FROM pg_database WHERE datname = 'hackstage'" | grep -qx 1; then
+        createdb hackstage
+      fi
+      export DATABASE_URL='postgres://hackstage@127.0.0.1:5433/hackstage?sslmode=disable'
+      make migrate-up DATABASE_URL="$DATABASE_URL"
+      export HTTP_ADDR="127.0.0.1:$PORT"
+      exec go run ./cmd/server
+    portal:
+      url: /
+      title: Hackstage API
+    review: false

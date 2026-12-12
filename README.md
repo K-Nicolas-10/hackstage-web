@@ -16,6 +16,10 @@ curl -H 'Content-Type: application/json' -d '{"message":"hello"}' \
   localhost:8080/hackstage.v1.PingService/Ping
 ```
 
+## Amp orbs
+
+Orb setup installs the Go version from `go.mod`, downloads dependencies, and prepares a local PostgreSQL cluster. Run `amp orb services ensure` to start PostgreSQL and the API, apply migrations, and print the API portal URL. Orbs use the system PostgreSQL package on port 5433 instead of the Docker Compose container. Use `amp orb service restart api` after changing the server code.
+
 ## Layout
 
 | Path | Contents |

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+version=$(awk '$1 == "go" { print $2; exit }' go.mod)
+arch=$(dpkg --print-architecture)
+toolchain="/opt/hackstage/go$version"
+if [[ ! -x "$toolchain/bin/go" ]]; then
+    echo "Installing Go $version"
+    sudo mkdir -p "$toolchain"
+    time curl -fsSL --compressed "https://go.dev/dl/go$version.linux-$arch.tar.gz" |
+        sudo tar -xz --strip-components=1 -C "$toolchain"
+fi
+sudo ln -sfn "$toolchain/bin/go" /usr/local/bin/go
+sudo ln -sfn "$toolchain/bin/gofmt" /usr/local/bin/gofmt
+
+if ! command -v pg_config >/dev/null || [[ ! -x "$(pg_config --bindir)/postgres" ]]; then
+    echo "Installing PostgreSQL"
+    sudo apt-get update -qq
+    time sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql
+fi
+
+echo "Downloading Go dependencies"
+time go mod download
+time go mod download -modfile=tools/go.mod
+echo "Warming the server and migration tool build caches"
+time go build -o /dev/null ./cmd/server
+time go build -o /dev/null -modfile=tools/go.mod github.com/pressly/goose/v3/cmd/goose
+
+[[ -f .env ]] || cp -- .env.example .env
+
+data="$HOME/.local/share/hackstage/postgres"
+if [[ ! -s "$data/PG_VERSION" ]]; then
+    mkdir -p "$data"
+    "$(pg_config --bindir)/initdb" -D "$data" -U hackstage --auth=trust
+fi
