@@ -109,3 +109,73 @@ func TestEventFirstContact(t *testing.T) {
 		t.Fatal("event accepted legacy device history")
 	}
 }
+
+func TestRecapEnergyPeak(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("set TEST_DATABASE_URL to a migrated database")
+	}
+	ctx := t.Context()
+	pool, err := database.NewPool(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	q := database.New(tx)
+
+	id, err := q.StageBracelet(ctx, beacon.NewKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decided time.Time
+	if err := tx.QueryRow(ctx, "UPDATE bracelets SET participation='wrapped', decided_at=now() WHERE id=$1 RETURNING decided_at", id).Scan(&decided); err != nil {
+		t.Fatal(err)
+	}
+	zone := func(name string) int64 {
+		var z int64
+		if err := tx.QueryRow(ctx, `INSERT INTO zones (name, kind, color, polygon) VALUES ($1, 'stage', '#ff0000', '[[0,0],[1,0],[0,1]]') RETURNING id`, name).Scan(&z); err != nil {
+			t.Fatal(err)
+		}
+		return z
+	}
+	bar, stage := zone("peak-test-bar"), zone("peak-test-stage")
+
+	// One minute per call. 20:00 to 21:55 is calm at the bar, with a dance at the stage from 20:30 to 21:00.
+	start := time.Date(2026, 7, 4, 20, 0, 0, 0, time.UTC)
+	for m := range 120 {
+		at := start.Add(time.Duration(m) * time.Minute)
+		z, energy := bar, int32(10)
+		if m >= 30 && m < 60 {
+			z, energy = stage, 90
+		}
+		if err := q.AddRecapMinutes(ctx, database.AddRecapMinutesParams{
+			BraceletID: id, ZoneID: z, Decision: &decided, Energetic: 0,
+			SlotAt: at.Truncate(5 * time.Minute), Energy: energy,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var slots int
+	if err := tx.QueryRow(ctx, "SELECT count(*) FROM recap_energy WHERE bracelet_id=$1", id).Scan(&slots); err != nil || slots != 24 {
+		t.Fatalf("slots: got %d, want 24, error %v", slots, err)
+	}
+	peak, err := q.PeakEnergy(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !peak.StartsAt.Equal(start.Add(30*time.Minute)) || peak.Energy != 30*90 || peak.ZoneID != stage {
+		t.Fatalf("peak: got %v", peak)
+	}
+
+	if err := q.ClearRecap(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.QueryRow(ctx, "SELECT count(*) FROM recap_energy WHERE bracelet_id=$1", id).Scan(&slots); err != nil || slots != 0 {
+		t.Fatalf("slots after clear: got %d, want 0, error %v", slots, err)
+	}
+}

@@ -13,11 +13,18 @@ WHERE id=$1 AND NOT staged AND key IS NOT NULL AND participation <> $2
 AND ($2='off' OR EXISTS (SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at>clock_timestamp()));
 
 -- name: ClearRecap :exec
-DELETE FROM recap_totals WHERE bracelet_id=$1;
+WITH energy AS (DELETE FROM recap_energy WHERE recap_energy.bracelet_id=sqlc.arg(bracelet_id)::bigint)
+DELETE FROM recap_totals WHERE recap_totals.bracelet_id=sqlc.arg(bracelet_id)::bigint;
 
 -- name: AddRecapMinutes :exec
 WITH participant AS (
     SELECT id FROM bracelets WHERE id = @bracelet_id AND participation='wrapped' AND decided_at = @decision FOR UPDATE
+), slot AS (
+    INSERT INTO recap_energy(bracelet_id, slot_at, zone_id, energy)
+    SELECT id, @slot_at::timestamptz, @zone_id::bigint, @energy::int FROM participant
+    ON CONFLICT (bracelet_id, slot_at) DO UPDATE SET
+        zone_id=excluded.zone_id,
+        energy=recap_energy.energy+excluded.energy
 )
 INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes)
 SELECT id, @zone_id::bigint, 1, @energetic::int FROM participant
@@ -76,9 +83,27 @@ UPDATE bracelets SET key=NULL, participation='off', counter=0, battery=NULL, las
     detected=false, decided_at=NULL, claim_code=NULL;
 
 -- name: ExpireRecaps :exec
-DELETE FROM recap_totals WHERE EXISTS (
+WITH expired AS (
     SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at <= now() - interval '24 hours'
-);
+), energy AS (
+    DELETE FROM recap_energy WHERE EXISTS (SELECT 1 FROM expired)
+)
+DELETE FROM recap_totals WHERE EXISTS (SELECT 1 FROM expired);
+
+-- name: PeakEnergy :one
+-- PeakEnergy sums energy over 30-minute windows that start on a slot. Absent minutes add nothing.
+WITH windows AS (
+    SELECT slot_at, sum(energy) OVER (ORDER BY slot_at RANGE BETWEEN CURRENT ROW AND interval '25 minutes' FOLLOWING) AS energy
+    FROM recap_energy WHERE bracelet_id = @bracelet_id
+), best AS (
+    SELECT slot_at, energy FROM windows ORDER BY energy DESC, slot_at LIMIT 1
+)
+SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, (
+    SELECT r.zone_id FROM recap_energy r
+    WHERE r.bracelet_id = @bracelet_id AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
+    ORDER BY r.energy DESC, r.slot_at LIMIT 1
+)::bigint AS zone_id
+FROM best;
 
 -- name: ExpireFrames :exec
 DELETE FROM crowd_frames WHERE at < now()-interval '30 days';

@@ -29,6 +29,9 @@ type route struct{ from, to int64 }
 // EnergeticMin is the bracelet energy at which a recap minute counts as dancing.
 const EnergeticMin = 60
 
+// EnergySlot is the recap energy resolution. PeakEnergy reads six slots as the night's peak 30 minutes.
+const EnergySlot = 5 * time.Minute
+
 func NewEvent(db DB, pub Publisher, event *privacy.Event) *Engine {
 	e := New(db, pub, DefaultConfig())
 	e.event = &eventState{Event: event, decisions: map[int64]time.Time{}, recent: map[int64]Visit{}, recap: map[int64]time.Time{}, buckets: map[route]map[int64]uint32{}}
@@ -121,7 +124,10 @@ func (e *Engine) eventStep(ctx context.Context, now time.Time, site *Site, gatew
 			if st.energy >= EnergeticMin {
 				energetic = 1
 			}
-			if err := q.AddRecapMinutes(ctx, database.AddRecapMinutesParams{BraceletID: id, ZoneID: st.zone, Decision: active[id].DecidedAt, Energetic: energetic}); err != nil {
+			if err := q.AddRecapMinutes(ctx, database.AddRecapMinutesParams{
+				BraceletID: id, ZoneID: st.zone, Decision: active[id].DecidedAt, Energetic: energetic,
+				SlotAt: at.UTC().Truncate(EnergySlot), Energy: int32(max(st.energy, 0)),
+			}); err != nil {
 				return err
 			}
 			p.recap[id] = at.Add(time.Minute)
