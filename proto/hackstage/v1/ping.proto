@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service PingService {
+  // Ping stores the message and echoes it back with its stored ID.
+  rpc Ping(PingRequest) returns (PingResponse) {}
+}
+
+message PingRequest {
+  string message = 1;
+}
+
+message PingResponse {
+  int64 id = 1;
+  string message = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
