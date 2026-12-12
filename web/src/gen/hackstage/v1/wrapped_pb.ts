@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file hackstage/v1/wrapped.proto.
  */
 export const file_hackstage_v1_wrapped: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYWNrc3RhZ2UvdjEvd3JhcHBlZC5wcm90bxIMaGFja3N0YWdlLnYxIqUBCgtQZXJmb3JtYW5jZRIKCgJpZBgBIAEoAxIPCgd6b25lX2lkGAIgASgDEg0KBXN0YWdlGAMgASgJEg4KBmFydGlzdBgEIAEoCRItCglzdGFydHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhkKF0xpc3RQZXJmb3JtYW5jZXNSZXF1ZXN0IksKGExpc3RQZXJmb3JtYW5jZXNSZXNwb25zZRIvCgxwZXJmb3JtYW5jZXMYASADKAsyGS5oYWNrc3RhZ2UudjEuUGVyZm9ybWFuY2UiKAoZSW1wb3J0UGVyZm9ybWFuY2VzUmVxdWVzdBILCgNjc3YYASABKAkiLgoaSW1wb3J0UGVyZm9ybWFuY2VzUmVzcG9uc2USEAoIaW1wb3J0ZWQYASABKA0iJwoRR2V0V3JhcHBlZFJlcXVlc3QSEgoKY2xhaW1fY29kZRgBIAEoCSKMAQoSR2V0V3JhcHBlZFJlc3BvbnNlEhAKCGZlc3RpdmFsGAEgASgJEhUKDXRvdGFsX21pbnV0ZXMYAiABKA0SKAoFem9uZXMYAyADKAsyGS5oYWNrc3RhZ2UudjEuWm9uZU1pbnV0ZXMSIwoEc2V0cxgEIAMoCzIVLmhhY2tzdGFnZS52MS5TZXRTZWVuIjoKC1pvbmVNaW51dGVzEgwKBG5hbWUYASABKAkSDAoEa2luZBgCIAEoCRIPCgdtaW51dGVzGAMgASgNIpUBCgdTZXRTZWVuEg4KBmFydGlzdBgBIAEoCRINCgVzdGFnZRgCIAEoCRItCglzdGFydHNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB21pbnV0ZXMYBSABKA0y3wEKDUxpbmV1cFNlcnZpY2USYwoQTGlzdFBlcmZvcm1hbmNlcxIlLmhhY2tzdGFnZS52MS5MaXN0UGVyZm9ybWFuY2VzUmVxdWVzdBomLmhhY2tzdGFnZS52MS5MaXN0UGVyZm9ybWFuY2VzUmVzcG9uc2UiABJpChJJbXBvcnRQZXJmb3JtYW5jZXMSJy5oYWNrc3RhZ2UudjEuSW1wb3J0UGVyZm9ybWFuY2VzUmVxdWVzdBooLmhhY2tzdGFnZS52MS5JbXBvcnRQZXJmb3JtYW5jZXNSZXNwb25zZSIAMmMKDldyYXBwZWRTZXJ2aWNlElEKCkdldFdyYXBwZWQSHy5oYWNrc3RhZ2UudjEuR2V0V3JhcHBlZFJlcXVlc3QaIC5oYWNrc3RhZ2UudjEuR2V0V3JhcHBlZFJlc3BvbnNlIgBCugEKEGNvbS5oYWNrc3RhZ2UudjFCDFdyYXBwZWRQcm90b1ABWkdnaXRodWIuY29tL2JtYXJkYWxlL2hhY2tzdGFnZS13ZWIvaW50ZXJuYWwvZ2VuL2hhY2tzdGFnZS92MTtoYWNrc3RhZ2V2MaICA0hYWKoCDEhhY2tzdGFnZS5WMcoCDEhhY2tzdGFnZVxWMeICGEhhY2tzdGFnZVxWMVxHUEJNZXRhZGF0YeoCDUhhY2tzdGFnZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChpoYWNrc3RhZ2UvdjEvd3JhcHBlZC5wcm90bxIMaGFja3N0YWdlLnYxIqUBCgtQZXJmb3JtYW5jZRIKCgJpZBgBIAEoAxIPCgd6b25lX2lkGAIgASgDEg0KBXN0YWdlGAMgASgJEg4KBmFydGlzdBgEIAEoCRItCglzdGFydHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhkKF0xpc3RQZXJmb3JtYW5jZXNSZXF1ZXN0IksKGExpc3RQZXJmb3JtYW5jZXNSZXNwb25zZRIvCgxwZXJmb3JtYW5jZXMYASADKAsyGS5oYWNrc3RhZ2UudjEuUGVyZm9ybWFuY2UiKAoZSW1wb3J0UGVyZm9ybWFuY2VzUmVxdWVzdBILCgNjc3YYASABKAkiLgoaSW1wb3J0UGVyZm9ybWFuY2VzUmVzcG9uc2USEAoIaW1wb3J0ZWQYASABKA0iJwoRR2V0V3JhcHBlZFJlcXVlc3QSEgoKY2xhaW1fY29kZRgBIAEoCSLbAQoSR2V0V3JhcHBlZFJlc3BvbnNlEhAKCGZlc3RpdmFsGAEgASgJEhUKDXRvdGFsX21pbnV0ZXMYAiABKA0SKAoFem9uZXMYAyADKAsyGS5oYWNrc3RhZ2UudjEuWm9uZU1pbnV0ZXMSIwoEc2V0cxgEIAMoCzIVLmhhY2tzdGFnZS52MS5TZXRTZWVuEiQKBW5pZ2h0GAUgAygLMhUuaGFja3N0YWdlLnYxLlNldFNlZW4SJwoFY3Jvd2QYBiABKAsyGC5oYWNrc3RhZ2UudjEuQ3Jvd2RTaGFyZSIyCgpDcm93ZFNoYXJlEgwKBHpvbmUYASABKAkSFgoOcGVyY2VudF9iZWhpbmQYAiABKA0iOgoLWm9uZU1pbnV0ZXMSDAoEbmFtZRgBIAEoCRIMCgRraW5kGAIgASgJEg8KB21pbnV0ZXMYAyABKA0ilQEKB1NldFNlZW4SDgoGYXJ0aXN0GAEgASgJEg0KBXN0YWdlGAIgASgJEi0KCXN0YXJ0c19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHZW5kc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHbWludXRlcxgFIAEoDTLfAQoNTGluZXVwU2VydmljZRJjChBMaXN0UGVyZm9ybWFuY2VzEiUuaGFja3N0YWdlLnYxLkxpc3RQZXJmb3JtYW5jZXNSZXF1ZXN0GiYuaGFja3N0YWdlLnYxLkxpc3RQZXJmb3JtYW5jZXNSZXNwb25zZSIAEmkKEkltcG9ydFBlcmZvcm1hbmNlcxInLmhhY2tzdGFnZS52MS5JbXBvcnRQZXJmb3JtYW5jZXNSZXF1ZXN0GiguaGFja3N0YWdlLnYxLkltcG9ydFBlcmZvcm1hbmNlc1Jlc3BvbnNlIgAyYwoOV3JhcHBlZFNlcnZpY2USUQoKR2V0V3JhcHBlZBIfLmhhY2tzdGFnZS52MS5HZXRXcmFwcGVkUmVxdWVzdBogLmhhY2tzdGFnZS52MS5HZXRXcmFwcGVkUmVzcG9uc2UiAEK6AQoQY29tLmhhY2tzdGFnZS52MUIMV3JhcHBlZFByb3RvUAFaR2dpdGh1Yi5jb20vYm1hcmRhbGUvaGFja3N0YWdlLXdlYi9pbnRlcm5hbC9nZW4vaGFja3N0YWdlL3YxO2hhY2tzdGFnZXYxogIDSFhYqgIMSGFja3N0YWdlLlYxygIMSGFja3N0YWdlXFYx4gIYSGFja3N0YWdlXFYxXEdQQk1ldGFkYXRh6gINSGFja3N0YWdlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message hackstage.v1.Performance
@@ -162,6 +162,18 @@ export type GetWrappedResponse = Message<"hackstage.v1.GetWrappedResponse"> & {
    * @generated from field: repeated hackstage.v1.SetSeen sets = 4;
    */
   sets: SetSeen[];
+
+  /**
+   * night lists every set the attendee spent at least a minute at, in play order.
+   *
+   * @generated from field: repeated hackstage.v1.SetSeen night = 5;
+   */
+  night: SetSeen[];
+
+  /**
+   * @generated from field: hackstage.v1.CrowdShare crowd = 6;
+   */
+  crowd?: CrowdShare | undefined;
 };
 
 /**
@@ -170,6 +182,30 @@ export type GetWrappedResponse = Message<"hackstage.v1.GetWrappedResponse"> & {
  */
 export const GetWrappedResponseSchema: GenMessage<GetWrappedResponse> = /*@__PURE__*/
   messageDesc(file_hackstage_v1_wrapped, 6);
+
+/**
+ * CrowdShare compares the top stage time with other participants. It is absent for small crowds.
+ *
+ * @generated from message hackstage.v1.CrowdShare
+ */
+export type CrowdShare = Message<"hackstage.v1.CrowdShare"> & {
+  /**
+   * @generated from field: string zone = 1;
+   */
+  zone: string;
+
+  /**
+   * @generated from field: uint32 percent_behind = 2;
+   */
+  percentBehind: number;
+};
+
+/**
+ * Describes the message hackstage.v1.CrowdShare.
+ * Use `create(CrowdShareSchema)` to create a new message.
+ */
+export const CrowdShareSchema: GenMessage<CrowdShare> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_wrapped, 7);
 
 /**
  * @generated from message hackstage.v1.ZoneMinutes
@@ -196,7 +232,7 @@ export type ZoneMinutes = Message<"hackstage.v1.ZoneMinutes"> & {
  * Use `create(ZoneMinutesSchema)` to create a new message.
  */
 export const ZoneMinutesSchema: GenMessage<ZoneMinutes> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_wrapped, 7);
+  messageDesc(file_hackstage_v1_wrapped, 8);
 
 /**
  * @generated from message hackstage.v1.SetSeen
@@ -233,7 +269,7 @@ export type SetSeen = Message<"hackstage.v1.SetSeen"> & {
  * Use `create(SetSeenSchema)` to create a new message.
  */
 export const SetSeenSchema: GenMessage<SetSeen> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_wrapped, 8);
+  messageDesc(file_hackstage_v1_wrapped, 9);
 
 /**
  * @generated from service hackstage.v1.LineupService

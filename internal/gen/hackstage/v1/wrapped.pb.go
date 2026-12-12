@@ -320,11 +320,14 @@ func (x *GetWrappedRequest) GetClaimCode() string {
 }
 
 type GetWrappedResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Festival      string                 `protobuf:"bytes,1,opt,name=festival,proto3" json:"festival,omitempty"`
-	TotalMinutes  uint32                 `protobuf:"varint,2,opt,name=total_minutes,json=totalMinutes,proto3" json:"total_minutes,omitempty"`
-	Zones         []*ZoneMinutes         `protobuf:"bytes,3,rep,name=zones,proto3" json:"zones,omitempty"`
-	Sets          []*SetSeen             `protobuf:"bytes,4,rep,name=sets,proto3" json:"sets,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Festival     string                 `protobuf:"bytes,1,opt,name=festival,proto3" json:"festival,omitempty"`
+	TotalMinutes uint32                 `protobuf:"varint,2,opt,name=total_minutes,json=totalMinutes,proto3" json:"total_minutes,omitempty"`
+	Zones        []*ZoneMinutes         `protobuf:"bytes,3,rep,name=zones,proto3" json:"zones,omitempty"`
+	Sets         []*SetSeen             `protobuf:"bytes,4,rep,name=sets,proto3" json:"sets,omitempty"`
+	// night lists every set the attendee spent at least a minute at, in play order.
+	Night         []*SetSeen  `protobuf:"bytes,5,rep,name=night,proto3" json:"night,omitempty"`
+	Crowd         *CrowdShare `protobuf:"bytes,6,opt,name=crowd,proto3" json:"crowd,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -387,6 +390,73 @@ func (x *GetWrappedResponse) GetSets() []*SetSeen {
 	return nil
 }
 
+func (x *GetWrappedResponse) GetNight() []*SetSeen {
+	if x != nil {
+		return x.Night
+	}
+	return nil
+}
+
+func (x *GetWrappedResponse) GetCrowd() *CrowdShare {
+	if x != nil {
+		return x.Crowd
+	}
+	return nil
+}
+
+// CrowdShare compares the top stage time with other participants. It is absent for small crowds.
+type CrowdShare struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Zone          string                 `protobuf:"bytes,1,opt,name=zone,proto3" json:"zone,omitempty"`
+	PercentBehind uint32                 `protobuf:"varint,2,opt,name=percent_behind,json=percentBehind,proto3" json:"percent_behind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CrowdShare) Reset() {
+	*x = CrowdShare{}
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CrowdShare) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CrowdShare) ProtoMessage() {}
+
+func (x *CrowdShare) ProtoReflect() protoreflect.Message {
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CrowdShare.ProtoReflect.Descriptor instead.
+func (*CrowdShare) Descriptor() ([]byte, []int) {
+	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CrowdShare) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+func (x *CrowdShare) GetPercentBehind() uint32 {
+	if x != nil {
+		return x.PercentBehind
+	}
+	return 0
+}
+
 type ZoneMinutes struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -398,7 +468,7 @@ type ZoneMinutes struct {
 
 func (x *ZoneMinutes) Reset() {
 	*x = ZoneMinutes{}
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -410,7 +480,7 @@ func (x *ZoneMinutes) String() string {
 func (*ZoneMinutes) ProtoMessage() {}
 
 func (x *ZoneMinutes) ProtoReflect() protoreflect.Message {
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -423,7 +493,7 @@ func (x *ZoneMinutes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZoneMinutes.ProtoReflect.Descriptor instead.
 func (*ZoneMinutes) Descriptor() ([]byte, []int) {
-	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{7}
+	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ZoneMinutes) GetName() string {
@@ -460,7 +530,7 @@ type SetSeen struct {
 
 func (x *SetSeen) Reset() {
 	*x = SetSeen{}
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -472,7 +542,7 @@ func (x *SetSeen) String() string {
 func (*SetSeen) ProtoMessage() {}
 
 func (x *SetSeen) ProtoReflect() protoreflect.Message {
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -485,7 +555,7 @@ func (x *SetSeen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSeen.ProtoReflect.Descriptor instead.
 func (*SetSeen) Descriptor() ([]byte, []int) {
-	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{8}
+	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SetSeen) GetArtist() string {
@@ -544,12 +614,18 @@ const file_hackstage_v1_wrapped_proto_rawDesc = "" +
 	"\bimported\x18\x01 \x01(\rR\bimported\"2\n" +
 	"\x11GetWrappedRequest\x12\x1d\n" +
 	"\n" +
-	"claim_code\x18\x01 \x01(\tR\tclaimCode\"\xb1\x01\n" +
+	"claim_code\x18\x01 \x01(\tR\tclaimCode\"\x8e\x02\n" +
 	"\x12GetWrappedResponse\x12\x1a\n" +
 	"\bfestival\x18\x01 \x01(\tR\bfestival\x12#\n" +
 	"\rtotal_minutes\x18\x02 \x01(\rR\ftotalMinutes\x12/\n" +
 	"\x05zones\x18\x03 \x03(\v2\x19.hackstage.v1.ZoneMinutesR\x05zones\x12)\n" +
-	"\x04sets\x18\x04 \x03(\v2\x15.hackstage.v1.SetSeenR\x04sets\"O\n" +
+	"\x04sets\x18\x04 \x03(\v2\x15.hackstage.v1.SetSeenR\x04sets\x12+\n" +
+	"\x05night\x18\x05 \x03(\v2\x15.hackstage.v1.SetSeenR\x05night\x12.\n" +
+	"\x05crowd\x18\x06 \x01(\v2\x18.hackstage.v1.CrowdShareR\x05crowd\"G\n" +
+	"\n" +
+	"CrowdShare\x12\x12\n" +
+	"\x04zone\x18\x01 \x01(\tR\x04zone\x12%\n" +
+	"\x0epercent_behind\x18\x02 \x01(\rR\rpercentBehind\"O\n" +
 	"\vZoneMinutes\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -580,7 +656,7 @@ func file_hackstage_v1_wrapped_proto_rawDescGZIP() []byte {
 	return file_hackstage_v1_wrapped_proto_rawDescData
 }
 
-var file_hackstage_v1_wrapped_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_hackstage_v1_wrapped_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_hackstage_v1_wrapped_proto_goTypes = []any{
 	(*Performance)(nil),                // 0: hackstage.v1.Performance
 	(*ListPerformancesRequest)(nil),    // 1: hackstage.v1.ListPerformancesRequest
@@ -589,29 +665,32 @@ var file_hackstage_v1_wrapped_proto_goTypes = []any{
 	(*ImportPerformancesResponse)(nil), // 4: hackstage.v1.ImportPerformancesResponse
 	(*GetWrappedRequest)(nil),          // 5: hackstage.v1.GetWrappedRequest
 	(*GetWrappedResponse)(nil),         // 6: hackstage.v1.GetWrappedResponse
-	(*ZoneMinutes)(nil),                // 7: hackstage.v1.ZoneMinutes
-	(*SetSeen)(nil),                    // 8: hackstage.v1.SetSeen
-	(*timestamppb.Timestamp)(nil),      // 9: google.protobuf.Timestamp
+	(*CrowdShare)(nil),                 // 7: hackstage.v1.CrowdShare
+	(*ZoneMinutes)(nil),                // 8: hackstage.v1.ZoneMinutes
+	(*SetSeen)(nil),                    // 9: hackstage.v1.SetSeen
+	(*timestamppb.Timestamp)(nil),      // 10: google.protobuf.Timestamp
 }
 var file_hackstage_v1_wrapped_proto_depIdxs = []int32{
-	9,  // 0: hackstage.v1.Performance.starts_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: hackstage.v1.Performance.ends_at:type_name -> google.protobuf.Timestamp
+	10, // 0: hackstage.v1.Performance.starts_at:type_name -> google.protobuf.Timestamp
+	10, // 1: hackstage.v1.Performance.ends_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: hackstage.v1.ListPerformancesResponse.performances:type_name -> hackstage.v1.Performance
-	7,  // 3: hackstage.v1.GetWrappedResponse.zones:type_name -> hackstage.v1.ZoneMinutes
-	8,  // 4: hackstage.v1.GetWrappedResponse.sets:type_name -> hackstage.v1.SetSeen
-	9,  // 5: hackstage.v1.SetSeen.starts_at:type_name -> google.protobuf.Timestamp
-	9,  // 6: hackstage.v1.SetSeen.ends_at:type_name -> google.protobuf.Timestamp
-	1,  // 7: hackstage.v1.LineupService.ListPerformances:input_type -> hackstage.v1.ListPerformancesRequest
-	3,  // 8: hackstage.v1.LineupService.ImportPerformances:input_type -> hackstage.v1.ImportPerformancesRequest
-	5,  // 9: hackstage.v1.WrappedService.GetWrapped:input_type -> hackstage.v1.GetWrappedRequest
-	2,  // 10: hackstage.v1.LineupService.ListPerformances:output_type -> hackstage.v1.ListPerformancesResponse
-	4,  // 11: hackstage.v1.LineupService.ImportPerformances:output_type -> hackstage.v1.ImportPerformancesResponse
-	6,  // 12: hackstage.v1.WrappedService.GetWrapped:output_type -> hackstage.v1.GetWrappedResponse
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	8,  // 3: hackstage.v1.GetWrappedResponse.zones:type_name -> hackstage.v1.ZoneMinutes
+	9,  // 4: hackstage.v1.GetWrappedResponse.sets:type_name -> hackstage.v1.SetSeen
+	9,  // 5: hackstage.v1.GetWrappedResponse.night:type_name -> hackstage.v1.SetSeen
+	7,  // 6: hackstage.v1.GetWrappedResponse.crowd:type_name -> hackstage.v1.CrowdShare
+	10, // 7: hackstage.v1.SetSeen.starts_at:type_name -> google.protobuf.Timestamp
+	10, // 8: hackstage.v1.SetSeen.ends_at:type_name -> google.protobuf.Timestamp
+	1,  // 9: hackstage.v1.LineupService.ListPerformances:input_type -> hackstage.v1.ListPerformancesRequest
+	3,  // 10: hackstage.v1.LineupService.ImportPerformances:input_type -> hackstage.v1.ImportPerformancesRequest
+	5,  // 11: hackstage.v1.WrappedService.GetWrapped:input_type -> hackstage.v1.GetWrappedRequest
+	2,  // 12: hackstage.v1.LineupService.ListPerformances:output_type -> hackstage.v1.ListPerformancesResponse
+	4,  // 13: hackstage.v1.LineupService.ImportPerformances:output_type -> hackstage.v1.ImportPerformancesResponse
+	6,  // 14: hackstage.v1.WrappedService.GetWrapped:output_type -> hackstage.v1.GetWrappedResponse
+	12, // [12:15] is the sub-list for method output_type
+	9,  // [9:12] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_hackstage_v1_wrapped_proto_init() }
@@ -625,7 +704,7 @@ func file_hackstage_v1_wrapped_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hackstage_v1_wrapped_proto_rawDesc), len(file_hackstage_v1_wrapped_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

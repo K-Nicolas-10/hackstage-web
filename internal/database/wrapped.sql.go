@@ -177,6 +177,30 @@ func (q *Queries) RecapSets(ctx context.Context, braceletID int64) ([]RecapSetsR
 	return items, nil
 }
 
+const recapZoneShare = `-- name: RecapZoneShare :one
+SELECT count(*)::int AS attendees,
+    count(*) FILTER (WHERE coalesce(t.minutes, 0) < $1::int)::int AS behind
+FROM (SELECT DISTINCT bracelet_id FROM recap_totals) p
+LEFT JOIN recap_totals t ON t.bracelet_id = p.bracelet_id AND t.zone_id = (SELECT id FROM zones WHERE name = $2::text)
+`
+
+type RecapZoneShareParams struct {
+	Minutes int32
+	Zone    string
+}
+
+type RecapZoneShareRow struct {
+	Attendees int32
+	Behind    int32
+}
+
+func (q *Queries) RecapZoneShare(ctx context.Context, arg RecapZoneShareParams) (RecapZoneShareRow, error) {
+	row := q.db.QueryRow(ctx, recapZoneShare, arg.Minutes, arg.Zone)
+	var i RecapZoneShareRow
+	err := row.Scan(&i.Attendees, &i.Behind)
+	return i, err
+}
+
 const recapZones = `-- name: RecapZones :many
 SELECT z.name, z.kind, r.minutes FROM recap_totals r JOIN zones z ON z.id = r.zone_id
 WHERE r.bracelet_id = $1 ORDER BY r.minutes DESC
@@ -249,6 +273,34 @@ func (q *Queries) VisitSets(ctx context.Context, braceletID int64) ([]VisitSetsR
 		return nil, err
 	}
 	return items, nil
+}
+
+const visitZoneShare = `-- name: VisitZoneShare :one
+WITH totals AS (
+    SELECT bracelet_id,
+        (sum(extract(epoch FROM coalesce(left_at, now()) - entered_at)) FILTER (WHERE zone_id = (SELECT id FROM zones WHERE name = $2::text)) / 60)::int AS minutes
+    FROM zone_visits GROUP BY bracelet_id
+)
+SELECT count(*)::int AS attendees,
+    count(*) FILTER (WHERE coalesce(minutes, 0) < $1::int)::int AS behind
+FROM totals
+`
+
+type VisitZoneShareParams struct {
+	Minutes int32
+	Zone    string
+}
+
+type VisitZoneShareRow struct {
+	Attendees int32
+	Behind    int32
+}
+
+func (q *Queries) VisitZoneShare(ctx context.Context, arg VisitZoneShareParams) (VisitZoneShareRow, error) {
+	row := q.db.QueryRow(ctx, visitZoneShare, arg.Minutes, arg.Zone)
+	var i VisitZoneShareRow
+	err := row.Scan(&i.Attendees, &i.Behind)
+	return i, err
 }
 
 const visitZones = `-- name: VisitZones :many

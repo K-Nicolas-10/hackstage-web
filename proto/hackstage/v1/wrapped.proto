@@ -43,6 +43,14 @@ message GetWrappedResponse {
   uint32 total_minutes = 2;
   repeated ZoneMinutes zones = 3;
   repeated SetSeen sets = 4;
+  // night lists every set the attendee spent at least a minute at, in play order.
+  repeated SetSeen night = 5;
+  CrowdShare crowd = 6;
+}
+// CrowdShare compares the top stage time with other participants. It is absent for small crowds.
+message CrowdShare {
+  string zone = 1;
+  uint32 percent_behind = 2;
 }
 message ZoneMinutes {
   string name = 1;

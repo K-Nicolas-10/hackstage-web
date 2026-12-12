@@ -26,6 +26,9 @@ import (
 
 const maxCSV = 256 << 10
 
+// minCrowd matches privacy.Minimum. Importing privacy here would create an import cycle.
+const minCrowd = 5
+
 var validCode = regexp.MustCompile(`^[A-Z0-9]{10}$`)
 
 type Service struct {
@@ -189,14 +192,20 @@ func (s *Service) GetWrapped(ctx context.Context, r *v1.GetWrappedRequest) (*v1.
 			}
 		}
 		for _, p := range sets {
+			if p.Minutes < 1 {
+				continue
+			}
+			set := &v1.SetSeen{
+				Artist: p.Artist, Stage: p.Stage, Minutes: uint32(p.Minutes),
+				StartsAt: timestamppb.New(p.StartsAt), EndsAt: timestamppb.New(p.EndsAt),
+			}
+			out.Night = append(out.Night, set)
 			if saw(p) {
-				out.Sets = append(out.Sets, &v1.SetSeen{
-					Artist: p.Artist, Stage: p.Stage, Minutes: uint32(p.Minutes),
-					StartsAt: timestamppb.New(p.StartsAt), EndsAt: timestamppb.New(p.EndsAt),
-				})
+				out.Sets = append(out.Sets, set)
 			}
 		}
-		return nil
+		out.Crowd, err = s.crowd(ctx, q, zones)
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFound
@@ -235,6 +244,33 @@ func (s *Service) recap(ctx context.Context, q *database.Queries, id int64) ([]d
 		sets[i] = database.RecapSetsRow(v)
 	}
 	return zones, sets, nil
+}
+
+// crowd ranks the attendee's top stage minutes among all participants, never including a group under minCrowd.
+func (s *Service) crowd(ctx context.Context, q *database.Queries, zones []database.RecapZonesRow) (*v1.CrowdShare, error) {
+	var top *database.RecapZonesRow
+	for i := range zones {
+		if zones[i].Kind == "stage" && zones[i].Minutes > 0 {
+			top = &zones[i]
+			break
+		}
+	}
+	if top == nil {
+		return nil, nil
+	}
+	var row database.RecapZoneShareRow
+	var err error
+	if s.event {
+		row, err = q.RecapZoneShare(ctx, database.RecapZoneShareParams{Minutes: top.Minutes, Zone: top.Name})
+	} else {
+		var visits database.VisitZoneShareRow
+		visits, err = q.VisitZoneShare(ctx, database.VisitZoneShareParams{Minutes: top.Minutes, Zone: top.Name})
+		row = database.RecapZoneShareRow(visits)
+	}
+	if err != nil || row.Attendees < minCrowd {
+		return nil, err
+	}
+	return &v1.CrowdShare{Zone: top.Name, PercentBehind: uint32(row.Behind * 100 / (row.Attendees - 1))}, nil
 }
 
 // saw applies the spec rule: at least 15 minutes, or at least half of the set.

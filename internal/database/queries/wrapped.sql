@@ -43,3 +43,19 @@ FROM zone_visits v
 JOIN performances p ON p.zone_id = v.zone_id AND v.entered_at < p.ends_at AND coalesce(v.left_at, now()) > p.starts_at
 JOIN zones z ON z.id = p.zone_id
 WHERE v.bracelet_id = $1 GROUP BY p.id, z.name ORDER BY p.starts_at;
+
+-- name: RecapZoneShare :one
+SELECT count(*)::int AS attendees,
+    count(*) FILTER (WHERE coalesce(t.minutes, 0) < @minutes::int)::int AS behind
+FROM (SELECT DISTINCT bracelet_id FROM recap_totals) p
+LEFT JOIN recap_totals t ON t.bracelet_id = p.bracelet_id AND t.zone_id = (SELECT id FROM zones WHERE name = @zone::text);
+
+-- name: VisitZoneShare :one
+WITH totals AS (
+    SELECT bracelet_id,
+        (sum(extract(epoch FROM coalesce(left_at, now()) - entered_at)) FILTER (WHERE zone_id = (SELECT id FROM zones WHERE name = @zone::text)) / 60)::int AS minutes
+    FROM zone_visits GROUP BY bracelet_id
+)
+SELECT count(*)::int AS attendees,
+    count(*) FILTER (WHERE coalesce(minutes, 0) < @minutes::int)::int AS behind
+FROM totals;
