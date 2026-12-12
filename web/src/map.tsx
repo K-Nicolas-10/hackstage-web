@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
 import { select } from 'd3-selection'
 import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeicons/core-free-icons'
@@ -7,6 +7,7 @@ import { Switch } from './components/ui/switch'
 import { Button } from './components/ui/button'
 import { Icon, MapPopover, Tool } from './common'
 import type { GetSiteResponse, Zone } from './gen/hackstage/v1/site_pb'
+import { gatewaysUsed, type Antenna } from './forecast'
 import type { WatchResponse } from './gen/hackstage/v1/live_pb'
 
 export type MapFrame = Pick<WatchResponse, 'bracelets' | 'zones' | 'crowd'> &
@@ -21,15 +22,58 @@ export function occupancy(z: Zone, frame?: MapFrame) {
   const count = frame?.zones.find((v) => v.zoneId === z.id)?.count ?? 0
   const hidden = frame?.crowd && count === 0
   const percent = z.capacity && !hidden ? Math.floor((count * 100) / z.capacity) : undefined
-  const color =
-    percent === undefined
-      ? '#92beff'
-      : percent >= 100
-        ? '#ff746f'
-        : percent >= 80
-          ? '#ffbb58'
-          : '#bbfa51'
-  return { count: frame?.crowd ? (count ? count + '+' : '<5') : count, percent, color }
+  return {
+    count: frame?.crowd ? (count ? count + '+' : '<5') : count,
+    percent,
+    color: capacityColor(percent),
+  }
+}
+export function capacityColor(percent?: number) {
+  return percent === undefined
+    ? '#92beff'
+    : percent >= 100
+      ? '#ff746f'
+      : percent >= 80
+        ? '#ffbb58'
+        : '#bbfa51'
+}
+export type Arrow = { from: XY; to: XY; label: string; color: string }
+// Areas with 3 or more gateways trilaterate and stay unpainted.
+const coverageTiers = [
+  { label: 'Unseen', color: '#ff746f', opacity: 0.45 },
+  { label: '1 gateway', color: '#ffbb58', opacity: 0.3 },
+  { label: '2 gateways', color: '#92beff', opacity: 0.22 },
+]
+function Coverage({ gateways, w, h }: { gateways: Antenna[]; w: number; h: number }) {
+  const cell = Math.max(2, Math.max(w, h) / 150)
+  const runs = []
+  for (let y = 0; y < h; y += cell) {
+    let start = 0,
+      tier = -1
+    for (let x = 0; x <= w; x += cell) {
+      const next = x + cell / 2 < w ? gatewaysUsed(gateways, x + cell / 2, y + cell / 2) : -1
+      if (next === tier) continue
+      if (tier >= 0 && tier < coverageTiers.length)
+        runs.push({ x: start, y, width: x - start, tier })
+      start = x
+      tier = next
+    }
+  }
+  return (
+    <g pointerEvents="none">
+      {runs.map((r) => (
+        <rect
+          key={r.x + ',' + r.y}
+          x={r.x}
+          y={r.y}
+          width={r.width}
+          height={Math.min(cell, h - r.y)}
+          fill={coverageTiers[r.tier].color}
+          fillOpacity={coverageTiers[r.tier].opacity}
+        />
+      ))}
+    </g>
+  )
 }
 type Props = {
   site: GetSiteResponse
@@ -40,6 +84,8 @@ type Props = {
   onPoint?: (p: XY) => void
   editing?: boolean
   replay?: boolean
+  arrows?: Arrow[]
+  coverage?: Antenna[]
 }
 export function VenueMap({
   site,
@@ -50,6 +96,8 @@ export function VenueMap({
   onPoint,
   editing,
   replay,
+  arrows = [],
+  coverage,
 }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [transform, setTransform] = useState(zoomIdentity)
@@ -69,6 +117,10 @@ export function VenueMap({
     .concat(site.gateways.flatMap((g) => (g.position ? [g.position] : [])))
   const xs = all.map((p) => p.x),
     ys = all.map((p) => p.y)
+  const coverageLayer = useMemo(
+    () => coverage && w > 0 && h > 0 && <Coverage gateways={coverage} w={w} h={h} />,
+    [coverage, w, h],
+  )
   const crop = !editing && site.zones.length > 0
   const [x0, y0, x1, y1] = crop
     ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
@@ -129,6 +181,7 @@ export function VenueMap({
               pointerEvents="none"
             />
           )}
+          {coverageLayer}
           {layers.Bracelets && heat && frame && w > 0 && h > 0 && (
             <Density dots={frame.crowd?.cells ?? frame.bracelets} w={w} h={h} />
           )}
@@ -190,6 +243,43 @@ export function VenueMap({
                 </g>
               )
             })}
+          {arrows.map((a) => {
+            const angle = (Math.atan2(a.to.y - a.from.y, a.to.x - a.from.x) * 180) / Math.PI
+            const width = a.label.length * 7.2 + 18
+            return (
+              <g key={a.label + a.to.x + ',' + a.to.y} className="wave" pointerEvents="none">
+                <line
+                  x1={a.from.x}
+                  y1={a.from.y}
+                  x2={a.to.x}
+                  y2={a.to.y}
+                  stroke={a.color}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path
+                  transform={`translate(${a.to.x} ${a.to.y}) rotate(${angle}) scale(${1 / k})`}
+                  d="M-12 -7L0 0L-12 7Z"
+                  fill={a.color}
+                />
+                <g transform={at((a.from.x + a.to.x) / 2, (a.from.y + a.to.y) / 2)}>
+                  <rect
+                    x={-width / 2}
+                    y="-12"
+                    width={width}
+                    height="24"
+                    rx="7"
+                    fill="#121619"
+                    stroke={a.color}
+                  />
+                  <text y="4" textAnchor="middle" fill={a.color}>
+                    {a.label}
+                  </text>
+                </g>
+              </g>
+            )
+          })}
           {!replay &&
             layers.Gateways &&
             site.gateways.map((g) => {
@@ -250,6 +340,17 @@ export function VenueMap({
           )}
         </g>
       </svg>
+      {coverage && (
+        <div className="legend glass">
+          <span>Positioning</span>
+          {coverageTiers.flatMap((t) => [
+            <i key={t.color} style={{ background: t.color }} />,
+            t.label,
+          ])}
+          <i style={{ background: 'none', border: '1px solid #d6dada' }} />
+          3+ for x/y
+        </div>
+      )}
       {!site.width && <div className="empty">No map yet. An admin can upload one in Setup.</div>}
       {!editing && (
         <>
