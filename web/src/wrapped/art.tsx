@@ -1,3 +1,7 @@
+// Route files keep side-effect imports in the eager bundle. Importing the story styles here loads them with Wrapped only.
+import './story.css'
+import '@fontsource/anton'
+import '@fontsource-variable/montserrat'
 import { paintMascot } from './mascot'
 import { neon } from './recap'
 
