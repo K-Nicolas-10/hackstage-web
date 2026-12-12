@@ -26,6 +26,10 @@ build:
 run:
 	go run ./cmd/server
 
+.PHONY: accounts
+accounts:
+	go run ./cmd/accounts $$ARGS
+
 test:
 	go test ./...
 

@@ -8,13 +8,28 @@ Go API server: ConnectRPC v2 on `net/http`, Postgres via pgx and sqlc, goose mig
 cp .env.example .env
 make db-up          # Postgres 18 in Docker, host port $POSTGRES_PORT (5433)
 make migrate-up
+make accounts ARGS="create me@example.com admin"
 make run
 ```
 
+## Private access
+
+Only operators with database access can manage accounts. Create and reset prompt twice without echoing the password (12–72 bytes). Emails are case-insensitive.
+
 ```sh
-curl -H 'Content-Type: application/json' -d '{"message":"hello"}' \
-  localhost:8080/hackstage.v1.PingService/Ping
+make accounts ARGS="list"
+make accounts ARGS="create guest@example.com viewer"
+make accounts ARGS="role guest@example.com admin"
+make accounts ARGS="reset guest@example.com"
+make accounts ARGS="disable guest@example.com"
+make accounts ARGS="enable guest@example.com"
 ```
+
+POST JSON to `/hackstage.v1.AuthService/Login` with `email` and `password`. The response includes `user.email` and `user.role`. Send the returned Secure, HttpOnly, SameSite=Strict cookie on subsequent requests. Use HTTPS in production and preserve the original Host at the proxy. Rate-limit login at the proxy.
+
+POST `{}` to `/hackstage.v1.AuthService/CurrentUser` or `/hackstage.v1.AuthService/Logout`. Sessions expire seven days after login. Logout ends one session. Any CLI account update ends all sessions for that account.
+
+Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}`. New RPCs require admin access unless explicitly allowed in the auth interceptor.
 
 ## Amp orbs
 
