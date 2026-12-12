@@ -1,0 +1,284 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { motion } from 'motion/react'
+import {
+  Maximize01Icon,
+  Minimize01Icon,
+  SidebarLeft01Icon,
+  Cancel01Icon,
+  Wifi01Icon,
+  UserGroupIcon,
+  Activity01Icon,
+} from '@hugeicons/core-free-icons'
+import { live, message, siteOptions } from '@/api'
+import { Icon, Tool } from '@/common'
+import { VenueMap, occupancy } from '@/map'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Progress } from '@/components/ui/progress'
+import type { WatchResponse } from '@/gen/hackstage/v1/live_pb'
+import type { Zone } from '@/gen/hackstage/v1/site_pb'
+
+export const Route = createFileRoute('/live')({ component: Live })
+
+function useLive() {
+  const [frame, setFrame] = useState<WatchResponse>()
+  const [status, setStatus] = useState('Connecting')
+  useEffect(() => {
+    let stopped = false,
+      timer: number,
+      watchdog: number
+    let stream: AbortController
+    async function connect() {
+      stream = new AbortController()
+      const reset = () => {
+        clearTimeout(watchdog)
+        watchdog = window.setTimeout(() => stream.abort(), 10000)
+      }
+      reset()
+      try {
+        for await (const snapshot of live.watch({}, { signal: stream.signal })) {
+          if (stopped) return
+          reset()
+          setFrame(snapshot)
+          setStatus('Live')
+        }
+      } catch {
+        if (stopped) return
+      }
+      clearTimeout(watchdog)
+      if (!stopped) {
+        setStatus('Reconnecting')
+        setFrame(undefined)
+        timer = window.setTimeout(connect, 2000)
+      }
+    }
+    void connect()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      clearTimeout(watchdog)
+      stream.abort()
+    }
+  }, [])
+  return { frame, status }
+}
+
+function Meter({ zone, frame }: { zone: Zone; frame?: WatchResponse }) {
+  const { count, color, percent } = occupancy(zone, frame)
+  return (
+    <div className="meter" style={{ '--primary': color } as React.CSSProperties}>
+      <span>
+        {zone.name}
+        <b>
+          {frame ? count : '–'}
+          <em>{zone.capacity ? ' / ' + zone.capacity : ''}</em>
+        </b>
+      </span>
+      {percent !== undefined && (
+        <Progress
+          aria-label={zone.name}
+          className="h-1 bg-white/10"
+          value={Math.min(100, percent)}
+        />
+      )}
+    </div>
+  )
+}
+
+function Live() {
+  const { data: site, error } = useQuery({ ...siteOptions, refetchInterval: 15000 })
+  const { frame, status } = useLive()
+  const [open, setOpen] = useState(() => innerWidth > 760)
+  const [full, setFull] = useState(false)
+  const [selected, setSelected] = useState<string | bigint>()
+  useEffect(() => {
+    function change() {
+      setFull(!!document.fullscreenElement)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setSelected(undefined)
+        setFull(false)
+      }
+    }
+    document.addEventListener('fullscreenchange', change)
+    window.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('fullscreenchange', change)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [])
+  if (!site) return <div className="center">{error ? message(error) : 'Loading map…'}</div>
+  const health = (id: string) => frame?.gateways.find((g) => g.gatewayId === id)
+  const online = frame?.gateways.filter((g) => g.online).length
+  const zone = site.zones.find((z) => z.id === selected)
+  const gateway = site.gateways.find((g) => g.id === selected)
+  const device = gateway && health(gateway.id)
+  const choose = (id?: string | bigint) => {
+    setSelected(id)
+    if (innerWidth <= 760) setOpen(false)
+  }
+  const time = frame?.at
+    ? new Date(Number(frame.at.seconds) * 1000).toLocaleTimeString('en-GB', {
+        timeZone: site.timezone,
+      })
+    : '—'
+  const count = frame?.bracelets.length
+  return (
+    <main className={'live ' + (full ? 'full' : '')}>
+      <div className="toolbar">
+        <Tool
+          title="Toggle sidebar"
+          icon={SidebarLeft01Icon}
+          onClick={() => setOpen(!open)}
+          active={open}
+        />
+        <h1>{site.name}</h1>
+        <span className={'badge ' + (status === 'Live' ? 'online' : '')}>{status}</span>
+        <div className="stats">
+          <span>
+            <Icon icon={UserGroupIcon} />
+            {count ?? '–'} <em>tracked</em>
+          </span>
+          <span>
+            <Icon icon={Wifi01Icon} />
+            {online ?? '–'}/{site.gateways.length} <em>online</em>
+          </span>
+        </div>
+        <time>{time}</time>
+        <Tool
+          title={full ? 'Exit presentation' : 'Presentation mode'}
+          icon={full ? Minimize01Icon : Maximize01Icon}
+          onClick={() => {
+            if (full) {
+              if (document.fullscreenElement) void document.exitFullscreen()
+              setFull(false)
+            } else {
+              setFull(true)
+              setOpen(false)
+              void document.documentElement.requestFullscreen?.().catch(() => {})
+            }
+          }}
+        />
+      </div>
+      <div className="workspace">
+        {open && (
+          <aside>
+            <div className="summary">
+              <span className="eyebrow">
+                <Icon icon={Activity01Icon} size={16} /> Active bracelets
+              </span>
+              <strong>{count ?? '–'}</strong>
+              <p className="muted">
+                {frame ? frame.zones.reduce((n, z) => n + z.count, 0) : '–'} in zones <em>·</em>{' '}
+                {frame?.bracelets.filter((b) => !b.zoneId).length ?? '–'} between zones
+              </p>
+            </div>
+            <Tabs defaultValue="zones">
+              <TabsList className="w-full">
+                <TabsTrigger value="zones">Zones · {site.zones.length}</TabsTrigger>
+                <TabsTrigger value="gateways">Gateways · {site.gateways.length}</TabsTrigger>
+              </TabsList>
+              <TabsContent value="zones">
+                {site.zones.map((z) => (
+                  <button
+                    key={z.id}
+                    className="row"
+                    aria-pressed={z.id === selected}
+                    onClick={() => choose(z.id)}
+                  >
+                    <Meter zone={z} frame={frame} />
+                  </button>
+                ))}
+                {!site.zones.length && <p>No zones configured.</p>}
+              </TabsContent>
+              <TabsContent value="gateways">
+                {site.gateways.map((g) => (
+                  <button
+                    key={g.id}
+                    className="row"
+                    aria-pressed={g.id === selected}
+                    onClick={() => choose(g.id)}
+                  >
+                    {g.id}
+                    <span className={health(g.id)?.online ? 'online' : 'muted'}>
+                      {!frame ? '–' : health(g.id)?.online ? 'Online' : 'Offline'}
+                    </span>
+                  </button>
+                ))}
+              </TabsContent>
+            </Tabs>
+          </aside>
+        )}
+        <section className="canvas">
+          <VenueMap site={site} frame={frame} selected={selected} onSelect={choose} />
+          <div className="legend glass">
+            <span>Capacity</span>
+            <i />
+            Under 80%
+            <i />
+            80–99%
+            <i />
+            100%+
+            <i />
+            Unset
+          </div>
+          {(zone || gateway) && (
+            <motion.section
+              className="details glass"
+              key={String(selected)}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="eyebrow">{zone?.kind ?? 'Gateway'}</span>
+                <Tool
+                  title="Close details"
+                  icon={Cancel01Icon}
+                  onClick={() => setSelected(undefined)}
+                />
+              </div>
+              {zone && (
+                <>
+                  <h2>{zone.name}</h2>
+                  <strong style={{ color: occupancy(zone, frame).color }}>
+                    {frame ? occupancy(zone, frame).count : '–'}
+                  </strong>{' '}
+                  tracked
+                  <p>
+                    {zone.capacity && frame
+                      ? occupancy(zone, frame).percent + '% of ' + zone.capacity + ' capacity'
+                      : 'Capacity ' + (zone.capacity ?? 'not set')}
+                  </p>
+                  <p className="muted">
+                    Fallback for {site.gateways.filter((g) => g.zoneId === zone.id).length} gateways
+                  </p>
+                </>
+              )}
+              {gateway && (
+                <>
+                  <h2>{gateway.id}</h2>
+                  <p className={device?.online ? 'online' : ''}>
+                    {!frame ? 'Waiting' : device?.online ? 'Online' : 'Offline'}
+                  </p>
+                  <p>Firmware · {device?.firmwareVersion || 'Unknown'}</p>
+                  <p>
+                    Last seen ·{' '}
+                    {device?.lastSeenAt
+                      ? new Date(Number(device.lastSeenAt.seconds) * 1000).toLocaleTimeString(
+                          'en-GB',
+                          { timeZone: site.timezone },
+                        )
+                      : 'Never'}
+                  </p>
+                  <p>Uptime · {(Number(device?.uptimeMs ?? 0n) / 1000) | 0}s</p>
+                </>
+              )}
+            </motion.section>
+          )}
+        </section>
+      </div>
+    </main>
+  )
+}

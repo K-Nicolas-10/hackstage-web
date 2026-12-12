@@ -1,0 +1,24 @@
+{
+  "width_m": 162, "height_m": 216, "mean_dwell_s": 50,
+  "gateways": [
+    {"id":"main-west","x":18,"y":113,"path_loss_n":2.1},
+    {"id":"main-east","x":58,"y":121,"path_loss_n":2.1},
+    {"id":"horizon","x":87,"y":116,"path_loss_n":2.1},
+    {"id":"club","x":117,"y":122,"path_loss_n":2.1},
+    {"id":"garden","x":106,"y":91,"path_loss_n":2.1},
+    {"id":"market","x":98,"y":65,"path_loss_n":2.1},
+    {"id":"north","x":43,"y":46,"path_loss_n":2.1},
+    {"id":"east","x":138,"y":56,"path_loss_n":2.1},
+    {"id":"west","x":18,"y":68,"path_loss_n":2.1}
+  ],
+  "zones": [
+    {"name":"Main Stage","kind":"stage","capacity":38,"polygon":[[9,85],[32,85],[39,106],[66,117],[67,135],[9,135]]},
+    {"name":"Horizon","kind":"stage","capacity":22,"polygon":[[69,108],[105,108],[105,136],[69,136]]},
+    {"name":"Club East","kind":"stage","capacity":17,"polygon":[[106,108],[129,108],[137,137],[106,137]]},
+    {"name":"The Garden","kind":"bar","capacity":21,"polygon":[[79,84],[126,82],[129,106],[79,106]]},
+    {"name":"Food Court","kind":"food","capacity":24,"polygon":[[79,57],[105,60],[124,80],[79,81]]},
+    {"name":"North Stage","kind":"stage","capacity":16,"polygon":[[33,35],[55,36],[58,52],[39,52]]},
+    {"name":"Sunrise","kind":"stage","capacity":14,"polygon":[[122,48],[136,42],[149,54],[141,68]]},
+    {"name":"West Lawn","kind":"other","capacity":18,"polygon":[[18,74],[22,56],[39,54],[33,73]]}
+  ]
+}

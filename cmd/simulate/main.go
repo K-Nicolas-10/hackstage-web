@@ -73,6 +73,7 @@ func run(ctx context.Context, args []string) error {
 		}
 		return provision(ctx, scenario, *secretsPath)
 	case "live":
+		useSite := fs.Bool("site", false, "load the map, zones and provisioned gateways from PostgreSQL")
 		baseURL := fs.String("url", "http://"+cmp.Or(os.Getenv("HTTP_ADDR"), "localhost:8080"), "server base URL")
 		rotate := fs.Duration("rotate", beacon.RotationInterval, "tag rotation interval")
 		seed := fs.Uint64("seed", 0, "random seed (default: random)")
@@ -92,6 +93,12 @@ func run(ctx context.Context, args []string) error {
 		}
 		if err != nil {
 			return err
+		}
+		if *useSite {
+			scenario, err = loadSite(ctx, sec)
+			if err != nil {
+				return err
+			}
 		}
 		if err := sec.check(scenario, *secretsPath); err != nil {
 			return err

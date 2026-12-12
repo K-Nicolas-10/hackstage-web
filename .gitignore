@@ -2,3 +2,7 @@
 .env
 /.amp/portals/
 /.simulate-secrets.json*
+/web/node_modules/
+/web/dist/*
+!/web/dist/.keep
+/web/.tanstack/

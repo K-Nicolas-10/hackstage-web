@@ -1,0 +1,267 @@
+import { useEffect, useRef, useState } from 'react'
+import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
+import { select } from 'd3-selection'
+import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeicons/core-free-icons'
+import { Switch } from './components/ui/switch'
+import { Tool } from './common'
+import type { GetSiteResponse, Zone } from './gen/hackstage/v1/site_pb'
+import type { WatchResponse } from './gen/hackstage/v1/live_pb'
+
+export type XY = { x: number; y: number }
+export function occupancy(z: Zone, frame?: WatchResponse) {
+  const count = frame?.zones.find((v) => v.zoneId === z.id)?.count ?? 0
+  const percent = z.capacity ? Math.floor((count * 100) / z.capacity) : undefined
+  const color =
+    percent === undefined
+      ? '#92beff'
+      : percent >= 100
+        ? '#ff746f'
+        : percent >= 80
+          ? '#ffbb58'
+          : '#bbfa51'
+  return { count, percent, color }
+}
+type Props = {
+  site: GetSiteResponse
+  frame?: WatchResponse
+  selected?: bigint | string
+  onSelect?: (id?: bigint | string) => void
+  points?: XY[]
+  onPoint?: (p: XY) => void
+  editing?: boolean
+}
+export function VenueMap({
+  site,
+  frame,
+  selected,
+  onSelect,
+  points = [],
+  onPoint,
+  editing,
+}: Props) {
+  const svg = useRef<SVGSVGElement>(null)
+  const [transform, setTransform] = useState(zoomIdentity)
+  const [behavior] = useState(() =>
+    zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.01, 5000])
+      .on('zoom', (e) => setTransform(e.transform)),
+  )
+  const initial = useRef<ZoomTransform>(zoomIdentity)
+  const [layers, setLayers] = useState({ Zones: true, Gateways: true, Bracelets: true, Map: true })
+  const [menu, setMenu] = useState(false)
+  const w = site.width * site.metresPerPx,
+    h = site.height * site.metresPerPx
+  const all = site.zones
+    .flatMap((z) => z.polygon)
+    .concat(site.gateways.flatMap((g) => (g.position ? [g.position] : [])))
+  const xs = all.map((p) => p.x),
+    ys = all.map((p) => p.y)
+  const crop = !editing && site.zones.length > 0
+  const [x0, y0, x1, y1] = crop
+    ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+    : [0, 0, w, h]
+  useEffect(() => {
+    const node = svg.current
+    if (!node) return
+    const surface = select(node)
+    surface.call(behavior).on('dblclick.zoom', null)
+    const resize = new ResizeObserver(() => {
+      const { width, height } = node.getBoundingClientRect()
+      const k = Math.max(
+        0.01,
+        Math.min(
+          (width - 60) / Math.max(x1 - x0, 1),
+          (height - (editing ? 36 : 116)) / Math.max(y1 - y0, 1),
+        ),
+      )
+      initial.current = zoomIdentity
+        .translate(width / 2, height / 2)
+        .scale(k)
+        .translate(-(x0 + x1) / 2, -(y0 + y1) / 2)
+      surface.call(behavior.transform, initial.current)
+    })
+    resize.observe(node)
+    return () => {
+      resize.disconnect()
+      surface.on('.zoom', null)
+    }
+  }, [behavior, x0, x1, y0, y1, editing])
+  const k = transform.k
+  const at = (x: number, y: number) => `translate(${x} ${y}) scale(${1 / k})`
+  const coords = (ps: XY[]) => ps.map((p) => p.x + ',' + p.y).join(' ')
+  function scale(by: number) {
+    if (svg.current) select(svg.current).call(behavior.scaleBy, by)
+  }
+  return (
+    <div className={'map ' + (editing ? 'editor' : '')}>
+      <svg
+        ref={svg}
+        className="surface"
+        style={{ cursor: onPoint ? 'crosshair' : 'grab' }}
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          const [x, y] = transform.invert([e.clientX - rect.left, e.clientY - rect.top])
+          if (onPoint) {
+            if (x >= 0 && y >= 0 && x <= w && y <= h) onPoint({ x, y })
+          } else onSelect?.()
+        }}
+      >
+        <g transform={transform.toString()}>
+          {site.width > 0 && layers.Map && (
+            <image
+              href={'/map/image?v=' + site.imageVersion}
+              width={w}
+              height={h}
+              preserveAspectRatio="none"
+              pointerEvents="none"
+            />
+          )}
+          {layers.Bracelets &&
+            frame?.bracelets.map((b) => (
+              <circle key={b.braceletId} className="dot" cx={b.xM} cy={b.yM} r={2.6 / k} />
+            ))}
+          {layers.Zones &&
+            site.zones.map((z) => {
+              const { count, color } = occupancy(z, frame)
+              const tint = editing ? z.color : color
+              const active = selected === z.id
+              const x = z.polygon.reduce((s, p) => s + p.x, 0) / z.polygon.length
+              const y = Math.min(...z.polygon.map((p) => p.y))
+              const span =
+                (Math.max(...z.polygon.map((p) => p.x)) - Math.min(...z.polygon.map((p) => p.x))) *
+                k
+              const width = Math.min(z.name.length, 18) * 6.8 + 51
+              return (
+                <g
+                  key={z.id}
+                  className={onPoint ? '' : 'interactive'}
+                  onClick={(e) => {
+                    if (!onPoint) {
+                      e.stopPropagation()
+                      onSelect?.(z.id)
+                    }
+                  }}
+                >
+                  <polygon
+                    points={coords(z.polygon)}
+                    fill={tint}
+                    fillOpacity={active ? 0.35 : 0.13}
+                    stroke={tint}
+                    strokeWidth={active ? 3 : 1.5}
+                    vectorEffect="non-scaling-stroke"
+                    strokeLinejoin="round"
+                  />
+                  {(active || (!editing && span > width * 0.68)) && (
+                    <g transform={at(x, y)}>
+                      <rect
+                        x={-width / 2}
+                        y="-13"
+                        width={width}
+                        height="26"
+                        rx="7"
+                        fill="#121619"
+                        stroke={active ? tint : '#45494a'}
+                      />
+                      <text x={-width / 2 + 9} y="4">
+                        {z.name.length > 18 ? z.name.slice(0, 17) + '…' : z.name}
+                      </text>
+                      <text x={width / 2 - 9} y="4" textAnchor="end" fill={tint}>
+                        {editing ? '•' : frame ? count : '–'}
+                      </text>
+                    </g>
+                  )}
+                </g>
+              )
+            })}
+          {layers.Gateways &&
+            site.gateways.map((g) => {
+              const p = g.position
+              if (!p) return null
+              const online = frame?.gateways.find((v) => v.gatewayId === g.id)?.online
+              const color = editing ? 'white' : online ? '#62d9fc' : '#ff746f'
+              return (
+                <g
+                  key={g.id}
+                  transform={at(p.x, p.y)}
+                  className={onPoint ? '' : 'interactive'}
+                  onClick={(e) => {
+                    if (!onPoint) {
+                      e.stopPropagation()
+                      onSelect?.(g.id)
+                    }
+                  }}
+                >
+                  <title>{g.id}</title>
+                  <circle
+                    r={selected === g.id ? 13 : 9}
+                    fill="#10191f"
+                    stroke={color}
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M0 4V0M-3 -3Q0 -6 3 -3M-5 -5Q0 -10 5 -5"
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                </g>
+              )
+            })}
+          {points.length > 0 && (
+            <g pointerEvents="none">
+              <polyline
+                points={coords(points)}
+                fill="#c1fc51"
+                fillOpacity=".15"
+                stroke="#c1fc51"
+                strokeWidth={2 / k}
+              />
+              {points.map((p, i) => (
+                <circle
+                  key={i}
+                  cx={p.x}
+                  cy={p.y}
+                  r={4 / k}
+                  stroke="#121212"
+                  strokeWidth={1 / k}
+                  fill="#c1fc51"
+                />
+              ))}
+            </g>
+          )}
+        </g>
+      </svg>
+      {!site.width && <div className="empty">No map yet. An admin can upload one in Setup.</div>}
+      <div className="layers glass">
+        <Tool title="Map layers" icon={Layers01Icon} active={menu} onClick={() => setMenu(!menu)} />
+        {menu && (
+          <div>
+            {(Object.keys(layers) as (keyof typeof layers)[])
+              .filter((key) => !editing || key !== 'Bracelets')
+              .map((key) => (
+                <label key={key}>
+                  {key}
+                  <Switch
+                    checked={layers[key]}
+                    onCheckedChange={(v) => setLayers({ ...layers, [key]: v })}
+                  />
+                </label>
+              ))}
+          </div>
+        )}
+      </div>
+      <div className="zoom glass">
+        <Tool title="Zoom in" icon={Add01Icon} onClick={() => scale(1.4)} />
+        <Tool title="Zoom out" icon={MinusSignIcon} onClick={() => scale(1 / 1.4)} />
+        <Tool
+          title="Fit map"
+          icon={Location01Icon}
+          onClick={() =>
+            svg.current && select(svg.current).call(behavior.transform, initial.current)
+          }
+        />
+      </div>
+    </div>
+  )
+}

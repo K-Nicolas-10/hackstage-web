@@ -1,0 +1,45 @@
+import { Code, ConnectError, createClient } from '@connectrpc/connect'
+import { createConnectTransport } from '@connectrpc/connect-web'
+import { QueryClient, queryOptions } from '@tanstack/react-query'
+import { AuthService } from './gen/hackstage/v1/auth_pb'
+import { SiteService } from './gen/hackstage/v1/site_pb'
+import { LiveService } from './gen/hackstage/v1/live_pb'
+
+const transport = createConnectTransport({
+  baseUrl: location.origin,
+  interceptors: [
+    (next) => async (req) => {
+      try {
+        return await next(req)
+      } catch (e) {
+        if (ConnectError.from(e).code === Code.Unauthenticated && location.pathname != '/login')
+          location.replace('/login')
+        throw e
+      }
+    },
+  ],
+})
+export const auth = createClient(AuthService, transport)
+export const siteApi = createClient(SiteService, transport)
+export const live = createClient(LiveService, transport)
+export const query = new QueryClient({
+  defaultOptions: { queries: { retry: 1, structuralSharing: false } },
+})
+export const userOptions = queryOptions({
+  queryKey: ['user'],
+  queryFn: async () => (await auth.currentUser({})).user!,
+  retry: false,
+  staleTime: 30000,
+})
+export const siteOptions = queryOptions({
+  queryKey: ['site'],
+  queryFn: () => siteApi.getSite({}),
+  staleTime: 10000,
+})
+export function message(e: unknown) {
+  return e instanceof ConnectError
+    ? e.rawMessage
+    : e instanceof Error
+      ? e.message
+      : 'Something went wrong'
+}
