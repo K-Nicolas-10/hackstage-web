@@ -1,3 +1,4 @@
+import '@/wrapped/story.css'
 import '@fontsource/anton'
 import '@fontsource-variable/montserrat'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'

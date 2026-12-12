@@ -1,6 +1,6 @@
 import type { GetWrappedResponse, SetSeen, ZoneMinutes } from '@/gen/hackstage/v1/wrapped_pb'
 
-export const neon = '#00ff00'
+export const neon = '#c1ff36'
 
 export function duration(minutes: number) {
   const h = Math.floor(minutes / 60)

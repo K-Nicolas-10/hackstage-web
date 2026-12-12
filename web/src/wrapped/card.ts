@@ -1,9 +1,10 @@
+import { design, paintMascot } from './mascot'
 import type { GetWrappedResponse } from '@/gen/hackstage/v1/wrapped_pb'
-import { crowdFigure, crowdLine, neon, personality, ranked, short, topStage } from './recap'
+import { crowdFigure, crowdLine, personality, ranked, short, topStage } from './recap'
 
 const W = 1080
 const H = 1920
-const PAD = 84
+const PAD = 68
 const display = 'Anton'
 const text = '"Montserrat Variable", sans-serif'
 
@@ -30,40 +31,6 @@ function label(
   ctx.letterSpacing = '0px'
 }
 
-function triangle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
-  ctx.fillStyle = neon
-  ctx.beginPath()
-  ctx.moveTo(x, y)
-  ctx.lineTo(x + size, y)
-  ctx.lineTo(x + size / 2, y + size * 0.86)
-  ctx.fill()
-}
-
-function backdrop(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#0a0a0a'
-  ctx.fillRect(0, 0, W, H)
-  ctx.strokeStyle = 'rgba(0, 255, 0, 0.16)'
-  ctx.lineWidth = 3
-  for (let i = 0; i < 12; i++) {
-    const radius = 90 + i * 95
-    ctx.beginPath()
-    for (let step = 0; step <= 96; step++) {
-      const t = (step / 96) * Math.PI * 2
-      const r = radius * (1 + 0.13 * Math.sin(3 * t + i * 0.55) + 0.06 * Math.sin(5 * t + i * 1.1))
-      const px = W * 0.78 + r * Math.cos(t)
-      const py = H * 0.3 + r * Math.sin(t)
-      if (step) ctx.lineTo(px, py)
-      else ctx.moveTo(px, py)
-    }
-    ctx.stroke()
-  }
-  // Sparse speckles read as film grain. Full per-pixel noise makes the PNG slow to encode and large to share.
-  for (let i = 0; i < 9000; i++) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${0.03 + Math.random() * 0.07})`
-    ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2)
-  }
-}
-
 // drawCard renders the 9:16 share card. Story apps take this size without cropping.
 export async function drawCard(d: GetWrappedResponse): Promise<Blob> {
   await Promise.all([
@@ -75,61 +42,74 @@ export async function drawCard(d: GetWrappedResponse): Promise<Blob> {
   canvas.height = H
   const ctx = canvas.getContext('2d')!
   ctx.textBaseline = 'alphabetic'
-  backdrop(ctx)
-
-  triangle(ctx, PAD, 118, 46)
-  ctx.fillStyle = '#f5f5f5'
-  ctx.fillText(fit(ctx, d.festival.toUpperCase(), 76, W - PAD * 2 - 70), PAD + 66, 160)
-  label(ctx, 'Wrapped · my festival', PAD, 226, neon)
-
-  ctx.fillStyle = neon
-  ctx.fillText(fit(ctx, short(d.totalMinutes), 300, W - PAD * 2), PAD, 540)
-  label(ctx, 'on site', PAD, 600, '#f5f5f5')
-
-  const stage = topStage(d)
   const type = personality(d)
-  const half = (W - PAD * 2 - 48) / 2
-  const pairs: [string, string, number][] = [
-    ['Top stage', stage?.name ?? 'Still exploring', PAD],
-    ['Festival type', type.name.replace(/^The /, ''), PAD + half + 48],
-  ]
-  for (const [title, value, x] of pairs) {
-    label(ctx, title, x, 720)
-    ctx.fillStyle = '#f5f5f5'
-    ctx.fillText(fit(ctx, value.toUpperCase(), 84, half), x, 810)
+  const { color } = design(type.name)
+  const ink = '#111015'
+  const paper = '#fff9e9'
+  const width = W - PAD * 2
+  ctx.fillStyle = ink
+  ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2
+  for (let i = 0; i < 16; i++) {
+    ctx.beginPath()
+    ctx.ellipse(W / 2, 482, 340 + i * 36, 165 + i * 20, -0.36, 0, Math.PI * 2)
+    ctx.globalAlpha = 0.32
+    ctx.stroke()
   }
-
-  label(ctx, 'Top artists', PAD, 940)
+  ctx.globalAlpha = 1
+  ctx.textAlign = 'center'
+  ctx.fillStyle = paper
+  ctx.fillText(fit(ctx, d.festival.toUpperCase(), 76, width), W / 2, 146, width)
+  label(ctx, 'Festival Wrapped', W / 2, 202, color)
+  ctx.save()
+  ctx.translate(240, 202)
+  paintMascot(ctx, type.name)
+  ctx.restore()
+  ctx.save()
+  ctx.translate(W / 2, 850)
+  ctx.rotate(-0.05)
+  ctx.fillStyle = color
+  ctx.fillRect(-600, -96, 1200, 192)
+  ctx.fillStyle = ink
+  ctx.fillText(fit(ctx, type.name.toUpperCase(), 144, width), 0, 49, width)
+  ctx.restore()
+  ctx.textAlign = 'left'
+  const half = (width - 32) / 2
+  const metrics = [
+    ['On site', short(d.totalMinutes)],
+    ['Top stage', topStage(d)?.name ?? 'Still exploring'],
+  ]
+  metrics.forEach(([key, value], i) => {
+    const x = PAD + i * (half + 32)
+    label(ctx, key, x, 1040, color)
+    ctx.fillStyle = paper
+    ctx.fillText(fit(ctx, value.toUpperCase(), 86, half), x, 1140, half)
+  })
+  label(ctx, 'My lineup', PAD, 1240, color)
   const artists = ranked(d).slice(0, 5)
   artists.forEach((s, i) => {
-    const y = 1050 + i * 112
-    ctx.fillStyle = neon
-    ctx.font = `400 64px ${display}`
-    ctx.fillText(String(i + 1), PAD, y)
-    ctx.fillStyle = '#f5f5f5'
-    ctx.fillText(fit(ctx, s.artist.toUpperCase(), 92, W - PAD * 2 - 90), PAD + 90, y)
+    const y = 1328 + i * 78
+    ctx.fillStyle = color
+    ctx.font = '400 48px Anton'
+    ctx.fillText('0' + (i + 1), PAD, y)
+    ctx.fillStyle = paper
+    ctx.fillText(fit(ctx, s.artist.toUpperCase(), 68, width - 100), PAD + 96, y, width - 100)
   })
-  if (!artists.length) {
-    ctx.fillStyle = '#f5f5f5'
-    ctx.font = `600 40px ${text}`
-    ctx.fillText('No full sets yet. The next one is yours.', PAD, 1050)
-  }
-
+  if (!artists.length) label(ctx, 'No full sets yet', PAD, 1330, paper)
   if (d.crowd) {
-    ctx.fillStyle = neon
-    ctx.beginPath()
-    ctx.roundRect(PAD, 1600, W - PAD * 2, 150, 75)
-    ctx.fill()
-    ctx.fillStyle = '#0a0a0a'
-    ctx.font = `400 76px ${display}`
-    ctx.fillText(crowdFigure(d.crowd.percentBehind), PAD + 56, 1702)
-    ctx.font = `700 30px ${text}`
+    ctx.fillStyle = color
+    ctx.font = '400 72px Anton'
+    ctx.fillText(crowdFigure(d.crowd.percentBehind), PAD, 1756, 200)
+    ctx.fillStyle = paper
+    ctx.font = '700 28px ' + text
     const words = crowdLine(d.crowd.percentBehind, d.crowd.zone, 'me').split(' ')
-    const cut = Math.ceil(words.length / 2)
-    ctx.fillText(words.slice(0, cut).join(' '), PAD + 250, 1664)
-    ctx.fillText(words.slice(cut).join(' '), PAD + 250, 1706)
+    const mid = Math.ceil(words.length / 2)
+    ctx.fillText(words.slice(0, mid).join(' '), PAD + 214, 1720, width - 214)
+    ctx.fillText(words.slice(mid).join(' '), PAD + 214, 1758, width - 214)
   }
-  label(ctx, 'made with BPConnect', PAD, H - 90)
+  ctx.textAlign = 'center'
+  label(ctx, 'Made with BPConnect', W / 2, H - 74, color)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(
@@ -165,8 +145,13 @@ export function shareCard(blob: Blob, festival: string) {
   })
 }
 
-export function shareInvite(url: string, festival: string) {
-  return send({ url, title: `Compare our ${festival} Wrapped` }, () =>
-    navigator.clipboard.writeText(url),
-  )
+export async function shareInvite(url: string, festival: string) {
+  try {
+    const shared = await send({ url, title: `Compare our ${festival} Wrapped` }, () =>
+      navigator.clipboard.writeText(url),
+    )
+    return shared ? '' : 'Link copied'
+  } catch {
+    return url
+  }
 }
