@@ -96,6 +96,14 @@ type PrivacyPolicy struct {
 	Retired   bool
 }
 
+type RecapEnergy struct {
+	BraceletID int64
+	SlotAt     time.Time
+	ZoneID     int64
+	Energy     int32
+	Minutes    int32
+}
+
 type RecapSet struct {
 	BraceletID    int64
 	PerformanceID int64
@@ -103,9 +111,10 @@ type RecapSet struct {
 }
 
 type RecapTotal struct {
-	BraceletID int64
-	ZoneID     int64
-	Minutes    int32
+	BraceletID       int64
+	ZoneID           int64
+	Minutes          int32
+	EnergeticMinutes int32
 }
 
 type Session struct {

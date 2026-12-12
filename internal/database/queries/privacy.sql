@@ -13,7 +13,8 @@ WHERE id=$1 AND NOT staged AND key IS NOT NULL AND participation <> $2
 AND ($2='off' OR EXISTS (SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at>clock_timestamp()));
 
 -- name: ClearRecap :exec
-DELETE FROM recap_totals WHERE bracelet_id=$1;
+WITH energy AS (DELETE FROM recap_energy WHERE recap_energy.bracelet_id=sqlc.arg(bracelet_id)::bigint)
+DELETE FROM recap_totals WHERE recap_totals.bracelet_id=sqlc.arg(bracelet_id)::bigint;
 
 -- name: ClearRecapSets :exec
 DELETE FROM recap_sets WHERE bracelet_id=$1;
@@ -21,10 +22,19 @@ DELETE FROM recap_sets WHERE bracelet_id=$1;
 -- name: AddRecapMinutes :exec
 WITH participant AS (
     SELECT id FROM bracelets WHERE id = @bracelet_id AND participation='wrapped' AND decided_at = @decision FOR UPDATE
+), slot AS (
+    INSERT INTO recap_energy(bracelet_id, slot_at, zone_id, energy, minutes)
+    SELECT id, @slot_at::timestamptz, @zone_id::bigint, @energy::int, 1 FROM participant
+    ON CONFLICT (bracelet_id, slot_at) DO UPDATE SET
+        zone_id=excluded.zone_id,
+        energy=recap_energy.energy+excluded.energy,
+        minutes=recap_energy.minutes+1
 )
-INSERT INTO recap_totals(bracelet_id, zone_id, minutes)
-SELECT id, @zone_id::bigint, 1 FROM participant
-ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET minutes=recap_totals.minutes+excluded.minutes;
+INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes)
+SELECT id, @zone_id::bigint, 1, @energetic::int FROM participant
+ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET
+    minutes=recap_totals.minutes+excluded.minutes,
+    energetic_minutes=recap_totals.energetic_minutes+excluded.energetic_minutes;
 
 -- name: EventDevices :many
 SELECT id, key, counter, participation, decided_at, detected
@@ -81,8 +91,28 @@ WITH expired AS (
     SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at <= now() - interval '24 hours'
 ), sets AS (
     DELETE FROM recap_sets WHERE EXISTS (SELECT 1 FROM expired)
+), energy AS (
+    DELETE FROM recap_energy WHERE EXISTS (SELECT 1 FROM expired)
 )
 DELETE FROM recap_totals WHERE EXISTS (SELECT 1 FROM expired);
+
+-- name: PeakEnergy :one
+-- PeakEnergy ranks 30-minute windows by total energy, so absent minutes add nothing. Minutes counts the recorded ones.
+WITH windows AS (
+    SELECT slot_at,
+        sum(energy) OVER w AS energy,
+        sum(minutes) OVER w AS minutes
+    FROM recap_energy WHERE bracelet_id = @bracelet_id
+    WINDOW w AS (ORDER BY slot_at RANGE BETWEEN CURRENT ROW AND interval '25 minutes' FOLLOWING)
+), best AS (
+    SELECT slot_at, energy, minutes FROM windows ORDER BY energy DESC, slot_at LIMIT 1
+)
+SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, best.minutes::bigint AS minutes, (
+    SELECT r.zone_id FROM recap_energy r
+    WHERE r.bracelet_id = @bracelet_id AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
+    ORDER BY r.energy DESC, r.slot_at LIMIT 1
+)::bigint AS zone_id
+FROM best;
 
 -- name: ExpireFrames :exec
 DELETE FROM crowd_frames WHERE at < now()-interval '30 days';

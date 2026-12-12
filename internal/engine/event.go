@@ -26,6 +26,12 @@ type eventState struct {
 
 type route struct{ from, to int64 }
 
+// EnergeticMin is the bracelet energy at which a recap minute counts as dancing.
+const EnergeticMin = 60
+
+// EnergySlot is the recap energy resolution. PeakEnergy reads six slots as the night's peak 30 minutes.
+const EnergySlot = 5 * time.Minute
+
 func NewEvent(db DB, pub Publisher, event *privacy.Event) *Engine {
 	e := New(db, pub, DefaultConfig())
 	e.event = &eventState{Event: event, decisions: map[int64]time.Time{}, recent: map[int64]Visit{}, recap: map[int64]time.Time{}, buckets: map[route]map[int64]uint32{}}
@@ -87,7 +93,7 @@ func (e *Engine) eventStep(ctx context.Context, now time.Time, site *Site, gatew
 	var sightings []Sighting
 	for _, r := range p.Recent(now.Add(-e.cfg.Window)) {
 		if d := active[r.ID]; d.DecidedAt != nil && !r.At.Before(*d.DecidedAt) {
-			sightings = append(sightings, Sighting{GatewayID: r.Gateway, BraceletID: r.ID, RSSI: r.RSSI, SeenAt: r.At})
+			sightings = append(sightings, Sighting{GatewayID: r.Gateway, BraceletID: r.ID, RSSI: r.RSSI, Energy: r.Energy, SeenAt: r.At})
 		}
 	}
 	res := e.tracker.Update(now, sightings, site)
@@ -114,7 +120,14 @@ func (e *Engine) eventStep(ctx context.Context, now time.Time, site *Site, gatew
 			continue
 		}
 		if st.lastInZone.Sub(at) >= time.Minute {
-			if err := q.AddRecapMinutes(ctx, database.AddRecapMinutesParams{BraceletID: id, ZoneID: st.zone, Decision: active[id].DecidedAt}); err != nil {
+			energetic := int32(0)
+			if st.energy >= EnergeticMin {
+				energetic = 1
+			}
+			if err := q.AddRecapMinutes(ctx, database.AddRecapMinutesParams{
+				BraceletID: id, ZoneID: st.zone, Decision: active[id].DecidedAt, Energetic: energetic,
+				SlotAt: at.UTC().Truncate(EnergySlot), Energy: int32(max(st.energy, 0)),
+			}); err != nil {
 				return err
 			}
 			if err := q.AddRecapSetMinutes(ctx, database.AddRecapSetMinutesParams{BraceletID: id, ZoneID: st.zone, At: at, Decision: active[id].DecidedAt}); err != nil {
