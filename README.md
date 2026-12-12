@@ -14,7 +14,7 @@ make run
 
 ## Private access
 
-Only operators with database access can manage accounts. Create and reset prompt twice without echoing the password (12–72 bytes). Emails are case-insensitive.
+Only operators with database access can manage accounts. Create and reset prompt twice without echoing the password (12–1024 bytes). Passwords are hashed with Argon2id (RFC 9106 parameters: 64 MiB, 3 passes, 4 lanes). Emails are case-insensitive.
 
 ```sh
 make accounts ARGS="list"

@@ -15,7 +15,7 @@ INSERT INTO accounts (email, password_hash, role) VALUES ($1, $2, $3)
 
 type CreateAccountParams struct {
 	Email        string
-	PasswordHash []byte
+	PasswordHash string
 	Role         string
 }
 
@@ -121,7 +121,7 @@ UPDATE accounts SET password_hash = coalesce($2, password_hash),
 
 type UpdateAccountParams struct {
 	Email        string
-	PasswordHash []byte
+	PasswordHash *string
 	Role         *string
 	Enabled      *bool
 }
