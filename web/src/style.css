@@ -138,9 +138,27 @@ header {
   gap: 6vw;
 }
 nav {
+  position: relative;
   flex: none;
   height: 100%;
   gap: 30px;
+}
+/* One bar slides between links, so the eye follows the page change. */
+.navIndicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 2px;
+  background: var(--primary);
+  transform-origin: left;
+  pointer-events: none;
+  opacity: 0;
+}
+.navIndicator[data-ready] {
+  transition:
+    transform 250ms var(--ease-in-out),
+    opacity 150ms ease;
 }
 nav a {
   height: 100%;
@@ -151,7 +169,6 @@ nav a {
   padding: 2px 3px 0;
 }
 nav a.active {
-  border-color: var(--primary);
   color: var(--primary);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -315,6 +332,42 @@ time {
 .map {
   position: relative;
   overflow: hidden;
+}
+/* The sidebar collapses its width so the map reflows with it. */
+.sidebar {
+  flex: none;
+  display: flex;
+  width: clamp(290px, 23vw, 355px);
+  overflow: hidden;
+  z-index: 2;
+}
+.sidebar[data-open='false'] {
+  width: 0;
+}
+.sidebar[data-open='false'] > aside {
+  opacity: 0;
+  translate: -24px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar {
+    transition: width 300ms var(--ease-drawer);
+  }
+  .sidebar > aside {
+    transition:
+      opacity 200ms var(--ease-out),
+      translate 300ms var(--ease-drawer);
+  }
+  .sidebar[data-open='false'] {
+    transition-duration: 240ms;
+  }
+  .sidebar[data-open='false'] > aside {
+    transition-duration: 150ms, 240ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar > aside {
+    transition: opacity 200ms ease;
+  }
 }
 aside {
   flex: none;
@@ -784,14 +837,29 @@ form label.upload {
     transform 300ms var(--ease-out),
     background-color 300ms ease;
 }
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  .live aside {
-    transition: translate 280ms var(--ease-drawer);
+@media (max-width: 760px) {
+  .sidebar,
+  .sidebar[data-open='false'] {
+    width: 0;
+    overflow: visible;
+    transition: none;
   }
-  @starting-style {
-    .live aside {
-      translate: -100% 0;
-    }
+  .sidebar[data-open='false'] > aside {
+    opacity: 1;
+    translate: -100% 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .sidebar > aside {
+    transition:
+      translate 280ms var(--ease-drawer),
+      visibility 0s;
+  }
+  .sidebar[data-open='false'] > aside {
+    transition:
+      translate 240ms var(--ease-drawer),
+      visibility 0s 240ms;
   }
 }
 /* Reduced motion keeps fades and colour changes and drops movement. */
@@ -1209,6 +1277,12 @@ form label.upload {
 }
 .analytics[aria-busy='true'] > :not(.reportTop) {
   opacity: 0.55;
+}
+/* Report cards fade in over the skeleton instead of popping in. */
+@starting-style {
+  .analytics > :not(.reportTop) {
+    opacity: 0;
+  }
 }
 .flowScroll path:focus {
   outline: none;
@@ -1632,7 +1706,8 @@ form label.upload {
     rotate: 1turn;
   }
 }
-.dialogOverlay {
+.dialogOverlay,
+.paletteOverlay {
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -1668,7 +1743,7 @@ form label.upload {
 }
 @media (prefers-reduced-motion: no-preference) {
   .dialogOverlay[data-state='open'] {
-    animation: fade-in 160ms ease;
+    animation: fade-in 160ms var(--ease-out);
   }
   .dialog[data-state='open'] {
     animation: open-panel 200ms var(--ease-out);
@@ -1679,58 +1754,54 @@ form label.upload {
     }
   }
 }
-.toasts {
-  position: fixed;
-  z-index: 50;
-  right: 20px;
-  bottom: 20px;
-  display: grid;
-  gap: 8px;
-  width: min(360px, calc(100vw - 32px));
-  pointer-events: none;
+[data-sonner-toaster][data-sonner-theme='dark'] {
+  --normal-bg: #1a1d20;
+  --normal-border: #ffffff14;
+  --normal-text: #e6e9eb;
+  --border-radius: 12px;
+  --width: 360px;
+  font-family: inherit;
 }
-.toast {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
+[data-sonner-toaster] [data-sonner-toast] {
   gap: 10px;
-  padding: 11px 10px 11px 14px;
-  border-radius: 11px;
-  background: #1b1f22;
-  border: 1px solid #ffffff1c;
-  box-shadow: 0 12px 32px #0008;
+  padding: 13px 12px 13px 14px;
+  box-shadow:
+    0 0 0 1px #00000040,
+    0 12px 32px -8px #000a;
   font-size: 13px;
-  font-weight: 500;
 }
-.toast > svg {
-  flex: none;
+[data-sonner-toaster] [data-sonner-toast] [data-title] {
+  font-weight: 500;
+  line-height: 1.4;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-icon] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  align-self: flex-start;
+  margin-top: 1px;
+}
+[data-sonner-toaster] [data-type='success'] [data-icon] {
   color: var(--primary);
 }
-.toast.error > svg {
+[data-sonner-toaster] [data-type='warning'] [data-icon] {
+  color: #ffbf64;
+}
+[data-sonner-toaster] [data-type='error'] [data-icon] {
   color: #ff938e;
 }
-.toast span {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-.toast button {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  color: var(--dim);
-}
-.toast button:hover {
+[data-sonner-toaster] [data-sonner-toast] [data-button] {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: #ffffff12;
   color: white;
-  background: #ffffff0d;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 140ms ease;
 }
-@media (max-width: 760px) {
-  .toasts {
-    right: 16px;
-    bottom: 16px;
-  }
+[data-sonner-toaster] [data-sonner-toast] [data-button]:hover {
+  background: #ffffff1f;
 }
 .setup aside {
   display: flex;
@@ -1874,5 +1945,448 @@ form label.upload {
     to {
       background-position: 0 0;
     }
+  }
+}
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--dim);
+}
+.trend svg {
+  width: 48px;
+  height: 16px;
+  overflow: visible;
+}
+.trend polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.trend i {
+  width: 10px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+}
+.trend.rising {
+  color: #ffbf64;
+}
+.trend.falling {
+  color: #70dafe;
+}
+.zoneLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.zoneLink svg {
+  color: var(--dim);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.zoneLink:is(:hover, :focus-visible) {
+  color: var(--primary);
+}
+tr:hover .zoneLink svg,
+.zoneLink:focus-visible svg {
+  opacity: 1;
+  color: var(--primary);
+}
+.analytics tr[aria-current] td {
+  background: #bcfa550a;
+}
+.detailLinks {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.detailLinks a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  margin-inline: -8px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #d6dadd;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.detailLinks a svg {
+  color: var(--primary);
+}
+.detailLinks a:hover {
+  background: #ffffff0b;
+  color: white;
+}
+.paletteTrigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  height: 36px;
+  padding: 0 8px 0 11px;
+  border-radius: 9px;
+  border: 1px solid #ffffff17;
+  background: #ffffff08;
+  color: var(--dim);
+  font-size: 13px;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease;
+}
+.paletteTrigger + .account {
+  margin-left: 0;
+}
+.paletteTrigger span {
+  min-width: 70px;
+  text-align: left;
+}
+.paletteTrigger:focus-visible {
+  color: white;
+  border-color: #ffffff2e;
+}
+@media (hover: hover) and (pointer: fine) {
+  .paletteTrigger:hover {
+    color: white;
+    border-color: #ffffff2e;
+  }
+}
+.palette kbd,
+.paletteTrigger kbd {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #ffffff10;
+  border: 1px solid #ffffff14;
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.palette {
+  position: fixed;
+  z-index: 41;
+  top: 14vh;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  width: min(580px, calc(100vw - 24px));
+  max-height: min(520px, 76vh);
+  border-radius: 14px;
+  background: #171a1d;
+  border: 1px solid #ffffff1c;
+  box-shadow: 0 24px 60px #000a;
+  overflow: hidden;
+}
+.paletteInput {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+}
+.paletteInput input {
+  flex: 1;
+  height: 54px;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: white;
+  font-size: 16px;
+}
+.paletteList {
+  overflow-y: auto;
+  padding: 6px;
+  overscroll-behavior: contain;
+}
+.paletteList h3 {
+  padding: 10px 10px 5px;
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.paletteList [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: #d7dadc;
+  cursor: pointer;
+  font-size: 14px;
+}
+.paletteList [role='option'] svg {
+  flex: none;
+  color: var(--dim);
+}
+.paletteList [role='option'] span {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.paletteList small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--dim);
+  font-size: 12px;
+}
+.paletteList em {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 11px;
+  font-style: normal;
+}
+.paletteList [aria-selected='true'] {
+  background: #ffffff0f;
+  color: white;
+}
+.paletteList [aria-selected='true'] svg {
+  color: white;
+}
+.paletteEmpty {
+  padding: 26px 10px;
+  color: var(--dim);
+  text-align: center;
+  font-size: 13px;
+}
+.paletteHelp {
+  display: flex;
+  gap: 16px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 12px;
+}
+.paletteHelp kbd {
+  margin-right: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[data-state='closed'] {
+    animation: close-panel 150ms var(--ease-out) forwards;
+  }
+  .dialogOverlay[data-state='closed'] {
+    animation: fade-out 150ms var(--ease-out) forwards;
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  .paletteTrigger {
+    transition:
+      color 140ms ease,
+      border-color 140ms ease,
+      scale 160ms var(--ease-out);
+  }
+  .paletteTrigger:active {
+    scale: 0.97;
+  }
+}
+@media (max-width: 950px) {
+  .paletteTrigger span,
+  .paletteTrigger kbd {
+    display: none;
+  }
+  .paletteTrigger {
+    padding: 0 9px;
+  }
+}
+@media (pointer: coarse) {
+  .paletteHelp,
+  .paletteInput kbd {
+    display: none;
+  }
+}
+.incident {
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  width: 16px;
+  height: 18px;
+  translate: -50% 0;
+  cursor: pointer;
+}
+.incident::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  translate: -50% 0;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: #ffbb58;
+  box-shadow: 0 0 0 2px #111315;
+  transition: scale 140ms var(--ease-out);
+}
+.incident.critical::before {
+  background: #ff746f;
+}
+.incident::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: 1px;
+  height: 26px;
+  background: currentColor;
+  color: #ffbb5866;
+}
+.incident.critical::after {
+  color: #ff746f80;
+}
+.incident:focus-visible::before {
+  scale: 1.35;
+}
+@media (hover: hover) and (pointer: fine) {
+  .incident:hover::before {
+    scale: 1.35;
+  }
+}
+.ripple {
+  display: none;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ripple {
+    display: inline;
+    transform-box: fill-box;
+    transform-origin: center;
+    stroke-width: 3px;
+    animation: ripple 1.2s var(--ease-out) 3 forwards;
+  }
+  @keyframes ripple {
+    from {
+      scale: 1;
+      stroke-opacity: 0.95;
+    }
+    to {
+      scale: 1.35;
+      stroke-opacity: 0;
+    }
+  }
+  .full {
+    animation: full 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes full {
+    to {
+      fill-opacity: 0.32;
+      stroke-width: 3px;
+    }
+  }
+}
+/* Phones get a bottom tab bar. Six links do not fit beside the brand, search and account. */
+@media (max-width: 600px) {
+  .app {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .app > header nav {
+    position: fixed;
+    overflow: visible;
+    flex: none;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(60px + env(safe-area-inset-bottom));
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    gap: 0;
+    background: #111315f2;
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+  .app > header nav a {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    font-size: 10.5px;
+  }
+  .app > header nav svg {
+    display: block;
+  }
+  .navIndicator {
+    top: -1px;
+    bottom: auto;
+  }
+  .paletteTrigger {
+    margin-left: auto;
+  }
+}
+/* Feed status floats over the page so a drop never shifts the layout. */
+.feedStatus {
+  position: fixed;
+  z-index: 35;
+  top: 80px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px 7px 10px;
+  border-radius: 999px;
+  background: #241d12;
+  border: 1px solid #ffbf6438;
+  box-shadow: 0 10px 28px #0007;
+  color: #ffd598;
+  font-size: 12.5px;
+  font-weight: 500;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% -6px;
+  visibility: hidden;
+  transition:
+    opacity 150ms var(--ease-out),
+    translate 150ms var(--ease-out),
+    visibility 0s 150ms;
+}
+.feedStatus[data-visible='true'] {
+  opacity: 1;
+  translate: -50% 0;
+  visibility: visible;
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out),
+    visibility 0s;
+}
+.feedStatus .spinner {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  border-top-color: #ffbf64;
+}
+@media (max-width: 760px) {
+  .feedStatus {
+    top: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedStatus {
+    translate: -50% 0;
   }
 }

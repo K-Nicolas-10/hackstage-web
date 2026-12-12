@@ -1,6 +1,6 @@
 import { createRootRoute, Outlet, Link, useLocation, Navigate } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   Activity01Icon,
   MapsIcon,
@@ -13,6 +13,8 @@ import {
 import { Icon, Brand, Tool } from '@/common'
 import { auth, userOptions, message } from '@/api'
 import { Status, notify } from '@/feedback'
+import { StreamProvider } from '@/stream'
+import { CommandPalette } from '@/palette'
 const titles: Record<string, string> = {
   '/live': 'Live map',
   '/intelligence': 'Intelligence',
@@ -23,6 +25,32 @@ const titles: Record<string, string> = {
   '/participation': 'Bracelet handout',
   '/login': 'Sign in',
 }
+function NavIndicator({ path }: { path: string }) {
+  const bar = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const line = bar.current
+    const nav = line?.parentElement
+    if (!line || !nav) return
+    function place() {
+      const link = nav!.querySelector<HTMLElement>('a.active')
+      line!.style.opacity = link ? '1' : '0'
+      if (link)
+        line!.style.transform =
+          'translateX(' + link.offsetLeft + 'px) scaleX(' + link.offsetWidth + ')'
+    }
+    place()
+    // The first placement must not slide in from the left edge.
+    const ready = requestAnimationFrame(() => (line.dataset.ready = ''))
+    const resize = new ResizeObserver(place)
+    nav.querySelectorAll('a').forEach((a) => resize.observe(a))
+    return () => {
+      cancelAnimationFrame(ready)
+      resize.disconnect()
+    }
+  }, [path])
+  return <span ref={bar} className="navIndicator" aria-hidden="true" />
+}
+
 export const Route = createRootRoute({
   component: Root,
   notFoundComponent: () => <Navigate to="/live" />,
@@ -40,6 +68,7 @@ function Root() {
     onSuccess: () => location.replace('/login'),
     onError: (e) => notify(message(e), 'error'),
   })
+  const signOut = useCallback(() => logout.mutate(), [logout.mutate])
   useEffect(() => {
     if (/^\/wrapped(\/|$)/.test(path)) return
     document.title = (titles[path] ? titles[path] + ' · ' : '') + 'BPConnect'
@@ -54,47 +83,51 @@ function Root() {
   const admin = user.data.role === 'admin'
   if (!admin && path.startsWith('/setup')) return <Navigate to="/live" />
   return (
-    <div className="app">
-      <header>
-        <Brand />
-        <nav>
-          <Link to="/live">
-            <Icon icon={MapsIcon} />
-            Live map
-          </Link>
-          <Link to="/intelligence">
-            <Icon icon={Activity01Icon} />
-            Intelligence
-          </Link>
-          <Link to="/replay">
-            <Icon icon={Time01Icon} />
-            Replay
-          </Link>
-          <Link to="/analytics">
-            <Icon icon={ChartHistogramIcon} />
-            Analytics
-          </Link>
-          <Link to="/lineup">
-            <Icon icon={MusicNote03Icon} />
-            Lineup
-          </Link>
-          {admin && (
-            <Link to="/setup">
-              <Icon icon={Settings02Icon} />
-              Setup
+    <StreamProvider>
+      <div className="app">
+        <header>
+          <Brand />
+          <nav>
+            <Link to="/live">
+              <Icon icon={MapsIcon} />
+              Live map
             </Link>
-          )}
-        </nav>
-        <div className="account">
-          <b>{user.data.email.slice(0, 2).toUpperCase()}</b>
-          <div>
-            {user.data.email}
-            <small>{user.data.role}</small>
+            <Link to="/intelligence">
+              <Icon icon={Activity01Icon} />
+              Intelligence
+            </Link>
+            <Link to="/replay">
+              <Icon icon={Time01Icon} />
+              Replay
+            </Link>
+            <Link to="/analytics">
+              <Icon icon={ChartHistogramIcon} />
+              Analytics
+            </Link>
+            <Link to="/lineup">
+              <Icon icon={MusicNote03Icon} />
+              Lineup
+            </Link>
+            {admin && (
+              <Link to="/setup">
+                <Icon icon={Settings02Icon} />
+                Setup
+              </Link>
+            )}
+            <NavIndicator path={path} />
+          </nav>
+          <CommandPalette admin={admin} signOut={signOut} />
+          <div className="account">
+            <b>{user.data.email.slice(0, 2).toUpperCase()}</b>
+            <div>
+              {user.data.email}
+              <small>{user.data.role}</small>
+            </div>
+            <Tool title="Sign out" icon={Logout03Icon} onClick={signOut} />
           </div>
-          <Tool title="Sign out" icon={Logout03Icon} onClick={() => logout.mutate()} />
-        </div>
-      </header>
-      <Outlet />
-    </div>
+        </header>
+        <Outlet />
+      </div>
+    </StreamProvider>
   )
 }
