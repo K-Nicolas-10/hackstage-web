@@ -65,7 +65,7 @@ func TestAccuracyOnDemo(t *testing.T) {
 				})
 			}
 		}
-		window = slices.DeleteFunc(window, func(s engine.Sighting) bool { return !s.SeenAt.After(now.Add(-5 * time.Second)) })
+		window = slices.DeleteFunc(window, func(s engine.Sighting) bool { return !s.SeenAt.After(now.Add(-engine.DefaultConfig().Window)) })
 		res := tracker.Update(now, window, site)
 		if now.Sub(start) < warmUp {
 			continue
