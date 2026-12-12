@@ -99,8 +99,9 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
+		var sets []set
 		if *useSite {
-			scenario, err = loadSite(ctx, sec)
+			scenario, sets, err = loadSite(ctx, sec)
 			if err != nil {
 				return err
 			}
@@ -114,7 +115,7 @@ func run(ctx context.Context, args []string) error {
 		if args[0] == "seed" {
 			return seedHistory(ctx, scenario, sec, hours, *seed)
 		}
-		return live(ctx, scenario, sec, *secretsPath, strings.TrimSuffix(*baseURL, "/"), *rotate, *seed)
+		return live(ctx, scenario, sets, sec, *secretsPath, strings.TrimSuffix(*baseURL, "/"), *rotate, *seed)
 	default:
 		return usage
 	}
@@ -234,7 +235,7 @@ type stats struct {
 	lastErr                  atomic.Pointer[string]
 }
 
-func live(ctx context.Context, scenario *simulate.Scenario, sec *secrets, secretsPath, baseURL string, rotate time.Duration, seed uint64) error {
+func live(ctx context.Context, scenario *simulate.Scenario, sets []set, sec *secrets, secretsPath, baseURL string, rotate time.Duration, seed uint64) error {
 	keys, err := sec.keys()
 	if err != nil {
 		return err
@@ -249,6 +250,10 @@ func live(ctx context.Context, scenario *simulate.Scenario, sec *secrets, secret
 		return err
 	}
 	tokens := sec.Gateways
+	base := make([]float64, len(scenario.Zones))
+	for i, z := range scenario.Zones {
+		base[i] = z.Weight
+	}
 	world := simulate.NewWorld(scenario, rand.New(rand.NewPCG(seed, seed)), keys, rotate)
 	client := &http.Client{Timeout: 900 * time.Millisecond}
 	endpoint := baseURL + rpc.IngestServiceReportSightingsProcedure
@@ -272,7 +277,8 @@ func live(ctx context.Context, scenario *simulate.Scenario, sec *secrets, secret
 				attrs = append(attrs, "last_error", *err)
 			}
 			slog.Info("last 10s", attrs...)
-		case <-tick.C:
+		case now := <-tick.C:
+			followLineup(scenario, base, sets, now)
 			world.Step(1)
 			if current := world.Keys(); dueForSave(saved, current) {
 				saved = current

@@ -68,13 +68,15 @@ func main() {
 	for _, z := range zones {
 		stages[z.Name] = z.ID
 	}
-	first := time.Now().Truncate(30 * time.Minute).Add(-8 * time.Hour)
+	const changeover = 15 * time.Minute
+	// The fifth 90-minute set ends 12 minutes after start, so the first set-end wave appears during the demo.
+	first := time.Now().Add(12*time.Minute - 4*(90*time.Minute+changeover) - 90*time.Minute).Truncate(time.Minute)
 	for _, s := range lineup {
 		at := first
 		for _, artist := range s.artists {
 			end := at.Add(time.Duration(s.minutes) * time.Minute)
 			check(q.InsertPerformance(ctx, database.InsertPerformanceParams{ZoneID: stages[s.stage], Artist: artist, StartsAt: at, EndsAt: end, SpotifyArtistID: spotify[artist]}))
-			at = end
+			at = end.Add(changeover)
 		}
 	}
 	bracelets, err := q.ListBracelets(ctx)
