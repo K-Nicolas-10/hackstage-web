@@ -82,3 +82,38 @@ func (r iteratorForInsertSightings) Err() error {
 func (q *Queries) InsertSightings(ctx context.Context, arg []InsertSightingsParams) (int64, error) {
 	return q.db.CopyFrom(ctx, []string{"sightings"}, []string{"gateway_id", "bracelet_id", "rssi_mean", "rssi_max", "count", "seen_at"}, &iteratorForInsertSightings{rows: arg})
 }
+
+// iteratorForInsertVisits implements pgx.CopyFromSource.
+type iteratorForInsertVisits struct {
+	rows                 []InsertVisitsParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForInsertVisits) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForInsertVisits) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].BraceletID,
+		r.rows[0].ZoneID,
+		r.rows[0].EnteredAt,
+		r.rows[0].LeftAt,
+	}, nil
+}
+
+func (r iteratorForInsertVisits) Err() error {
+	return nil
+}
+
+func (q *Queries) InsertVisits(ctx context.Context, arg []InsertVisitsParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"zone_visits"}, []string{"bracelet_id", "zone_id", "entered_at", "left_at"}, &iteratorForInsertVisits{rows: arg})
+}

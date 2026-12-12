@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+import "google/protobuf/timestamp.proto";
+import "hackstage/v1/live.proto";
+
+service HistoryService {
+  rpc GetRange(GetRangeRequest) returns (GetRangeResponse) {}
+  rpc GetActivity(GetActivityRequest) returns (GetActivityResponse) {}
+  rpc GetFrames(GetFramesRequest) returns (GetFramesResponse) {}
+}
+
+message GetRangeRequest {}
+message GetRangeResponse {
+  google.protobuf.Timestamp first = 1;
+  google.protobuf.Timestamp last = 2;
+}
+
+message GetFramesRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  uint32 step_seconds = 3;
+}
+
+message GetFramesResponse {
+  repeated ReplayFrame frames = 1;
+}
+
+message ReplayFrame {
+  google.protobuf.Timestamp at = 1;
+  repeated BraceletDot bracelets = 2;
+  repeated ZoneOccupancy zones = 3;
+}
+
+message GetActivityRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  uint32 step_seconds = 3;
+}
+
+message GetActivityResponse {
+  repeated ActivitySample samples = 1;
+}
+
+message ActivitySample {
+  google.protobuf.Timestamp at = 1;
+  uint32 peak = 2;
+}

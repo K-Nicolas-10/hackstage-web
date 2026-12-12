@@ -20,6 +20,7 @@ done
 make migrate-up DATABASE_URL="$DATABASE_URL"
 bin/simulate provision -scenario demo/scenario.json -secrets "$tmp/keys"
 DEMO_DATABASE_URL="$DATABASE_URL" bin/demo
+bin/simulate seed -site -hours 8 -seed 42 -secrets "$tmp/keys"
 bin/server &
 server=$!
 bin/simulate live -site -secrets "$tmp/keys" &

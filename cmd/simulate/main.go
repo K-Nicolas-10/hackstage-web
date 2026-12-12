@@ -48,7 +48,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: simulate (provision|live) [flags]; run simulate COMMAND -h for flags")
+	usage := errors.New("usage: simulate (provision|live|seed) [flags]; run simulate COMMAND -h for flags")
 	if len(args) == 0 {
 		return usage
 	}
@@ -72,7 +72,11 @@ func run(ctx context.Context, args []string) error {
 			}
 		}
 		return provision(ctx, scenario, *secretsPath)
-	case "live":
+	case "live", "seed":
+		hours := 8
+		if args[0] == "seed" {
+			fs.IntVar(&hours, "hours", 8, "hours of history to generate (1–24)")
+		}
 		useSite := fs.Bool("site", false, "load the map, zones and provisioned gateways from PostgreSQL")
 		baseURL := fs.String("url", "http://"+cmp.Or(os.Getenv("HTTP_ADDR"), "localhost:8080"), "server base URL")
 		rotate := fs.Duration("rotate", beacon.RotationInterval, "tag rotation interval")
@@ -105,6 +109,9 @@ func run(ctx context.Context, args []string) error {
 		}
 		if *seed == 0 {
 			*seed = rand.Uint64()
+		}
+		if args[0] == "seed" {
+			return seedHistory(ctx, scenario, sec, hours, *seed)
 		}
 		return live(ctx, scenario, sec, *secretsPath, strings.TrimSuffix(*baseURL, "/"), *rotate, *seed)
 	default:
