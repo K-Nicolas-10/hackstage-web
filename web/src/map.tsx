@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
+import { zoom, zoomIdentity, zoomTransform, type ZoomTransform } from 'd3-zoom'
 import { select } from 'd3-selection'
 import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeicons/core-free-icons'
 import { Density } from './density'
@@ -104,10 +104,14 @@ export function VenueMap({
 }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [transform, setTransform] = useState(zoomIdentity)
+  const moved = useRef(false)
   const [behavior] = useState(() =>
     zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.01, 5000])
-      .on('zoom', (e) => setTransform(e.transform)),
+      .on('zoom', (e) => {
+        if (e.sourceEvent) moved.current = true
+        setTransform(e.transform)
+      }),
   )
   const initial = useRef<ZoomTransform>(zoomIdentity)
   const [layers, setLayers] = useState({ Zones: true, Gateways: true, Bracelets: true, Map: true })
@@ -133,6 +137,8 @@ export function VenueMap({
     if (!node) return
     const surface = select(node)
     surface.call(behavior).on('dblclick.zoom', null)
+    moved.current = false
+    let size: { width: number; height: number } | undefined
     const resize = new ResizeObserver(() => {
       const { width, height } = node.getBoundingClientRect()
       const k = Math.max(
@@ -146,7 +152,17 @@ export function VenueMap({
         .translate(width / 2, height / 2)
         .scale(k)
         .translate(-(x0 + x1) / 2, -(y0 + y1) / 2)
-      surface.call(behavior.transform, initial.current)
+      // After a pan or zoom, a resize keeps that view and only re-centres it.
+      const t = zoomTransform(node)
+      surface.call(
+        behavior.transform,
+        moved.current && size
+          ? zoomIdentity
+              .translate(t.x + (width - size.width) / 2, t.y + (height - size.height) / 2)
+              .scale(t.k)
+          : initial.current,
+      )
+      size = { width, height }
     })
     resize.observe(node)
     return () => {
@@ -168,6 +184,7 @@ export function VenueMap({
   const at = (x: number, y: number) => `translate(${x} ${y}) scale(${1 / k})`
   const coords = (ps: XY[]) => ps.map((p) => p.x + ',' + p.y).join(' ')
   function scale(by: number) {
+    moved.current = true
     if (svg.current) select(svg.current).call(behavior.scaleBy, by)
   }
   return (
@@ -461,9 +478,10 @@ export function VenueMap({
         <Tool
           title="Fit map"
           icon={Location01Icon}
-          onClick={() =>
-            svg.current && select(svg.current).call(behavior.transform, initial.current)
-          }
+          onClick={() => {
+            moved.current = false
+            if (svg.current) select(svg.current).call(behavior.transform, initial.current)
+          }}
         />
       </div>
     </div>
