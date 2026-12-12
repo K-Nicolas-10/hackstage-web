@@ -313,9 +313,9 @@ function Editor({ site }: { site: GetSiteResponse }) {
                         </p>
                         <p className="setupHint" aria-live="polite">
                           {points.length === 0
-                            ? 'Click the first point on the map.'
+                            ? 'Select the first point on the map.'
                             : points.length === 1
-                              ? 'Click the second point.'
+                              ? 'Select the second point.'
                               : 'Both points set. Enter the distance between them.'}
                         </p>
                         {points.length === 2 && (

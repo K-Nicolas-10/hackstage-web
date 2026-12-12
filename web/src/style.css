@@ -624,10 +624,6 @@ form label.upload {
 .poster > div {
   position: relative;
 }
-.poster > div:last-child {
-  padding-top: 48px;
-  background: linear-gradient(transparent, var(--primary) 48px);
-}
 .login form {
   width: min(360px, 85%);
 }
