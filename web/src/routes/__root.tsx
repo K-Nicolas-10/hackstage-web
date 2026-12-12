@@ -9,7 +9,7 @@ import {
   FireIcon,
 } from '@hugeicons/core-free-icons'
 import { Icon, Brand, Tool } from '@/common'
-import { auth, userOptions, message } from '@/api'
+import { auth, userOptions, siteOptions, message } from '@/api'
 export const Route = createRootRoute({
   component: Root,
   notFoundComponent: () => <Navigate to="/live" />,
@@ -17,6 +17,8 @@ export const Route = createRootRoute({
 function Root() {
   const path = useLocation({ select: (l) => l.pathname })
   const user = useQuery({ ...userOptions, enabled: path != '/login', refetchInterval: 60000 })
+  // Energy peaks exist only in event mode. Demo mode has no PrivacyService.
+  const site = useQuery({ ...siteOptions, enabled: !!user.data })
   const logout = useMutation({
     mutationFn: () => auth.logout({}),
     onSuccess: () => location.replace('/login'),
@@ -43,7 +45,7 @@ function Root() {
             <Icon icon={ChartHistogramIcon} />
             Analytics
           </Link>
-          {admin && (
+          {admin && site.data?.eventMode && (
             <Link to="/energy">
               <Icon icon={FireIcon} />
               Energy (test)

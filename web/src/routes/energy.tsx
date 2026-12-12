@@ -20,7 +20,9 @@ function Energy() {
   if (!inventory.data)
     return (
       <div className="center">
-        {inventory.error || site.error ? message(inventory.error ?? site.error) : 'Loading devices…'}
+        {inventory.error || site.error
+          ? message(inventory.error ?? site.error)
+          : 'Loading devices…'}
       </div>
     )
   const wrapped = inventory.data.devices.filter((d) => d.participation === 'wrapped')
@@ -29,7 +31,9 @@ function Energy() {
       <div className="reportTop">
         <div>
           <h1>Energy peak (test)</h1>
-          <p>The most energetic 30 minutes of each Wrapped bracelet, from its 5-minute energy slots.</p>
+          <p>
+            The most energetic 30 minutes of each Wrapped bracelet, from its 5-minute energy slots.
+          </p>
         </div>
       </div>
       <section className="reportCard">
@@ -82,7 +86,12 @@ function Peak({ id }: { id: bigint }) {
           </td>
           <td>{p.zone}</td>
           <td>
-            <meter min={0} max={100} value={p.energy} aria-label={`Mean energy ${p.energy} of 100`} />{' '}
+            <meter
+              min={0}
+              max={100}
+              value={p.energy}
+              aria-label={`Mean energy ${p.energy} of 100`}
+            />{' '}
             {p.energy}
           </td>
         </>
