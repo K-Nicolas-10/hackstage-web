@@ -20,13 +20,17 @@ lint:
 	$(TOOL) sqlc vet
 	go vet ./...
 
-.PHONY: web-install web-build
+.PHONY: web-install web-build demo
 
 web-install:
 	cd web && pnpm install --frozen-lockfile
 
 web-build: web-install
 	cd web && pnpm run build
+
+demo: build
+	go build -o bin/demo ./demo
+	bash demo/start.sh
 
 build: web-build
 	go build -o bin/ ./cmd/...
