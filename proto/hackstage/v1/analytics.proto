@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+import "google/protobuf/timestamp.proto";
+import "hackstage/v1/live.proto";
+
+service AnalyticsService {
+  rpc GetReport(GetReportRequest) returns (GetReportResponse) {}
+}
+
+message GetReportRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+}
+
+message GetReportResponse {
+  ZoneStats total = 1;
+  repeated ZoneStats zones = 2;
+  repeated VisitBucket hourly = 3;
+  repeated VisitBucket daily = 4;
+  repeated ZoneFlow flows = 5;
+  repeated CapacityAlert alerts = 6;
+  bool more_alerts = 7;
+}
+
+message ZoneStats {
+  int64 zone_id = 1;
+  uint32 entries = 2;
+  uint32 visitors = 3;
+  uint32 completed = 4;
+  double median_seconds = 5;
+  double p90_seconds = 6;
+}
+
+message VisitBucket {
+  int64 zone_id = 1;
+  google.protobuf.Timestamp at = 2;
+  uint32 entries = 3;
+  uint32 visitors = 4;
+}
+
+message ZoneFlow {
+  int64 source_zone = 1;
+  int64 target_zone = 2;
+  uint32 moves = 3;
+}

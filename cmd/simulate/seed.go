@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"github.com/bmardale/hackstage-web/internal/alerts"
 	"github.com/bmardale/hackstage-web/internal/beacon"
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
@@ -74,7 +75,29 @@ func seedHistory(ctx context.Context, scenario *simulate.Scenario, sec *secrets,
 		return errors.New("simulated bracelets already have data in this interval")
 	}
 	slog.Info("seeding replay", "hours", hours, "seed", seed)
+	active := map[int64]database.Alert{}
 	err = generateHistory(scenario, keys, zoneIDs, start, end, seed, func(positions []database.InsertPositionsParams, visits []database.InsertVisitsParams) error {
+		for rows := positions; len(rows) > 0; {
+			at := rows[0].At
+			counts := map[int64]uint32{}
+			for len(rows) > 0 && rows[0].At.Equal(at) {
+				if id := rows[0].ZoneID; id != nil {
+					counts[*id]++
+				}
+				rows = rows[1:]
+			}
+			for _, zone := range zones {
+				a := alerts.Update(active[zone.ID], zone, counts[zone.ID], at)
+				if a.ClosedAt != nil {
+					if err := q.RecordAlert(ctx, database.RecordAlertParams(a)); err != nil {
+						return err
+					}
+					delete(active, zone.ID)
+				} else if a.ZoneID != 0 {
+					active[zone.ID] = a
+				}
+			}
+		}
 		if _, err := q.InsertPositions(ctx, positions); err != nil {
 			return err
 		}
@@ -83,6 +106,12 @@ func seedHistory(ctx context.Context, scenario *simulate.Scenario, sec *secrets,
 	})
 	if err != nil {
 		return err
+	}
+	for _, a := range active {
+		a.ClosedAt = &end
+		if err := q.RecordAlert(ctx, database.RecordAlertParams(a)); err != nil {
+			return err
+		}
 	}
 	return tx.Commit(ctx)
 }

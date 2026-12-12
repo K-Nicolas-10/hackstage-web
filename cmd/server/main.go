@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 
+	"github.com/bmardale/hackstage-web/internal/analytics"
 	"github.com/bmardale/hackstage-web/internal/auth"
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
@@ -68,6 +69,7 @@ func run() error {
 	go engine.New(pool, hub, engine.DefaultConfig()).Run(ctx)
 	hackstagev1connect.RegisterLiveServiceHandler(rpc, live.NewService(hub))
 
+	hackstagev1connect.RegisterAnalyticsServiceHandler(rpc, analytics.New(pool))
 	hackstagev1connect.RegisterHistoryServiceHandler(rpc, history.New(queries))
 	venue := site.New(pool)
 	hackstagev1connect.RegisterSiteServiceHandler(rpc, venue)

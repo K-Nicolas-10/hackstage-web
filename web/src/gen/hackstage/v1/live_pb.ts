@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file hackstage/v1/live.proto.
  */
 export const file_hackstage_v1_live: GenFile = /*@__PURE__*/
-  fileDesc("ChdoYWNrc3RhZ2UvdjEvbGl2ZS5wcm90bxIMaGFja3N0YWdlLnYxIg4KDFdhdGNoUmVxdWVzdCLAAQoNV2F0Y2hSZXNwb25zZRImCgJhdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKgoFem9uZXMYAiADKAsyGy5oYWNrc3RhZ2UudjEuWm9uZU9jY3VwYW5jeRIsCglicmFjZWxldHMYAyADKAsyGS5oYWNrc3RhZ2UudjEuQnJhY2VsZXREb3QSLQoIZ2F0ZXdheXMYBCADKAsyGy5oYWNrc3RhZ2UudjEuR2F0ZXdheUhlYWx0aCIvCg1ab25lT2NjdXBhbmN5Eg8KB3pvbmVfaWQYASABKAMSDQoFY291bnQYAiABKA0iXwoLQnJhY2VsZXREb3QSEwoLYnJhY2VsZXRfaWQYASABKAMSCwoDeF9tGAIgASgBEgsKA3lfbRgDIAEoARIQCghyYWRpdXNfbRgEIAEoARIPCgd6b25lX2lkGAUgASgDIpIBCg1HYXRld2F5SGVhbHRoEhIKCmdhdGV3YXlfaWQYASABKAkSDgoGb25saW5lGAIgASgIEjAKDGxhc3Rfc2Vlbl9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGAoQZmlybXdhcmVfdmVyc2lvbhgEIAEoCRIRCgl1cHRpbWVfbXMYBSABKAQyUwoLTGl2ZVNlcnZpY2USRAoFV2F0Y2gSGi5oYWNrc3RhZ2UudjEuV2F0Y2hSZXF1ZXN0GhsuaGFja3N0YWdlLnYxLldhdGNoUmVzcG9uc2UiADABQrcBChBjb20uaGFja3N0YWdlLnYxQglMaXZlUHJvdG9QAVpHZ2l0aHViLmNvbS9ibWFyZGFsZS9oYWNrc3RhZ2Utd2ViL2ludGVybmFsL2dlbi9oYWNrc3RhZ2UvdjE7aGFja3N0YWdldjGiAgNIWFiqAgxIYWNrc3RhZ2UuVjHKAgxIYWNrc3RhZ2VcVjHiAhhIYWNrc3RhZ2VcVjFcR1BCTWV0YWRhdGHqAg1IYWNrc3RhZ2U6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChdoYWNrc3RhZ2UvdjEvbGl2ZS5wcm90bxIMaGFja3N0YWdlLnYxIg4KDFdhdGNoUmVxdWVzdCKVAgoNV2F0Y2hSZXNwb25zZRImCgJhdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKgoFem9uZXMYAiADKAsyGy5oYWNrc3RhZ2UudjEuWm9uZU9jY3VwYW5jeRIsCglicmFjZWxldHMYAyADKAsyGS5oYWNrc3RhZ2UudjEuQnJhY2VsZXREb3QSLQoIZ2F0ZXdheXMYBCADKAsyGy5oYWNrc3RhZ2UudjEuR2F0ZXdheUhlYWx0aBIrCgZhbGVydHMYBSADKAsyGy5oYWNrc3RhZ2UudjEuQ2FwYWNpdHlBbGVydBImCghpbmZsdXhlcxgGIAMoCzIULmhhY2tzdGFnZS52MS5JbmZsdXgiLwoNWm9uZU9jY3VwYW5jeRIPCgd6b25lX2lkGAEgASgDEg0KBWNvdW50GAIgASgNIl8KC0JyYWNlbGV0RG90EhMKC2JyYWNlbGV0X2lkGAEgASgDEgsKA3hfbRgCIAEoARILCgN5X20YAyABKAESEAoIcmFkaXVzX20YBCABKAESDwoHem9uZV9pZBgFIAEoAyKSAQoNR2F0ZXdheUhlYWx0aBISCgpnYXRld2F5X2lkGAEgASgJEg4KBm9ubGluZRgCIAEoCBIwCgxsYXN0X3NlZW5fYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhgKEGZpcm13YXJlX3ZlcnNpb24YBCABKAkSEQoJdXB0aW1lX21zGAUgASgEItUBCg1DYXBhY2l0eUFsZXJ0Eg8KB3pvbmVfaWQYASABKAMSLQoJb3BlbmVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtjcml0aWNhbF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJY2xvc2VkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgpwZWFrX2NvdW50GAUgASgNEhAKCGNhcGFjaXR5GAYgASgNIisKBkluZmx1eBIPCgd6b25lX2lkGAEgASgDEhAKCGluY3JlYXNlGAIgASgNMlMKC0xpdmVTZXJ2aWNlEkQKBVdhdGNoEhouaGFja3N0YWdlLnYxLldhdGNoUmVxdWVzdBobLmhhY2tzdGFnZS52MS5XYXRjaFJlc3BvbnNlIgAwAUK3AQoQY29tLmhhY2tzdGFnZS52MUIJTGl2ZVByb3RvUAFaR2dpdGh1Yi5jb20vYm1hcmRhbGUvaGFja3N0YWdlLXdlYi9pbnRlcm5hbC9nZW4vaGFja3N0YWdlL3YxO2hhY2tzdGFnZXYxogIDSFhYqgIMSGFja3N0YWdlLlYxygIMSGFja3N0YWdlXFYx4gIYSGFja3N0YWdlXFYxXEdQQk1ldGFkYXRh6gINSGFja3N0YWdlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message hackstage.v1.WatchRequest
@@ -54,6 +54,16 @@ export type WatchResponse = Message<"hackstage.v1.WatchResponse"> & {
    * @generated from field: repeated hackstage.v1.GatewayHealth gateways = 4;
    */
   gateways: GatewayHealth[];
+
+  /**
+   * @generated from field: repeated hackstage.v1.CapacityAlert alerts = 5;
+   */
+  alerts: CapacityAlert[];
+
+  /**
+   * @generated from field: repeated hackstage.v1.Influx influxes = 6;
+   */
+  influxes: Influx[];
 };
 
 /**
@@ -168,6 +178,70 @@ export type GatewayHealth = Message<"hackstage.v1.GatewayHealth"> & {
  */
 export const GatewayHealthSchema: GenMessage<GatewayHealth> = /*@__PURE__*/
   messageDesc(file_hackstage_v1_live, 4);
+
+/**
+ * @generated from message hackstage.v1.CapacityAlert
+ */
+export type CapacityAlert = Message<"hackstage.v1.CapacityAlert"> & {
+  /**
+   * @generated from field: int64 zone_id = 1;
+   */
+  zoneId: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp opened_at = 2;
+   */
+  openedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp critical_at = 3;
+   */
+  criticalAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp closed_at = 4;
+   */
+  closedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: uint32 peak_count = 5;
+   */
+  peakCount: number;
+
+  /**
+   * @generated from field: uint32 capacity = 6;
+   */
+  capacity: number;
+};
+
+/**
+ * Describes the message hackstage.v1.CapacityAlert.
+ * Use `create(CapacityAlertSchema)` to create a new message.
+ */
+export const CapacityAlertSchema: GenMessage<CapacityAlert> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_live, 5);
+
+/**
+ * @generated from message hackstage.v1.Influx
+ */
+export type Influx = Message<"hackstage.v1.Influx"> & {
+  /**
+   * @generated from field: int64 zone_id = 1;
+   */
+  zoneId: bigint;
+
+  /**
+   * @generated from field: uint32 increase = 2;
+   */
+  increase: number;
+};
+
+/**
+ * Describes the message hackstage.v1.Influx.
+ * Use `create(InfluxSchema)` to create a new message.
+ */
+export const InfluxSchema: GenMessage<Influx> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_live, 6);
 
 /**
  * LiveService streams the state of the site for the live map.

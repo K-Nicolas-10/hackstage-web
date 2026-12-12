@@ -39,6 +39,7 @@ type Engine struct {
 	cfg     Config
 	tracker *Tracker
 	ticks   int
+	samples []sample
 }
 
 func New(db DB, pub Publisher, cfg Config) *Engine {
@@ -92,17 +93,23 @@ func (e *Engine) Step(ctx context.Context, now time.Time) error {
 		sightings[i] = Sighting{GatewayID: r.GatewayID, BraceletID: r.BraceletID, RSSI: float64(r.RssiMean), SeenAt: r.SeenAt}
 	}
 
-	res := e.tracker.Update(now, sightings, site)
-	e.ticks++
-	if err := e.persist(ctx, now, res, e.ticks%positionEvery == 0); err != nil {
+	open, err := q.OpenAlerts(ctx)
+	if err != nil {
 		return err
 	}
-	e.pub.Publish(snapshot(now, res, gatewayRows, zoneRows))
+	res := e.tracker.Update(now, sightings, site)
+	e.ticks++
+	frame := snapshot(now, res, gatewayRows, zoneRows)
+	changes := e.evaluate(now, zoneRows, res.Occupancy, open, frame)
+	if err := e.persist(ctx, now, res, e.ticks%positionEvery == 0, changes); err != nil {
+		return err
+	}
+	e.pub.Publish(frame)
 	return nil
 }
 
-func (e *Engine) persist(ctx context.Context, now time.Time, res Result, withPositions bool) error {
-	if len(res.Left) == 0 && len(res.Entered) == 0 && (!withPositions || len(res.Estimates) == 0) {
+func (e *Engine) persist(ctx context.Context, now time.Time, res Result, withPositions bool, changes []database.Alert) error {
+	if len(changes) == 0 && len(res.Left) == 0 && len(res.Entered) == 0 && (!withPositions || len(res.Estimates) == 0) {
 		return nil
 	}
 	tx, err := e.db.Begin(ctx)
@@ -111,6 +118,11 @@ func (e *Engine) persist(ctx context.Context, now time.Time, res Result, withPos
 	}
 	defer tx.Rollback(ctx)
 	q := database.New(tx)
+	for _, a := range changes {
+		if err := q.RecordAlert(ctx, database.RecordAlertParams(a)); err != nil {
+			return err
+		}
+	}
 	for _, v := range res.Left {
 		if err := q.CloseZoneVisit(ctx, database.CloseZoneVisitParams{BraceletID: v.BraceletID, LeftAt: v.At}); err != nil {
 			return err
