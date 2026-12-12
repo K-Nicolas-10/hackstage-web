@@ -1,6 +1,6 @@
 # 0006: Pseudonymous bracelets, no personal data
 
-Status: accepted, 2026-12-12
+Status: accepted, 2026-12-12. Amended by [ADR 0008](0008-rotating-bracelet-tags.md): bracelets no longer advertise their ID.
 
 ## Context
 
@@ -8,7 +8,7 @@ Location tracking of people is personal data under GDPR, even under a pseudonym,
 
 ## Decision
 
-- A bracelet holds a numeric ID and a random claim code, printed with a QR code. We store no names, emails, or ticket links.
+- A bracelet has a numeric ID, a secret key, and a random claim code, printed with a QR code. It advertises rotating tags, not its ID (ADR 0008). We store no names, emails, or ticket links.
 - Whoever holds the claim code can open Wrapped and delete the bracelet's data.
 - Retention: sightings 7 days, positions 30 days, zone visits and Wrapped 90 days. A daily job enforces this.
 - Wearing a bracelet is opt-in, with a notice at handout.
@@ -18,10 +18,9 @@ Location tracking of people is personal data under GDPR, even under a pseudonym,
 
 - **Email on claim:** easier delivery of Wrapped, but it adds direct identifiers, consent records, and a deletion process.
 - **Ticket link:** full identity scope. Out of scope for a demo.
-- **Rotating advertised IDs:** stops third parties from tracking a bracelet over the air, but needs a shared key scheme in the firmware. Deferred.
 
 ## Consequences
 
 - A lost claim code means a lost Wrapped. We have no recovery path.
-- Static bracelet IDs can be sniffed by anyone with a BLE scanner. That is acceptable for the demo but not for production.
+- Rotating tags limit tracking over the air to one 15-minute period (ADR 0008).
 - Claim codes have about 50 bits of entropy. Rate limiting on `WrappedService` blocks enumeration.

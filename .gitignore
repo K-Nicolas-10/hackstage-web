@@ -1,4 +1,4 @@
 /bin/
 .env
 /.amp/portals/
-/.simulate-tokens.json
+/.simulate-secrets.json*

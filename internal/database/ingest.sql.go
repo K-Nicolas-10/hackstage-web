@@ -50,21 +50,3 @@ func (q *Queries) RecordGatewayHeartbeat(ctx context.Context, arg RecordGatewayH
 	)
 	return err
 }
-
-const upsertBracelets = `-- name: UpsertBracelets :exec
-INSERT INTO bracelets (id, battery, last_seen_at)
-SELECT unnest($1::bigint[]), unnest($2::smallint[]), unnest($3::timestamptz[])
-ON CONFLICT (id) DO UPDATE SET battery = excluded.battery, last_seen_at = excluded.last_seen_at
-WHERE bracelets.last_seen_at IS NULL OR bracelets.last_seen_at < excluded.last_seen_at
-`
-
-type UpsertBraceletsParams struct {
-	Ids       []int64
-	Batteries []int16
-	SeenAt    []time.Time
-}
-
-func (q *Queries) UpsertBracelets(ctx context.Context, arg UpsertBraceletsParams) error {
-	_, err := q.db.Exec(ctx, upsertBracelets, arg.Ids, arg.Batteries, arg.SeenAt)
-	return err
-}

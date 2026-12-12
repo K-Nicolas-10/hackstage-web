@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"context"
 	"log/slog"
+	"maps"
+	"math"
 	"slices"
 	"time"
 
@@ -11,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/bmardale/hackstage-web/internal/auth"
+	"github.com/bmardale/hackstage-web/internal/beacon"
 	"github.com/bmardale/hackstage-web/internal/database"
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
 	rpc "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1/hackstagev1connect"
@@ -24,12 +27,13 @@ type TxBeginner interface {
 }
 
 type Service struct {
-	db  TxBeginner
-	now func() time.Time
+	db       TxBeginner
+	resolver *Resolver
+	now      func() time.Time
 }
 
-func NewService(db TxBeginner) *Service {
-	return &Service{db: db, now: time.Now}
+func NewService(db TxBeginner, resolver *Resolver) *Service {
+	return &Service{db: db, resolver: resolver, now: time.Now}
 }
 
 func (s *Service) ReportSightings(ctx context.Context, req *v1.ReportSightingsRequest) (*v1.ReportSightingsResponse, error) {
@@ -45,7 +49,57 @@ func (s *Service) ReportSightings(ctx context.Context, req *v1.ReportSightingsRe
 	return &v1.ReportSightingsResponse{}, nil
 }
 
+// braceletSighting merges the tags of one bracelet in one batch.
+// A bracelet that rotates inside a window shows up under two tags.
+type braceletSighting struct {
+	id        int64
+	counter   uint32
+	battery   *int16
+	rssiTotal int64
+	rssiMax   int32
+	count     uint32
+	ageMs     uint32
+}
+
+func (s *Service) resolve(ctx context.Context, sightings []*v1.Sighting) []*braceletSighting {
+	byBracelet := map[int64]*braceletSighting{}
+	unknown := 0
+	for _, sighting := range sightings {
+		match, ok := s.resolver.Resolve(beacon.Tag(sighting.GetTag()))
+		if !ok {
+			unknown++
+			continue
+		}
+		var battery *int16
+		if b := int16(byte(sighting.GetSealedBattery()) ^ match.BatteryMask); b <= 100 {
+			battery = &b
+		}
+		b := byBracelet[match.BraceletID]
+		if b == nil {
+			b = &braceletSighting{id: match.BraceletID, rssiMax: sighting.GetRssiMax(), ageMs: sighting.GetAgeMs()}
+			byBracelet[match.BraceletID] = b
+		}
+		if match.Counter >= b.counter {
+			b.counter, b.battery = match.Counter, cmp.Or(battery, b.battery)
+		} else if b.battery == nil {
+			b.battery = battery
+		}
+		b.rssiTotal += int64(sighting.GetRssiMean()) * int64(sighting.GetCount())
+		b.rssiMax = max(b.rssiMax, sighting.GetRssiMax())
+		b.count += sighting.GetCount()
+		b.ageMs = min(b.ageMs, sighting.GetAgeMs())
+	}
+	if unknown > 0 {
+		slog.DebugContext(ctx, "dropped unknown tags", "gateway", auth.Gateway(ctx), "count", unknown)
+		s.resolver.Wake()
+	}
+	// Concurrent batches from several gateways lock the same bracelet rows.
+	// Sorting by ID makes every transaction lock them in one order, which prevents deadlocks.
+	return slices.SortedFunc(maps.Values(byBracelet), func(a, b *braceletSighting) int { return cmp.Compare(a.id, b.id) })
+}
+
 func (s *Service) store(ctx context.Context, gatewayID string, receivedAt time.Time, req *v1.ReportSightingsRequest) error {
+	bracelets := s.resolve(ctx, req.GetSightings())
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -62,35 +116,37 @@ func (s *Service) store(ctx context.Context, gatewayID string, receivedAt time.T
 		return err
 	}
 
-	// Concurrent batches from several gateways lock the same bracelet rows.
-	// Sorting by ID makes every transaction lock them in one order, which prevents deadlocks.
-	sightings := slices.SortedFunc(slices.Values(req.GetSightings()), func(a, b *v1.Sighting) int {
-		return cmp.Compare(a.GetBraceletId(), b.GetBraceletId())
-	})
-	if len(sightings) > 0 {
-		bracelets := database.UpsertBraceletsParams{}
-		rows := make([]database.InsertSightingsParams, 0, len(sightings))
-		for _, sighting := range sightings {
-			id := int64(sighting.GetBraceletId())
-			seenAt := receivedAt.Add(-time.Duration(sighting.GetAgeMs()) * time.Millisecond)
-			bracelets.Ids = append(bracelets.Ids, id)
-			bracelets.Batteries = append(bracelets.Batteries, int16(sighting.GetBattery()))
-			bracelets.SeenAt = append(bracelets.SeenAt, seenAt)
+	if len(bracelets) > 0 {
+		updates := make([]database.RecordBraceletSightingParams, 0, len(bracelets))
+		rows := make([]database.InsertSightingsParams, 0, len(bracelets))
+		for _, b := range bracelets {
+			seenAt := receivedAt.Add(-time.Duration(b.ageMs) * time.Millisecond)
+			updates = append(updates, database.RecordBraceletSightingParams{
+				ID: b.id, SeenAt: &seenAt, Battery: b.battery, Counter: int64(b.counter),
+			})
 			rows = append(rows, database.InsertSightingsParams{
 				GatewayID:  gatewayID,
-				BraceletID: id,
-				RssiMean:   int16(sighting.GetRssiMean()),
-				RssiMax:    int16(sighting.GetRssiMax()),
-				Count:      int32(sighting.GetCount()),
+				BraceletID: b.id,
+				RssiMean:   int16(math.Round(float64(b.rssiTotal) / float64(b.count))),
+				RssiMax:    int16(b.rssiMax),
+				Count:      int32(b.count),
 				SeenAt:     seenAt,
 			})
 		}
-		if err := q.UpsertBracelets(ctx, bracelets); err != nil {
-			return err
+		var updateErr error
+		q.RecordBraceletSighting(ctx, updates).Exec(func(_ int, err error) { updateErr = cmp.Or(updateErr, err) })
+		if updateErr != nil {
+			return updateErr
 		}
 		if _, err := q.InsertSightings(ctx, rows); err != nil {
 			return err
 		}
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	for _, b := range bracelets {
+		s.resolver.Seen(b.id, b.counter)
+	}
+	return nil
 }

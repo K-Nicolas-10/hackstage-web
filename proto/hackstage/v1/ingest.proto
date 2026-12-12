@@ -21,14 +21,15 @@ message ReportSightingsRequest {
   string firmware_version = 1;
   // Milliseconds since the gateway booted.
   uint64 uptime_ms = 2;
-  // At most 256 sightings, at most one per bracelet.
+  // At most 256 sightings, at most one per tag.
   repeated Sighting sightings = 3;
 }
 
-// Sighting aggregates the advertisements of one bracelet in one 1 s window.
+// Sighting aggregates the advertisements of one tag in one 1 s window.
+// Bracelets advertise a rotating tag instead of their ID. See docs/adr/0008-rotating-bracelet-tags.md.
 message Sighting {
-  // Bracelet ID from the advertisement manufacturer data.
-  uint32 bracelet_id = 1;
+  // The 8-byte tag from the advertisement, copied unchanged. JSON carries it as base64.
+  bytes tag = 1;
   // Mean RSSI in dBm, from -127 to 0.
   int32 rssi_mean = 2;
   // Strongest RSSI in dBm, from rssi_mean to 0.
@@ -39,8 +40,8 @@ message Sighting {
   // The gateway recomputes it on every send, retries included, so buffered batches stay correct.
   // The server stores seen_at = received_at - age_ms. At most 15000.
   uint32 age_ms = 5;
-  // Battery percent from the advertisement, from 0 to 100.
-  uint32 battery = 6;
+  // The sealed battery byte from the advertisement, copied unchanged. From 0 to 255.
+  uint32 sealed_battery = 6;
 }
 
 message ReportSightingsResponse {}

@@ -1,0 +1,26 @@
+package beacon
+
+import (
+	"encoding/hex"
+	"testing"
+)
+
+// The firmware repo uses these vectors to check its implementation.
+func TestComputeVectors(t *testing.T) {
+	key, _ := hex.DecodeString("000102030405060708090a0b0c0d0e0f")
+	tests := []struct {
+		counter uint32
+		tag     string
+		mask    byte
+	}{
+		{0, "8f1e5ca5ef4f2311", 0x31},
+		{1, "8feb3f77a4ac9b0e", 0xf9},
+		{4294967295, "9b06e0df69bc66e5", 0x9d},
+	}
+	for _, tt := range tests {
+		tag, mask := Compute(key, tt.counter)
+		if hex.EncodeToString(tag[:]) != tt.tag || mask != tt.mask {
+			t.Errorf("counter %d: got tag %x mask %#02x, want %s %#02x", tt.counter, tag, mask, tt.tag, tt.mask)
+		}
+	}
+}
