@@ -14,11 +14,12 @@ const addRecapMinutes = `-- name: AddRecapMinutes :exec
 WITH participant AS (
     SELECT id FROM bracelets WHERE id = $3 AND participation='wrapped' AND decided_at = $4 FOR UPDATE
 ), slot AS (
-    INSERT INTO recap_energy(bracelet_id, slot_at, zone_id, energy)
-    SELECT id, $5::timestamptz, $1::bigint, $6::int FROM participant
+    INSERT INTO recap_energy(bracelet_id, slot_at, zone_id, energy, minutes)
+    SELECT id, $5::timestamptz, $1::bigint, $6::int, 1 FROM participant
     ON CONFLICT (bracelet_id, slot_at) DO UPDATE SET
         zone_id=excluded.zone_id,
-        energy=recap_energy.energy+excluded.energy
+        energy=recap_energy.energy+excluded.energy,
+        minutes=recap_energy.minutes+1
 )
 INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes)
 SELECT id, $1::bigint, 1, $2::int FROM participant
@@ -391,12 +392,15 @@ func (q *Queries) Participants(ctx context.Context) ([]ParticipantsRow, error) {
 
 const peakEnergy = `-- name: PeakEnergy :one
 WITH windows AS (
-    SELECT slot_at, sum(energy) OVER (ORDER BY slot_at RANGE BETWEEN CURRENT ROW AND interval '25 minutes' FOLLOWING) AS energy
+    SELECT slot_at,
+        sum(energy) OVER w AS energy,
+        sum(minutes) OVER w AS minutes
     FROM recap_energy WHERE bracelet_id = $1
+    WINDOW w AS (ORDER BY slot_at RANGE BETWEEN CURRENT ROW AND interval '25 minutes' FOLLOWING)
 ), best AS (
-    SELECT slot_at, energy FROM windows ORDER BY energy DESC, slot_at LIMIT 1
+    SELECT slot_at, energy, minutes FROM windows ORDER BY energy DESC, slot_at LIMIT 1
 )
-SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, (
+SELECT best.slot_at AS starts_at, best.energy::bigint AS energy, best.minutes::bigint AS minutes, (
     SELECT r.zone_id FROM recap_energy r
     WHERE r.bracelet_id = $1 AND r.slot_at >= best.slot_at AND r.slot_at < best.slot_at + interval '30 minutes'
     ORDER BY r.energy DESC, r.slot_at LIMIT 1
@@ -407,14 +411,20 @@ FROM best
 type PeakEnergyRow struct {
 	StartsAt time.Time
 	Energy   int64
+	Minutes  int64
 	ZoneID   int64
 }
 
-// PeakEnergy sums energy over 30-minute windows that start on a slot. Absent minutes add nothing.
+// PeakEnergy ranks 30-minute windows by total energy, so absent minutes add nothing. Minutes counts the recorded ones.
 func (q *Queries) PeakEnergy(ctx context.Context, braceletID int64) (PeakEnergyRow, error) {
 	row := q.db.QueryRow(ctx, peakEnergy, braceletID)
 	var i PeakEnergyRow
-	err := row.Scan(&i.StartsAt, &i.Energy, &i.ZoneID)
+	err := row.Scan(
+		&i.StartsAt,
+		&i.Energy,
+		&i.Minutes,
+		&i.ZoneID,
+	)
 	return i, err
 }
 

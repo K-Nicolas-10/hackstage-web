@@ -168,7 +168,7 @@ func TestRecapEnergyPeak(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !peak.StartsAt.Equal(start.Add(30*time.Minute)) || peak.Energy != 30*90 || peak.ZoneID != stage {
+	if !peak.StartsAt.Equal(start.Add(30*time.Minute)) || peak.Energy != 30*90 || peak.Minutes != 30 || peak.ZoneID != stage {
 		t.Fatalf("peak: got %v", peak)
 	}
 
