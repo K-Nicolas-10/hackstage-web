@@ -14,7 +14,7 @@ SELECT * FROM accounts WHERE email = $1 AND enabled;
 
 -- name: CreateSession :exec
 WITH expired AS (DELETE FROM sessions WHERE expires_at <= now())
-INSERT INTO sessions (token_hash, email, revision) VALUES ($1, $2, $3);
+INSERT INTO sessions (token_hash, email, revision, expires_at) VALUES ($1, $2, $3, $4);
 
 -- name: SessionUser :one
 SELECT accounts.email, role FROM sessions JOIN accounts USING (email, revision)

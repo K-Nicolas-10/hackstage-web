@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/jackc/pgx/v5"
@@ -18,7 +19,10 @@ import (
 
 var _ rpc.AuthServiceHandler = (*Service)(nil)
 
-const cookieName = "__Host-hackstage"
+const (
+	cookieName = "__Host-hackstage"
+	sessionTTL = 7 * 24 * time.Hour
+)
 
 type Service struct {
 	queries *database.Queries
@@ -55,11 +59,13 @@ func (s *Service) Login(ctx context.Context, req *v1.LoginRequest) (*v1.LoginRes
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid email or password")
 	}
 	token := rand.Text()
-	err = s.queries.CreateSession(ctx, database.CreateSessionParams{TokenHash: tokenHash(token), Email: account.Email, Revision: account.Revision})
+	err = s.queries.CreateSession(ctx, database.CreateSessionParams{
+		TokenHash: tokenHash(token), Email: account.Email, Revision: account.Revision, ExpiresAt: time.Now().Add(sessionTTL),
+	})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "session creation failed")
 	}
-	setCookie(ctx, token, 7*24*3600)
+	setCookie(ctx, token, int(sessionTTL.Seconds()))
 	return &v1.LoginResponse{User: &v1.User{Email: account.Email, Role: account.Role}}, nil
 }
 

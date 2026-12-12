@@ -7,6 +7,7 @@ package database
 
 import (
 	"context"
+	"time"
 )
 
 const createAccount = `-- name: CreateAccount :exec
@@ -26,17 +27,23 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) er
 
 const createSession = `-- name: CreateSession :exec
 WITH expired AS (DELETE FROM sessions WHERE expires_at <= now())
-INSERT INTO sessions (token_hash, email, revision) VALUES ($1, $2, $3)
+INSERT INTO sessions (token_hash, email, revision, expires_at) VALUES ($1, $2, $3, $4)
 `
 
 type CreateSessionParams struct {
 	TokenHash []byte
 	Email     string
 	Revision  int64
+	ExpiresAt time.Time
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
-	_, err := q.db.Exec(ctx, createSession, arg.TokenHash, arg.Email, arg.Revision)
+	_, err := q.db.Exec(ctx, createSession,
+		arg.TokenHash,
+		arg.Email,
+		arg.Revision,
+		arg.ExpiresAt,
+	)
 	return err
 }
 
