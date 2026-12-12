@@ -1,6 +1,6 @@
-# Hackstage web
+# BPConnect
 
-Pulsefield is the working name for the festival dashboard. The Go server embeds the React app and serves the ConnectRPC API. PostgreSQL stores the site and tracking data.
+BPConnect is a festival operations dashboard. The Go server embeds the React app and serves the ConnectRPC API. PostgreSQL stores the site and tracking data.
 
 ## Event privacy
 

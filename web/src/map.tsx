@@ -4,7 +4,8 @@ import { select } from 'd3-selection'
 import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeicons/core-free-icons'
 import { Density } from './density'
 import { Switch } from './components/ui/switch'
-import { Tool } from './common'
+import { Button } from './components/ui/button'
+import { Icon, MapPopover, Tool } from './common'
 import type { GetSiteResponse, Zone } from './gen/hackstage/v1/site_pb'
 import type { WatchResponse } from './gen/hackstage/v1/live_pb'
 
@@ -61,7 +62,6 @@ export function VenueMap({
   const [layers, setLayers] = useState({ Zones: true, Gateways: true, Bracelets: true, Map: true })
   const [showHeat, setHeat] = useState(!!replay)
   const heat = site.eventMode || showHeat
-  const [menu, setMenu] = useState(false)
   const w = site.width * site.metresPerPx,
     h = site.height * site.metresPerPx
   const all = site.zones
@@ -295,22 +295,33 @@ export function VenueMap({
         </>
       )}
       <div className="layers glass">
-        <Tool title="Map layers" icon={Layers01Icon} active={menu} onClick={() => setMenu(!menu)} />
-        {menu && (
-          <div>
-            {(Object.keys(layers) as (keyof typeof layers)[])
-              .filter((key) => (!editing || key !== 'Bracelets') && (!replay || key !== 'Gateways'))
-              .map((key) => (
-                <label key={key}>
-                  {site.eventMode && key === 'Bracelets' ? 'Crowd' : key}
-                  <Switch
-                    checked={layers[key]}
-                    onCheckedChange={(v) => setLayers({ ...layers, [key]: v })}
-                  />
-                </label>
-              ))}
-          </div>
-        )}
+        <MapPopover
+          label="Map layers"
+          className="layerPanel"
+          trigger={
+            <Button
+              type="button"
+              aria-label="Map layers"
+              title="Map layers"
+              variant="ghost"
+              size="icon"
+            >
+              <Icon icon={Layers01Icon} />
+            </Button>
+          }
+        >
+          {(Object.keys(layers) as (keyof typeof layers)[])
+            .filter((key) => (!editing || key !== 'Bracelets') && (!replay || key !== 'Gateways'))
+            .map((key) => (
+              <label key={key}>
+                {site.eventMode && key === 'Bracelets' ? 'Crowd' : key}
+                <Switch
+                  checked={layers[key]}
+                  onCheckedChange={(v) => setLayers({ ...layers, [key]: v })}
+                />
+              </label>
+            ))}
+        </MapPopover>
       </div>
       <div className="zoom glass">
         <Tool title="Zoom in" icon={Add01Icon} onClick={() => scale(1.4)} />
