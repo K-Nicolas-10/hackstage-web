@@ -1,5 +1,5 @@
 -- name: ListPerformances :many
-SELECT p.id, p.zone_id, z.name AS stage, p.artist, p.starts_at, p.ends_at
+SELECT p.id, p.zone_id, z.name AS stage, p.artist, p.starts_at, p.ends_at, p.spotify_artist_id
 FROM performances p JOIN zones z ON z.id = p.zone_id
 ORDER BY p.starts_at, z.name;
 
@@ -7,7 +7,7 @@ ORDER BY p.starts_at, z.name;
 DELETE FROM performances;
 
 -- name: InsertPerformance :exec
-INSERT INTO performances (zone_id, artist, starts_at, ends_at) VALUES ($1, $2, $3, $4);
+INSERT INTO performances (zone_id, artist, starts_at, ends_at, spotify_artist_id) VALUES ($1, $2, $3, $4, $5);
 
 -- name: AddRecapSetMinutes :exec
 INSERT INTO recap_sets (bracelet_id, performance_id, minutes)
@@ -27,7 +27,7 @@ SELECT z.name, z.kind, r.minutes FROM recap_totals r JOIN zones z ON z.id = r.zo
 WHERE r.bracelet_id = $1 ORDER BY r.minutes DESC;
 
 -- name: RecapSets :many
-SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at, r.minutes
+SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at, r.minutes, p.spotify_artist_id
 FROM recap_sets r JOIN performances p ON p.id = r.performance_id JOIN zones z ON z.id = p.zone_id
 WHERE r.bracelet_id = $1 ORDER BY p.starts_at;
 
@@ -38,7 +38,8 @@ WHERE v.bracelet_id = $1 GROUP BY z.id ORDER BY minutes DESC;
 
 -- name: VisitSets :many
 SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at,
-    (sum(extract(epoch FROM least(coalesce(v.left_at, now()), p.ends_at) - greatest(v.entered_at, p.starts_at))) / 60)::int AS minutes
+    (sum(extract(epoch FROM least(coalesce(v.left_at, now()), p.ends_at) - greatest(v.entered_at, p.starts_at))) / 60)::int AS minutes,
+    p.spotify_artist_id
 FROM zone_visits v
 JOIN performances p ON p.zone_id = v.zone_id AND v.entered_at < p.ends_at AND coalesce(v.left_at, now()) > p.starts_at
 JOIN zones z ON z.id = p.zone_id

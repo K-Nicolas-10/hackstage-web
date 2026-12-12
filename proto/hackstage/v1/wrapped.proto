@@ -20,6 +20,7 @@ message Performance {
   string artist = 4;
   google.protobuf.Timestamp starts_at = 5;
   google.protobuf.Timestamp ends_at = 6;
+  string spotify_artist_id = 7;
 }
 
 message ListPerformancesRequest {}
@@ -63,4 +64,5 @@ message SetSeen {
   google.protobuf.Timestamp starts_at = 3;
   google.protobuf.Timestamp ends_at = 4;
   uint32 minutes = 5;
+  string spotify_artist_id = 6;
 }

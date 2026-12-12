@@ -66,11 +66,12 @@ type Gateway struct {
 }
 
 type Performance struct {
-	ID       int64
-	ZoneID   int64
-	Artist   string
-	StartsAt time.Time
-	EndsAt   time.Time
+	ID              int64
+	ZoneID          int64
+	Artist          string
+	SpotifyArtistID string
+	StartsAt        time.Time
+	EndsAt          time.Time
 }
 
 type Ping struct {

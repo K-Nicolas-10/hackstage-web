@@ -11,11 +11,11 @@ import (
 func TestParseLineup(t *testing.T) {
 	stages := map[string]int64{"main stage": 1, "horizon": 2}
 	bucharest, _ := time.LoadLocation("Europe/Bucharest")
-	rows, err := parseLineup("stage,artist,starts_at,ends_at,spotify_artist_id\nMain Stage,Azteca,2026-07-09T21:30,2026-07-09T23:00,\nhorizon, Nane ,2026-07-09T20:00:00Z,2026-07-09T21:00:00Z\n", stages, bucharest)
+	rows, err := parseLineup("stage,artist,starts_at,ends_at,spotify_artist_id\nMain Stage,Azteca,2026-07-09T21:30,2026-07-09T23:00,4Gso3d4CscCijv0lmajZWs\nhorizon, Nane ,2026-07-09T20:00:00Z,2026-07-09T21:00:00Z\n", stages, bucharest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 2 || rows[0].ZoneID != 1 || rows[1].Artist != "Nane" {
+	if len(rows) != 2 || rows[0].ZoneID != 1 || rows[1].Artist != "Nane" || rows[0].SpotifyArtistID != "4Gso3d4CscCijv0lmajZWs" {
 		t.Fatalf("rows = %+v", rows)
 	}
 	if got := rows[0].StartsAt.UTC().Format(time.RFC3339); got != "2026-07-09T18:30:00Z" {
@@ -29,6 +29,7 @@ func TestParseLineupRejects(t *testing.T) {
 		"ends first":    "Horizon,Azteca,2026-07-09T23:30,2026-07-09T23:00",
 		"bad time":      "Horizon,Azteca,9pm,10pm",
 		"empty":         "stage,artist,starts_at,ends_at\n",
+		"bad spotify":   "Horizon,Azteca,2026-07-09T21:30,2026-07-09T23:00,https://open.spotify.com",
 	} {
 		if _, err := parseLineup(text, map[string]int64{"horizon": 2}, time.UTC); err == nil {
 			t.Errorf("%s: accepted", name)

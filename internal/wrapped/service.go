@@ -29,7 +29,10 @@ const maxCSV = 256 << 10
 // minCrowd matches privacy.Minimum. Importing privacy here would create an import cycle.
 const minCrowd = 5
 
-var validCode = regexp.MustCompile(`^[A-Z0-9]{10}$`)
+var (
+	validCode    = regexp.MustCompile(`^[A-Z0-9]{10}$`)
+	validSpotify = regexp.MustCompile(`^([0-9A-Za-z]{22})?$`)
+)
 
 type Service struct {
 	pool  *pgxpool.Pool
@@ -50,7 +53,7 @@ func (s *Service) ListPerformances(ctx context.Context, _ *v1.ListPerformancesRe
 	for _, r := range rows {
 		out.Performances = append(out.Performances, &v1.Performance{
 			Id: r.ID, ZoneId: r.ZoneID, Stage: r.Stage, Artist: r.Artist,
-			StartsAt: timestamppb.New(r.StartsAt), EndsAt: timestamppb.New(r.EndsAt),
+			StartsAt: timestamppb.New(r.StartsAt), EndsAt: timestamppb.New(r.EndsAt), SpotifyArtistId: r.SpotifyArtistID,
 		})
 	}
 	return out, nil
@@ -104,7 +107,7 @@ func (s *Service) ImportPerformances(ctx context.Context, r *v1.ImportPerformanc
 	return &v1.ImportPerformancesResponse{Imported: n}, nil
 }
 
-// parseLineup reads stage,artist,starts_at,ends_at rows. Extra columns such as spotify_artist_id are ignored.
+// parseLineup reads stage,artist,starts_at,ends_at[,spotify_artist_id] rows.
 func parseLineup(text string, stages map[string]int64, loc *time.Location) ([]database.InsertPerformanceParams, error) {
 	reader := csv.NewReader(strings.NewReader(text))
 	reader.FieldsPerRecord = -1
@@ -139,7 +142,14 @@ func parseLineup(text string, stages map[string]int64, loc *time.Location) ([]da
 		case !end.After(start):
 			return nil, fmt.Errorf("Line %d: the set must end after it starts", line)
 		}
-		out = append(out, database.InsertPerformanceParams{ZoneID: zone, Artist: artist, StartsAt: start, EndsAt: end})
+		spotify := ""
+		if len(rec) > 4 {
+			spotify = strings.TrimSpace(rec[4])
+		}
+		if !validSpotify.MatchString(spotify) {
+			return nil, fmt.Errorf("Line %d: spotify_artist_id must be the 22-character ID from the artist link", line)
+		}
+		out = append(out, database.InsertPerformanceParams{ZoneID: zone, Artist: artist, StartsAt: start, EndsAt: end, SpotifyArtistID: spotify})
 	}
 	if len(out) == 0 {
 		return nil, errors.New("The CSV has no sets")
@@ -196,7 +206,7 @@ func (s *Service) GetWrapped(ctx context.Context, r *v1.GetWrappedRequest) (*v1.
 				continue
 			}
 			set := &v1.SetSeen{
-				Artist: p.Artist, Stage: p.Stage, Minutes: uint32(p.Minutes),
+				Artist: p.Artist, Stage: p.Stage, Minutes: uint32(p.Minutes), SpotifyArtistId: p.SpotifyArtistID,
 				StartsAt: timestamppb.New(p.StartsAt), EndsAt: timestamppb.New(p.EndsAt),
 			}
 			out.Night = append(out.Night, set)

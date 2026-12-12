@@ -75,14 +75,15 @@ func (q *Queries) ClearPerformances(ctx context.Context) error {
 }
 
 const insertPerformance = `-- name: InsertPerformance :exec
-INSERT INTO performances (zone_id, artist, starts_at, ends_at) VALUES ($1, $2, $3, $4)
+INSERT INTO performances (zone_id, artist, starts_at, ends_at, spotify_artist_id) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertPerformanceParams struct {
-	ZoneID   int64
-	Artist   string
-	StartsAt time.Time
-	EndsAt   time.Time
+	ZoneID          int64
+	Artist          string
+	StartsAt        time.Time
+	EndsAt          time.Time
+	SpotifyArtistID string
 }
 
 func (q *Queries) InsertPerformance(ctx context.Context, arg InsertPerformanceParams) error {
@@ -91,23 +92,25 @@ func (q *Queries) InsertPerformance(ctx context.Context, arg InsertPerformancePa
 		arg.Artist,
 		arg.StartsAt,
 		arg.EndsAt,
+		arg.SpotifyArtistID,
 	)
 	return err
 }
 
 const listPerformances = `-- name: ListPerformances :many
-SELECT p.id, p.zone_id, z.name AS stage, p.artist, p.starts_at, p.ends_at
+SELECT p.id, p.zone_id, z.name AS stage, p.artist, p.starts_at, p.ends_at, p.spotify_artist_id
 FROM performances p JOIN zones z ON z.id = p.zone_id
 ORDER BY p.starts_at, z.name
 `
 
 type ListPerformancesRow struct {
-	ID       int64
-	ZoneID   int64
-	Stage    string
-	Artist   string
-	StartsAt time.Time
-	EndsAt   time.Time
+	ID              int64
+	ZoneID          int64
+	Stage           string
+	Artist          string
+	StartsAt        time.Time
+	EndsAt          time.Time
+	SpotifyArtistID string
 }
 
 func (q *Queries) ListPerformances(ctx context.Context) ([]ListPerformancesRow, error) {
@@ -126,6 +129,7 @@ func (q *Queries) ListPerformances(ctx context.Context) ([]ListPerformancesRow, 
 			&i.Artist,
 			&i.StartsAt,
 			&i.EndsAt,
+			&i.SpotifyArtistID,
 		); err != nil {
 			return nil, err
 		}
@@ -138,17 +142,18 @@ func (q *Queries) ListPerformances(ctx context.Context) ([]ListPerformancesRow, 
 }
 
 const recapSets = `-- name: RecapSets :many
-SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at, r.minutes
+SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at, r.minutes, p.spotify_artist_id
 FROM recap_sets r JOIN performances p ON p.id = r.performance_id JOIN zones z ON z.id = p.zone_id
 WHERE r.bracelet_id = $1 ORDER BY p.starts_at
 `
 
 type RecapSetsRow struct {
-	Artist   string
-	Stage    string
-	StartsAt time.Time
-	EndsAt   time.Time
-	Minutes  int32
+	Artist          string
+	Stage           string
+	StartsAt        time.Time
+	EndsAt          time.Time
+	Minutes         int32
+	SpotifyArtistID string
 }
 
 func (q *Queries) RecapSets(ctx context.Context, braceletID int64) ([]RecapSetsRow, error) {
@@ -166,6 +171,7 @@ func (q *Queries) RecapSets(ctx context.Context, braceletID int64) ([]RecapSetsR
 			&i.StartsAt,
 			&i.EndsAt,
 			&i.Minutes,
+			&i.SpotifyArtistID,
 		); err != nil {
 			return nil, err
 		}
@@ -234,7 +240,8 @@ func (q *Queries) RecapZones(ctx context.Context, braceletID int64) ([]RecapZone
 
 const visitSets = `-- name: VisitSets :many
 SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at,
-    (sum(extract(epoch FROM least(coalesce(v.left_at, now()), p.ends_at) - greatest(v.entered_at, p.starts_at))) / 60)::int AS minutes
+    (sum(extract(epoch FROM least(coalesce(v.left_at, now()), p.ends_at) - greatest(v.entered_at, p.starts_at))) / 60)::int AS minutes,
+    p.spotify_artist_id
 FROM zone_visits v
 JOIN performances p ON p.zone_id = v.zone_id AND v.entered_at < p.ends_at AND coalesce(v.left_at, now()) > p.starts_at
 JOIN zones z ON z.id = p.zone_id
@@ -242,11 +249,12 @@ WHERE v.bracelet_id = $1 GROUP BY p.id, z.name ORDER BY p.starts_at
 `
 
 type VisitSetsRow struct {
-	Artist   string
-	Stage    string
-	StartsAt time.Time
-	EndsAt   time.Time
-	Minutes  int32
+	Artist          string
+	Stage           string
+	StartsAt        time.Time
+	EndsAt          time.Time
+	Minutes         int32
+	SpotifyArtistID string
 }
 
 func (q *Queries) VisitSets(ctx context.Context, braceletID int64) ([]VisitSetsRow, error) {
@@ -264,6 +272,7 @@ func (q *Queries) VisitSets(ctx context.Context, braceletID int64) ([]VisitSetsR
 			&i.StartsAt,
 			&i.EndsAt,
 			&i.Minutes,
+			&i.SpotifyArtistID,
 		); err != nil {
 			return nil, err
 		}

@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ParticipationRouteImport } from './routes/participation'
 import { Route as ReplayRouteImport } from './routes/replay'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as WrappedIndexRouteImport } from './routes/wrapped.index'
 import { Route as WrappedCodeRouteImport } from './routes/wrapped.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WrappedIndexRoute = WrappedIndexRouteImport.update({
+  id: '/wrapped/',
+  path: '/wrapped/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WrappedCodeRoute = WrappedCodeRouteImport.update({
   id: '/wrapped/$code',
   path: '/wrapped/$code',
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/replay': typeof ReplayRoute
   '/setup': typeof SetupRoute
   '/wrapped/$code': typeof WrappedCodeRoute
+  '/wrapped/': typeof WrappedIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/replay': typeof ReplayRoute
   '/setup': typeof SetupRoute
   '/wrapped/$code': typeof WrappedCodeRoute
+  '/wrapped': typeof WrappedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/replay': typeof ReplayRoute
   '/setup': typeof SetupRoute
   '/wrapped/$code': typeof WrappedCodeRoute
+  '/wrapped/': typeof WrappedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/replay'
     | '/setup'
     | '/wrapped/$code'
+    | '/wrapped/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/replay'
     | '/setup'
     | '/wrapped/$code'
+    | '/wrapped'
   id:
     | '__root__'
     | '/'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/replay'
     | '/setup'
     | '/wrapped/$code'
+    | '/wrapped/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   ReplayRoute: typeof ReplayRoute
   SetupRoute: typeof SetupRoute
   WrappedCodeRoute: typeof WrappedCodeRoute
+  WrappedIndexRoute: typeof WrappedIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wrapped/': {
+      id: '/wrapped/'
+      path: '/wrapped'
+      fullPath: '/wrapped/'
+      preLoaderRoute: typeof WrappedIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wrapped/$code': {
       id: '/wrapped/$code'
       path: '/wrapped/$code'
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReplayRoute: ReplayRoute,
   SetupRoute: SetupRoute,
   WrappedCodeRoute: WrappedCodeRoute,
+  WrappedIndexRoute: WrappedIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

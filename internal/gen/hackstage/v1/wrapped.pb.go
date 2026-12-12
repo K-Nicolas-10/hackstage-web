@@ -23,15 +23,16 @@ const (
 )
 
 type Performance struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	ZoneId        int64                  `protobuf:"varint,2,opt,name=zone_id,json=zoneId,proto3" json:"zone_id,omitempty"`
-	Stage         string                 `protobuf:"bytes,3,opt,name=stage,proto3" json:"stage,omitempty"`
-	Artist        string                 `protobuf:"bytes,4,opt,name=artist,proto3" json:"artist,omitempty"`
-	StartsAt      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	EndsAt        *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ZoneId          int64                  `protobuf:"varint,2,opt,name=zone_id,json=zoneId,proto3" json:"zone_id,omitempty"`
+	Stage           string                 `protobuf:"bytes,3,opt,name=stage,proto3" json:"stage,omitempty"`
+	Artist          string                 `protobuf:"bytes,4,opt,name=artist,proto3" json:"artist,omitempty"`
+	StartsAt        *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	EndsAt          *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	SpotifyArtistId string                 `protobuf:"bytes,7,opt,name=spotify_artist_id,json=spotifyArtistId,proto3" json:"spotify_artist_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Performance) Reset() {
@@ -104,6 +105,13 @@ func (x *Performance) GetEndsAt() *timestamppb.Timestamp {
 		return x.EndsAt
 	}
 	return nil
+}
+
+func (x *Performance) GetSpotifyArtistId() string {
+	if x != nil {
+		return x.SpotifyArtistId
+	}
+	return ""
 }
 
 type ListPerformancesRequest struct {
@@ -518,14 +526,15 @@ func (x *ZoneMinutes) GetMinutes() uint32 {
 }
 
 type SetSeen struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Artist        string                 `protobuf:"bytes,1,opt,name=artist,proto3" json:"artist,omitempty"`
-	Stage         string                 `protobuf:"bytes,2,opt,name=stage,proto3" json:"stage,omitempty"`
-	StartsAt      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	EndsAt        *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
-	Minutes       uint32                 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Artist          string                 `protobuf:"bytes,1,opt,name=artist,proto3" json:"artist,omitempty"`
+	Stage           string                 `protobuf:"bytes,2,opt,name=stage,proto3" json:"stage,omitempty"`
+	StartsAt        *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	EndsAt          *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	Minutes         uint32                 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	SpotifyArtistId string                 `protobuf:"bytes,6,opt,name=spotify_artist_id,json=spotifyArtistId,proto3" json:"spotify_artist_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *SetSeen) Reset() {
@@ -593,18 +602,26 @@ func (x *SetSeen) GetMinutes() uint32 {
 	return 0
 }
 
+func (x *SetSeen) GetSpotifyArtistId() string {
+	if x != nil {
+		return x.SpotifyArtistId
+	}
+	return ""
+}
+
 var File_hackstage_v1_wrapped_proto protoreflect.FileDescriptor
 
 const file_hackstage_v1_wrapped_proto_rawDesc = "" +
 	"\n" +
-	"\x1ahackstage/v1/wrapped.proto\x12\fhackstage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd2\x01\n" +
+	"\x1ahackstage/v1/wrapped.proto\x12\fhackstage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfe\x01\n" +
 	"\vPerformance\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\azone_id\x18\x02 \x01(\x03R\x06zoneId\x12\x14\n" +
 	"\x05stage\x18\x03 \x01(\tR\x05stage\x12\x16\n" +
 	"\x06artist\x18\x04 \x01(\tR\x06artist\x127\n" +
 	"\tstarts_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
-	"\aends_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\"\x19\n" +
+	"\aends_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12*\n" +
+	"\x11spotify_artist_id\x18\a \x01(\tR\x0fspotifyArtistId\"\x19\n" +
 	"\x17ListPerformancesRequest\"Y\n" +
 	"\x18ListPerformancesResponse\x12=\n" +
 	"\fperformances\x18\x01 \x03(\v2\x19.hackstage.v1.PerformanceR\fperformances\"-\n" +
@@ -629,13 +646,14 @@ const file_hackstage_v1_wrapped_proto_rawDesc = "" +
 	"\vZoneMinutes\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
-	"\aminutes\x18\x03 \x01(\rR\aminutes\"\xbf\x01\n" +
+	"\aminutes\x18\x03 \x01(\rR\aminutes\"\xeb\x01\n" +
 	"\aSetSeen\x12\x16\n" +
 	"\x06artist\x18\x01 \x01(\tR\x06artist\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x127\n" +
 	"\tstarts_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
 	"\aends_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x18\n" +
-	"\aminutes\x18\x05 \x01(\rR\aminutes2\xdf\x01\n" +
+	"\aminutes\x18\x05 \x01(\rR\aminutes\x12*\n" +
+	"\x11spotify_artist_id\x18\x06 \x01(\tR\x0fspotifyArtistId2\xdf\x01\n" +
 	"\rLineupService\x12c\n" +
 	"\x10ListPerformances\x12%.hackstage.v1.ListPerformancesRequest\x1a&.hackstage.v1.ListPerformancesResponse\"\x00\x12i\n" +
 	"\x12ImportPerformances\x12'.hackstage.v1.ImportPerformancesRequest\x1a(.hackstage.v1.ImportPerformancesResponse\"\x002c\n" +

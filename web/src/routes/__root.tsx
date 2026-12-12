@@ -18,14 +18,14 @@ function Root() {
   const path = useLocation({ select: (l) => l.pathname })
   const user = useQuery({
     ...userOptions,
-    enabled: path != '/login' && !path.startsWith('/wrapped/'),
+    enabled: path != '/login' && !/^\/wrapped(\/|$)/.test(path),
     refetchInterval: 60000,
   })
   const logout = useMutation({
     mutationFn: () => auth.logout({}),
     onSuccess: () => location.replace('/login'),
   })
-  if (path === '/login' || path.startsWith('/wrapped/')) return <Outlet />
+  if (path === '/login' || /^\/wrapped(\/|$)/.test(path)) return <Outlet />
   if (!user.data)
     return <div className="center">{user.error ? message(user.error) : 'Connecting…'}</div>
   const admin = user.data.role === 'admin'

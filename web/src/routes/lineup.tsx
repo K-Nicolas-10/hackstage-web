@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 
 export const Route = createFileRoute('/lineup')({ component: Lineup })
 
-const sample = `stage,artist,starts_at,ends_at
-Main Stage,Travis Scott,2026-07-09T23:30,2026-07-10T01:00`
+const sample = `stage,artist,starts_at,ends_at,spotify_artist_id
+Main Stage,Playboi Carti,2026-07-09T23:30,2026-07-10T01:00,699OTQXzgjhIYAHMy9RyPD`
 const ms = (t?: Timestamp) => (t ? timestampMs(t) : 0)
 const clock = (t?: Timestamp) =>
   new Date(ms(t)).toLocaleString([], {
@@ -98,7 +98,8 @@ function Lineup() {
             />
             <p id="lineup-format" className="muted">
               Stage names must match the zones in site setup. Times without an offset use the
-              festival's time zone. A spotify_artist_id column is accepted and ignored.
+              festival's time zone. An optional spotify_artist_id column adds a player to each
+              attendee's top three.
             </p>
             <div className="lineupActions">
               <label className="lineupFile">
