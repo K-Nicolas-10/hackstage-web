@@ -213,17 +213,6 @@ function Live() {
         )}
         <section className="canvas">
           <VenueMap site={site} frame={frame} selected={selected} onSelect={choose} />
-          <div className="legend glass">
-            <span>Capacity</span>
-            <i />
-            Under 80%
-            <i />
-            80–99%
-            <i />
-            100%+
-            <i />
-            Unset
-          </div>
           {(zone || gateway) && (
             <motion.section
               className="details glass"

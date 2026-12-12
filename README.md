@@ -10,6 +10,20 @@ The simulator sends 100 bracelets through nine gateways. Zone counts start after
 
 The demo uses last year's map. The scale of 0.15 m per pixel, zone names, boundaries, capacities and gateway positions are illustrative. In Setup, upload a map, select two points a known distance apart, then save the distance before placing equipment. Changing scale keeps stored coordinates in metres. The live engine reads edits each tick. The simulator loads its layout at startup.
 
+## Replay and density
+
+Open **Replay** to scrub eight hours of history in the festival time zone. The bars show peak tracked bracelet counts for each interval. Click or drag the timeline to seek, or use the arrow keys on the slider to step ten seconds. Play at 1×, 10×, 30×, 60× or 100×. Use the date arrows for older recordings and refresh for new data.
+
+Switch between **Dots** and **Heatmap** on either map. The heatmap adds nearby bracelet signals with a four-metre Gaussian spread. Its colours show relative concentration. Zone labels show recorded counts against current capacities. Replay uses the current map and boundaries. It omits gateway health because the database only stores the latest status.
+
+`make demo` seeds eight hours of arrivals, changing stage audiences and departures before live tracking starts. To seed a separate simulator database, run the following after provisioning and before starting live simulation.
+
+```sh
+make simulate ARGS="seed -hours 8 -seed 42"
+```
+
+Use the same `-scenario` and `-secrets` arguments as provisioning or add `-site` for the configured database map. Seeding writes synthetic positions every ten seconds and closed zone visits in one transaction. It rejects mismatched bracelet keys and overlapping history. The seed controls movement. The recording ends at the most recent ten-second boundary.
+
 ## Quick start
 
 ```sh
@@ -100,6 +114,7 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `internal/geo` | Points and polygons in site metres |
 | `internal/ingest` | `IngestService`: validates batches, resolves tags, stores sightings |
 | `internal/gen` | Generated protobuf and Connect code |
+| `internal/history` | Recorded range, sampled positions and attendance for replay |
 | `internal/live` | `LiveService.Watch`: fans engine snapshots out to streams |
 | `internal/ping` | Example `PingService` handler |
 | `web/` | Vite+, React, TanStack Router, Query and Form, shadcn/ui, Hugeicons and Connect-ES |

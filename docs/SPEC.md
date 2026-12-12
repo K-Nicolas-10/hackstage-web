@@ -161,7 +161,7 @@ Sketch only. Final shapes live in `proto/hackstage/v1/`.
 | `GatewayService` | `ListGateways`, `CreateGateway` (returns token once), `UpdateGateway`, `RotateToken`, `DeleteGateway`, `Calibrate` | viewer read, admin write |
 | `ZoneService` | `ListZones`, `CreateZone`, `UpdateZone`, `DeleteZone` | viewer read, admin write |
 | `LiveService` | `Watch` (server stream, 1 snapshot/s: zone counts, bracelet dots, gateway health; open alerts arrive in milestone 4) | viewer |
-| `HistoryService` | `GetFrames(from, to, step)` for replay | viewer |
+| `HistoryService` | `GetRange`, `GetFrames(from, to, step)`, `GetActivity` for replay | viewer |
 | `AnalyticsService` | `GetZoneStats(from, to)` (footfall, unique visitors, median dwell), `GetFlows(from, to)` (zone→zone counts) | viewer |
 | `BraceletService` | `ListBracelets`, `RegisterBracelets` (generates claim codes), `GetTrail` | admin |
 | `LineupService` | `ListPerformances`, `ImportPerformances` (CSV), `UpdatePerformance` | viewer read, admin write |
@@ -183,7 +183,7 @@ The auth interceptor gains two exceptions. Ingest RPCs check gateway tokens. Wra
 - Unique visitors per zone per day.
 - Dwell: median and p90 visit length per zone.
 - Flows: count of transitions from zone A to zone B, where the next visit starts within 5 min of leaving A. Shown as a Sankey per selected window.
-- Replay: frames from `positions` at the chosen step (default 10 s). The slider plays them back at 1×, 10×, or 60×.
+- Replay: frames from `positions` at the chosen step (default 10 s). The slider plays them back at 1×, 10×, 30×, 60× or 100×. Both maps offer dots and a density heatmap.
 
 ## Festival Wrapped
 
