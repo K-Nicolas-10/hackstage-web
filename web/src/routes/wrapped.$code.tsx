@@ -1,10 +1,11 @@
 import { sampleEnergy, type Energy } from '@/energy/sample'
+import { liveEnergy } from '@/energy/live'
 import { Reveal } from '@/energy/Reveal'
 import { VideoAction } from '@/energy/VideoAction'
 import '@/wrapped/story.css'
 import '@fontsource/anton'
 import '@fontsource-variable/montserrat'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { timestampMs, type Timestamp } from '@bufbuild/protobuf/wkt'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -27,7 +28,7 @@ import { drawCard, shareCard, shareInvite } from '@/wrapped/card'
 import { Contours, Tri, Mascot, RecordArt } from '@/wrapped/art'
 
 export const Route = createFileRoute('/wrapped/$code')({
-  component: Wrapped,
+  component: () => <Wrapped />,
   validateSearch: (s: Record<string, unknown>): { with?: string } =>
     typeof s.with === 'string' ? { with: s.with } : {},
 })
@@ -53,9 +54,11 @@ const recapQuery = (code: string) => ({
 
 type Slide = { id: string; body: ReactNode; ms?: number; hold?: boolean }
 
-function Wrapped() {
-  const { code } = Route.useParams()
-  const friendCode = Route.useSearch().with
+// Wrapped also serves /wrapped/$code/energy, which fills the energy slides from the bracelet.
+// That page stays separate because few bracelets may record enough energy.
+export function Wrapped({ live = false }: { live?: boolean }) {
+  const { code } = useParams({ strict: false }) as { code: string }
+  const friendCode = (useSearch({ strict: false }) as { with?: string }).with
   const recap = useQuery(recapQuery(code))
   const friend = useQuery({
     ...recapQuery(friendCode ?? ''),
@@ -64,7 +67,13 @@ function Wrapped() {
   return (
     <main className="wrapped">
       {recap.data ? (
-        <Story d={recap.data} code={code} friend={friend.data} friendError={friend.error} />
+        <Story
+          d={recap.data}
+          code={code}
+          friend={friend.data}
+          friendError={friend.error}
+          live={live}
+        />
       ) : (
         <div className="wStory">
           <Contours shift={0} />
@@ -83,8 +92,9 @@ function Story(props: {
   code: string
   friend?: GetWrappedResponse
   friendError: unknown
+  live: boolean
 }) {
-  const energy = sampleEnergy(props.code, props.d)
+  const energy = props.live ? liveEnergy(props.d) : sampleEnergy(props.code, props.d)
   useQuery(cardQuery(props.d, energy))
   const [guess, setGuess] = useState<string>()
   const [index, setIndex] = useState(0)
@@ -170,7 +180,7 @@ function Story(props: {
             )
           })}
         </nav>
-        {energy && (
+        {energy && !props.live && (
           <a className="wDemoLink" href="/live">
             Crowd map · Demo ↗
           </a>
@@ -198,7 +208,7 @@ function Story(props: {
         <div className="wStamp">
           <span>
             {props.d.festival}
-            {energy && ' · Demo'}
+            {energy && (props.live ? ' · Energy beta' : ' · Demo')}
           </span>
           <span>
             {String(index + 1).padStart(2, '0')} / {slides.length}

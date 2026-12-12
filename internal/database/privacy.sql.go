@@ -12,39 +12,40 @@ import (
 
 const addRecapMinutes = `-- name: AddRecapMinutes :exec
 WITH participant AS (
-    SELECT id FROM bracelets WHERE id = $3 AND participation='wrapped' AND decided_at = $4 FOR UPDATE
+    SELECT id FROM bracelets WHERE id = $4 AND participation='wrapped' AND decided_at = $5 FOR UPDATE
 ), slot AS (
     INSERT INTO recap_energy(bracelet_id, slot_at, zone_id, energy, minutes)
-    SELECT id, $5::timestamptz, $1::bigint, $6::int, 1 FROM participant
+    SELECT id, $6::timestamptz, $1::bigint, $3::int, 1 FROM participant
     ON CONFLICT (bracelet_id, slot_at) DO UPDATE SET
         zone_id=excluded.zone_id,
         energy=recap_energy.energy+excluded.energy,
         minutes=recap_energy.minutes+1
 )
-INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes)
-SELECT id, $1::bigint, 1, $2::int FROM participant
+INSERT INTO recap_totals(bracelet_id, zone_id, minutes, energetic_minutes, energy)
+SELECT id, $1::bigint, 1, $2::int, $3::int FROM participant
 ON CONFLICT (bracelet_id,zone_id) DO UPDATE SET
     minutes=recap_totals.minutes+excluded.minutes,
-    energetic_minutes=recap_totals.energetic_minutes+excluded.energetic_minutes
+    energetic_minutes=recap_totals.energetic_minutes+excluded.energetic_minutes,
+    energy=recap_totals.energy+excluded.energy
 `
 
 type AddRecapMinutesParams struct {
 	ZoneID     int64
 	Energetic  int32
+	Energy     int32
 	BraceletID int64
 	Decision   *time.Time
 	SlotAt     time.Time
-	Energy     int32
 }
 
 func (q *Queries) AddRecapMinutes(ctx context.Context, arg AddRecapMinutesParams) error {
 	_, err := q.db.Exec(ctx, addRecapMinutes,
 		arg.ZoneID,
 		arg.Energetic,
+		arg.Energy,
 		arg.BraceletID,
 		arg.Decision,
 		arg.SlotAt,
-		arg.Energy,
 	)
 	return err
 }

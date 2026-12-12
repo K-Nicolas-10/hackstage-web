@@ -20,9 +20,9 @@ export function Reveal({ energy: e, peak }: { energy: Energy; peak: boolean }) {
           ))}
         </div>
         <figcaption>
-          <span>18:00</span>
+          <span>{e.from}</span>
           <span>{e.window}</span>
-          <span>00:00</span>
+          <span>{e.to}</span>
         </figcaption>
       </figure>
       {peak ? (

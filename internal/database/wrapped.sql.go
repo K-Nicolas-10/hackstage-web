@@ -11,14 +11,17 @@ import (
 )
 
 const addRecapSetMinutes = `-- name: AddRecapSetMinutes :exec
-INSERT INTO recap_sets (bracelet_id, performance_id, minutes)
-SELECT b.id, p.id, 1
-FROM bracelets b JOIN performances p ON p.zone_id = $1::bigint AND p.starts_at <= $2::timestamptz AND p.ends_at > $2::timestamptz
-WHERE b.id = $3 AND b.participation = 'wrapped' AND b.decided_at = $4
-ON CONFLICT (bracelet_id, performance_id) DO UPDATE SET minutes = recap_sets.minutes + excluded.minutes
+INSERT INTO recap_sets (bracelet_id, performance_id, minutes, energy)
+SELECT b.id, p.id, 1, $1::int
+FROM bracelets b JOIN performances p ON p.zone_id = $2::bigint AND p.starts_at <= $3::timestamptz AND p.ends_at > $3::timestamptz
+WHERE b.id = $4 AND b.participation = 'wrapped' AND b.decided_at = $5
+ON CONFLICT (bracelet_id, performance_id) DO UPDATE SET
+    minutes = recap_sets.minutes + excluded.minutes,
+    energy = recap_sets.energy + excluded.energy
 `
 
 type AddRecapSetMinutesParams struct {
+	Energy     int32
 	ZoneID     int64
 	At         time.Time
 	BraceletID int64
@@ -27,6 +30,7 @@ type AddRecapSetMinutesParams struct {
 
 func (q *Queries) AddRecapSetMinutes(ctx context.Context, arg AddRecapSetMinutesParams) error {
 	_, err := q.db.Exec(ctx, addRecapSetMinutes,
+		arg.Energy,
 		arg.ZoneID,
 		arg.At,
 		arg.BraceletID,
@@ -141,8 +145,47 @@ func (q *Queries) ListPerformances(ctx context.Context) ([]ListPerformancesRow, 
 	return items, nil
 }
 
+const recapEnergySlots = `-- name: RecapEnergySlots :many
+SELECT r.slot_at, z.name AS stage, r.energy, r.minutes
+FROM recap_energy r JOIN zones z ON z.id = r.zone_id
+WHERE r.bracelet_id = $1 AND r.minutes > 0 ORDER BY r.slot_at
+`
+
+type RecapEnergySlotsRow struct {
+	SlotAt  time.Time
+	Stage   string
+	Energy  int32
+	Minutes int32
+}
+
+func (q *Queries) RecapEnergySlots(ctx context.Context, braceletID int64) ([]RecapEnergySlotsRow, error) {
+	rows, err := q.db.Query(ctx, recapEnergySlots, braceletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecapEnergySlotsRow{}
+	for rows.Next() {
+		var i RecapEnergySlotsRow
+		if err := rows.Scan(
+			&i.SlotAt,
+			&i.Stage,
+			&i.Energy,
+			&i.Minutes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recapSets = `-- name: RecapSets :many
-SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at, r.minutes, p.spotify_artist_id
+SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at, r.minutes, p.spotify_artist_id,
+    (r.energy / greatest(r.minutes, 1))::int AS energy
 FROM recap_sets r JOIN performances p ON p.id = r.performance_id JOIN zones z ON z.id = p.zone_id
 WHERE r.bracelet_id = $1 ORDER BY p.starts_at
 `
@@ -154,6 +197,7 @@ type RecapSetsRow struct {
 	EndsAt          time.Time
 	Minutes         int32
 	SpotifyArtistID string
+	Energy          int32
 }
 
 func (q *Queries) RecapSets(ctx context.Context, braceletID int64) ([]RecapSetsRow, error) {
@@ -172,6 +216,7 @@ func (q *Queries) RecapSets(ctx context.Context, braceletID int64) ([]RecapSetsR
 			&i.EndsAt,
 			&i.Minutes,
 			&i.SpotifyArtistID,
+			&i.Energy,
 		); err != nil {
 			return nil, err
 		}
@@ -208,14 +253,16 @@ func (q *Queries) RecapZoneShare(ctx context.Context, arg RecapZoneShareParams) 
 }
 
 const recapZones = `-- name: RecapZones :many
-SELECT z.name, z.kind, r.minutes FROM recap_totals r JOIN zones z ON z.id = r.zone_id
+SELECT z.name, z.kind, r.minutes, (r.energy / greatest(r.minutes, 1))::int AS energy, r.energetic_minutes FROM recap_totals r JOIN zones z ON z.id = r.zone_id
 WHERE r.bracelet_id = $1 ORDER BY r.minutes DESC
 `
 
 type RecapZonesRow struct {
-	Name    string
-	Kind    string
-	Minutes int32
+	Name             string
+	Kind             string
+	Minutes          int32
+	Energy           int32
+	EnergeticMinutes int32
 }
 
 func (q *Queries) RecapZones(ctx context.Context, braceletID int64) ([]RecapZonesRow, error) {
@@ -227,7 +274,48 @@ func (q *Queries) RecapZones(ctx context.Context, braceletID int64) ([]RecapZone
 	items := []RecapZonesRow{}
 	for rows.Next() {
 		var i RecapZonesRow
-		if err := rows.Scan(&i.Name, &i.Kind, &i.Minutes); err != nil {
+		if err := rows.Scan(
+			&i.Name,
+			&i.Kind,
+			&i.Minutes,
+			&i.Energy,
+			&i.EnergeticMinutes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const visitEnergySlots = `-- name: VisitEnergySlots :many
+SELECT s.slot_at::timestamptz AS slot_at, z.name AS stage,
+    (extract(epoch FROM least(coalesce(v.left_at, now()), s.slot_at + interval '5 minutes') - greatest(v.entered_at, s.slot_at)) / 60)::int AS minutes
+FROM zone_visits v JOIN zones z ON z.id = v.zone_id
+CROSS JOIN LATERAL generate_series(date_bin('5 minutes', v.entered_at, timestamptz '2000-01-01 00:00:00+00'), coalesce(v.left_at, now()), interval '5 minutes') AS s(slot_at)
+WHERE v.bracelet_id = $1 ORDER BY s.slot_at
+`
+
+type VisitEnergySlotsRow struct {
+	SlotAt  time.Time
+	Stage   string
+	Minutes int32
+}
+
+// VisitEnergySlots cuts simulated visits into the five-minute slots that event mode records.
+func (q *Queries) VisitEnergySlots(ctx context.Context, braceletID int64) ([]VisitEnergySlotsRow, error) {
+	rows, err := q.db.Query(ctx, visitEnergySlots, braceletID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []VisitEnergySlotsRow{}
+	for rows.Next() {
+		var i VisitEnergySlotsRow
+		if err := rows.Scan(&i.SlotAt, &i.Stage, &i.Minutes); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -241,7 +329,7 @@ func (q *Queries) RecapZones(ctx context.Context, braceletID int64) ([]RecapZone
 const visitSets = `-- name: VisitSets :many
 SELECT p.artist, z.name AS stage, p.starts_at, p.ends_at,
     (sum(extract(epoch FROM least(coalesce(v.left_at, now()), p.ends_at) - greatest(v.entered_at, p.starts_at))) / 60)::int AS minutes,
-    p.spotify_artist_id
+    p.spotify_artist_id, 0::int AS energy
 FROM zone_visits v
 JOIN performances p ON p.zone_id = v.zone_id AND v.entered_at < p.ends_at AND coalesce(v.left_at, now()) > p.starts_at
 JOIN zones z ON z.id = p.zone_id
@@ -255,6 +343,7 @@ type VisitSetsRow struct {
 	EndsAt          time.Time
 	Minutes         int32
 	SpotifyArtistID string
+	Energy          int32
 }
 
 func (q *Queries) VisitSets(ctx context.Context, braceletID int64) ([]VisitSetsRow, error) {
@@ -273,6 +362,7 @@ func (q *Queries) VisitSets(ctx context.Context, braceletID int64) ([]VisitSetsR
 			&i.EndsAt,
 			&i.Minutes,
 			&i.SpotifyArtistID,
+			&i.Energy,
 		); err != nil {
 			return nil, err
 		}
@@ -313,15 +403,18 @@ func (q *Queries) VisitZoneShare(ctx context.Context, arg VisitZoneShareParams) 
 }
 
 const visitZones = `-- name: VisitZones :many
-SELECT z.name, z.kind, (sum(extract(epoch FROM coalesce(v.left_at, now()) - v.entered_at)) / 60)::int AS minutes
+SELECT z.name, z.kind, (sum(extract(epoch FROM coalesce(v.left_at, now()) - v.entered_at)) / 60)::int AS minutes,
+    0::int AS energy, 0::int AS energetic_minutes
 FROM zone_visits v JOIN zones z ON z.id = v.zone_id
 WHERE v.bracelet_id = $1 GROUP BY z.id ORDER BY minutes DESC
 `
 
 type VisitZonesRow struct {
-	Name    string
-	Kind    string
-	Minutes int32
+	Name             string
+	Kind             string
+	Minutes          int32
+	Energy           int32
+	EnergeticMinutes int32
 }
 
 func (q *Queries) VisitZones(ctx context.Context, braceletID int64) ([]VisitZonesRow, error) {
@@ -333,7 +426,13 @@ func (q *Queries) VisitZones(ctx context.Context, braceletID int64) ([]VisitZone
 	items := []VisitZonesRow{}
 	for rows.Next() {
 		var i VisitZonesRow
-		if err := rows.Scan(&i.Name, &i.Kind, &i.Minutes); err != nil {
+		if err := rows.Scan(
+			&i.Name,
+			&i.Kind,
+			&i.Minutes,
+			&i.Energy,
+			&i.EnergeticMinutes,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

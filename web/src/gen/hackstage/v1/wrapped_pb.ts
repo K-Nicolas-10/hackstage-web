@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file hackstage/v1/wrapped.proto.
  */
 export const file_hackstage_v1_wrapped: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYWNrc3RhZ2UvdjEvd3JhcHBlZC5wcm90bxIMaGFja3N0YWdlLnYxIsABCgtQZXJmb3JtYW5jZRIKCgJpZBgBIAEoAxIPCgd6b25lX2lkGAIgASgDEg0KBXN0YWdlGAMgASgJEg4KBmFydGlzdBgEIAEoCRItCglzdGFydHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKEXNwb3RpZnlfYXJ0aXN0X2lkGAcgASgJIhkKF0xpc3RQZXJmb3JtYW5jZXNSZXF1ZXN0IksKGExpc3RQZXJmb3JtYW5jZXNSZXNwb25zZRIvCgxwZXJmb3JtYW5jZXMYASADKAsyGS5oYWNrc3RhZ2UudjEuUGVyZm9ybWFuY2UiKAoZSW1wb3J0UGVyZm9ybWFuY2VzUmVxdWVzdBILCgNjc3YYASABKAkiLgoaSW1wb3J0UGVyZm9ybWFuY2VzUmVzcG9uc2USEAoIaW1wb3J0ZWQYASABKA0iJwoRR2V0V3JhcHBlZFJlcXVlc3QSEgoKY2xhaW1fY29kZRgBIAEoCSLbAQoSR2V0V3JhcHBlZFJlc3BvbnNlEhAKCGZlc3RpdmFsGAEgASgJEhUKDXRvdGFsX21pbnV0ZXMYAiABKA0SKAoFem9uZXMYAyADKAsyGS5oYWNrc3RhZ2UudjEuWm9uZU1pbnV0ZXMSIwoEc2V0cxgEIAMoCzIVLmhhY2tzdGFnZS52MS5TZXRTZWVuEiQKBW5pZ2h0GAUgAygLMhUuaGFja3N0YWdlLnYxLlNldFNlZW4SJwoFY3Jvd2QYBiABKAsyGC5oYWNrc3RhZ2UudjEuQ3Jvd2RTaGFyZSIyCgpDcm93ZFNoYXJlEgwKBHpvbmUYASABKAkSFgoOcGVyY2VudF9iZWhpbmQYAiABKA0iOgoLWm9uZU1pbnV0ZXMSDAoEbmFtZRgBIAEoCRIMCgRraW5kGAIgASgJEg8KB21pbnV0ZXMYAyABKA0isAEKB1NldFNlZW4SDgoGYXJ0aXN0GAEgASgJEg0KBXN0YWdlGAIgASgJEi0KCXN0YXJ0c19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHZW5kc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHbWludXRlcxgFIAEoDRIZChFzcG90aWZ5X2FydGlzdF9pZBgGIAEoCTLfAQoNTGluZXVwU2VydmljZRJjChBMaXN0UGVyZm9ybWFuY2VzEiUuaGFja3N0YWdlLnYxLkxpc3RQZXJmb3JtYW5jZXNSZXF1ZXN0GiYuaGFja3N0YWdlLnYxLkxpc3RQZXJmb3JtYW5jZXNSZXNwb25zZSIAEmkKEkltcG9ydFBlcmZvcm1hbmNlcxInLmhhY2tzdGFnZS52MS5JbXBvcnRQZXJmb3JtYW5jZXNSZXF1ZXN0GiguaGFja3N0YWdlLnYxLkltcG9ydFBlcmZvcm1hbmNlc1Jlc3BvbnNlIgAyYwoOV3JhcHBlZFNlcnZpY2USUQoKR2V0V3JhcHBlZBIfLmhhY2tzdGFnZS52MS5HZXRXcmFwcGVkUmVxdWVzdBogLmhhY2tzdGFnZS52MS5HZXRXcmFwcGVkUmVzcG9uc2UiAEK6AQoQY29tLmhhY2tzdGFnZS52MUIMV3JhcHBlZFByb3RvUAFaR2dpdGh1Yi5jb20vYm1hcmRhbGUvaGFja3N0YWdlLXdlYi9pbnRlcm5hbC9nZW4vaGFja3N0YWdlL3YxO2hhY2tzdGFnZXYxogIDSFhYqgIMSGFja3N0YWdlLlYxygIMSGFja3N0YWdlXFYx4gIYSGFja3N0YWdlXFYxXEdQQk1ldGFkYXRh6gINSGFja3N0YWdlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChpoYWNrc3RhZ2UvdjEvd3JhcHBlZC5wcm90bxIMaGFja3N0YWdlLnYxIsABCgtQZXJmb3JtYW5jZRIKCgJpZBgBIAEoAxIPCgd6b25lX2lkGAIgASgDEg0KBXN0YWdlGAMgASgJEg4KBmFydGlzdBgEIAEoCRItCglzdGFydHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKEXNwb3RpZnlfYXJ0aXN0X2lkGAcgASgJIhkKF0xpc3RQZXJmb3JtYW5jZXNSZXF1ZXN0IksKGExpc3RQZXJmb3JtYW5jZXNSZXNwb25zZRIvCgxwZXJmb3JtYW5jZXMYASADKAsyGS5oYWNrc3RhZ2UudjEuUGVyZm9ybWFuY2UiKAoZSW1wb3J0UGVyZm9ybWFuY2VzUmVxdWVzdBILCgNjc3YYASABKAkiLgoaSW1wb3J0UGVyZm9ybWFuY2VzUmVzcG9uc2USEAoIaW1wb3J0ZWQYASABKA0iJwoRR2V0V3JhcHBlZFJlcXVlc3QSEgoKY2xhaW1fY29kZRgBIAEoCSLtAgoSR2V0V3JhcHBlZFJlc3BvbnNlEhAKCGZlc3RpdmFsGAEgASgJEhUKDXRvdGFsX21pbnV0ZXMYAiABKA0SKAoFem9uZXMYAyADKAsyGS5oYWNrc3RhZ2UudjEuWm9uZU1pbnV0ZXMSIwoEc2V0cxgEIAMoCzIVLmhhY2tzdGFnZS52MS5TZXRTZWVuEiQKBW5pZ2h0GAUgAygLMhUuaGFja3N0YWdlLnYxLlNldFNlZW4SJwoFY3Jvd2QYBiABKAsyGC5oYWNrc3RhZ2UudjEuQ3Jvd2RTaGFyZRItCgtwZWFrX3dpbmRvdxgHIAEoCzIYLmhhY2tzdGFnZS52MS5FbmVyZ3lQZWFrEhkKEWVuZXJnZXRpY19taW51dGVzGAggASgNEhUKDWVuZXJneV9sZXZlbHMYCSADKA0SLwoLZW5lcmd5X2Zyb20YCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIpcBCgpFbmVyZ3lQZWFrEi0KCXN0YXJ0c19hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHZW5kc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGZW5lcmd5GAMgASgNEg0KBXN0YWdlGAQgASgJEg4KBmFydGlzdBgFIAEoCSIyCgpDcm93ZFNoYXJlEgwKBHpvbmUYASABKAkSFgoOcGVyY2VudF9iZWhpbmQYAiABKA0iSgoLWm9uZU1pbnV0ZXMSDAoEbmFtZRgBIAEoCRIMCgRraW5kGAIgASgJEg8KB21pbnV0ZXMYAyABKA0SDgoGZW5lcmd5GAQgASgNIsABCgdTZXRTZWVuEg4KBmFydGlzdBgBIAEoCRINCgVzdGFnZRgCIAEoCRItCglzdGFydHNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB21pbnV0ZXMYBSABKA0SGQoRc3BvdGlmeV9hcnRpc3RfaWQYBiABKAkSDgoGZW5lcmd5GAcgASgNMt8BCg1MaW5ldXBTZXJ2aWNlEmMKEExpc3RQZXJmb3JtYW5jZXMSJS5oYWNrc3RhZ2UudjEuTGlzdFBlcmZvcm1hbmNlc1JlcXVlc3QaJi5oYWNrc3RhZ2UudjEuTGlzdFBlcmZvcm1hbmNlc1Jlc3BvbnNlIgASaQoSSW1wb3J0UGVyZm9ybWFuY2VzEicuaGFja3N0YWdlLnYxLkltcG9ydFBlcmZvcm1hbmNlc1JlcXVlc3QaKC5oYWNrc3RhZ2UudjEuSW1wb3J0UGVyZm9ybWFuY2VzUmVzcG9uc2UiADJjCg5XcmFwcGVkU2VydmljZRJRCgpHZXRXcmFwcGVkEh8uaGFja3N0YWdlLnYxLkdldFdyYXBwZWRSZXF1ZXN0GiAuaGFja3N0YWdlLnYxLkdldFdyYXBwZWRSZXNwb25zZSIAQroBChBjb20uaGFja3N0YWdlLnYxQgxXcmFwcGVkUHJvdG9QAVpHZ2l0aHViLmNvbS9ibWFyZGFsZS9oYWNrc3RhZ2Utd2ViL2ludGVybmFsL2dlbi9oYWNrc3RhZ2UvdjE7aGFja3N0YWdldjGiAgNIWFiqAgxIYWNrc3RhZ2UuVjHKAgxIYWNrc3RhZ2VcVjHiAhhIYWNrc3RhZ2VcVjFcR1BCTWV0YWRhdGHqAg1IYWNrc3RhZ2U6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message hackstage.v1.Performance
@@ -179,6 +179,33 @@ export type GetWrappedResponse = Message<"hackstage.v1.GetWrappedResponse"> & {
    * @generated from field: hackstage.v1.CrowdShare crowd = 6;
    */
   crowd?: CrowdShare | undefined;
+
+  /**
+   * peak_window is the 30 minutes with the most total energy, so it favours dancing that lasts.
+   * It is absent without energy readings.
+   *
+   * @generated from field: hackstage.v1.EnergyPeak peak_window = 7;
+   */
+  peakWindow?: EnergyPeak | undefined;
+
+  /**
+   * energetic_minutes counts minutes with energy of 60 or more.
+   *
+   * @generated from field: uint32 energetic_minutes = 8;
+   */
+  energeticMinutes: number;
+
+  /**
+   * energy_levels holds the mean energy of each five-minute slot from energy_from. Slots without readings are 0.
+   *
+   * @generated from field: repeated uint32 energy_levels = 9;
+   */
+  energyLevels: number[];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp energy_from = 10;
+   */
+  energyFrom?: Timestamp | undefined;
 };
 
 /**
@@ -187,6 +214,47 @@ export type GetWrappedResponse = Message<"hackstage.v1.GetWrappedResponse"> & {
  */
 export const GetWrappedResponseSchema: GenMessage<GetWrappedResponse> = /*@__PURE__*/
   messageDesc(file_hackstage_v1_wrapped, 6);
+
+/**
+ * EnergyPeak places a stretch of the night. Artist is empty when no recapped set overlaps it.
+ *
+ * @generated from message hackstage.v1.EnergyPeak
+ */
+export type EnergyPeak = Message<"hackstage.v1.EnergyPeak"> & {
+  /**
+   * @generated from field: google.protobuf.Timestamp starts_at = 1;
+   */
+  startsAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ends_at = 2;
+   */
+  endsAt?: Timestamp | undefined;
+
+  /**
+   * energy is the mean movement from 0 to 100 over the recorded minutes.
+   *
+   * @generated from field: uint32 energy = 3;
+   */
+  energy: number;
+
+  /**
+   * @generated from field: string stage = 4;
+   */
+  stage: string;
+
+  /**
+   * @generated from field: string artist = 5;
+   */
+  artist: string;
+};
+
+/**
+ * Describes the message hackstage.v1.EnergyPeak.
+ * Use `create(EnergyPeakSchema)` to create a new message.
+ */
+export const EnergyPeakSchema: GenMessage<EnergyPeak> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_wrapped, 7);
 
 /**
  * CrowdShare compares the top stage time with other participants. It is absent for small crowds.
@@ -210,7 +278,7 @@ export type CrowdShare = Message<"hackstage.v1.CrowdShare"> & {
  * Use `create(CrowdShareSchema)` to create a new message.
  */
 export const CrowdShareSchema: GenMessage<CrowdShare> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_wrapped, 7);
+  messageDesc(file_hackstage_v1_wrapped, 8);
 
 /**
  * @generated from message hackstage.v1.ZoneMinutes
@@ -230,6 +298,13 @@ export type ZoneMinutes = Message<"hackstage.v1.ZoneMinutes"> & {
    * @generated from field: uint32 minutes = 3;
    */
   minutes: number;
+
+  /**
+   * energy is the mean movement from 0 to 100 over these minutes.
+   *
+   * @generated from field: uint32 energy = 4;
+   */
+  energy: number;
 };
 
 /**
@@ -237,7 +312,7 @@ export type ZoneMinutes = Message<"hackstage.v1.ZoneMinutes"> & {
  * Use `create(ZoneMinutesSchema)` to create a new message.
  */
 export const ZoneMinutesSchema: GenMessage<ZoneMinutes> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_wrapped, 8);
+  messageDesc(file_hackstage_v1_wrapped, 9);
 
 /**
  * @generated from message hackstage.v1.SetSeen
@@ -272,6 +347,11 @@ export type SetSeen = Message<"hackstage.v1.SetSeen"> & {
    * @generated from field: string spotify_artist_id = 6;
    */
   spotifyArtistId: string;
+
+  /**
+   * @generated from field: uint32 energy = 7;
+   */
+  energy: number;
 };
 
 /**
@@ -279,7 +359,7 @@ export type SetSeen = Message<"hackstage.v1.SetSeen"> & {
  * Use `create(SetSeenSchema)` to create a new message.
  */
 export const SetSeenSchema: GenMessage<SetSeen> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_wrapped, 9);
+  messageDesc(file_hackstage_v1_wrapped, 10);
 
 /**
  * @generated from service hackstage.v1.LineupService

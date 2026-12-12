@@ -334,8 +334,16 @@ type GetWrappedResponse struct {
 	Zones        []*ZoneMinutes         `protobuf:"bytes,3,rep,name=zones,proto3" json:"zones,omitempty"`
 	Sets         []*SetSeen             `protobuf:"bytes,4,rep,name=sets,proto3" json:"sets,omitempty"`
 	// night lists every set the attendee spent at least a minute at, in play order.
-	Night         []*SetSeen  `protobuf:"bytes,5,rep,name=night,proto3" json:"night,omitempty"`
-	Crowd         *CrowdShare `protobuf:"bytes,6,opt,name=crowd,proto3" json:"crowd,omitempty"`
+	Night []*SetSeen  `protobuf:"bytes,5,rep,name=night,proto3" json:"night,omitempty"`
+	Crowd *CrowdShare `protobuf:"bytes,6,opt,name=crowd,proto3" json:"crowd,omitempty"`
+	// peak_window is the 30 minutes with the most total energy, so it favours dancing that lasts.
+	// It is absent without energy readings.
+	PeakWindow *EnergyPeak `protobuf:"bytes,7,opt,name=peak_window,json=peakWindow,proto3" json:"peak_window,omitempty"`
+	// energetic_minutes counts minutes with energy of 60 or more.
+	EnergeticMinutes uint32 `protobuf:"varint,8,opt,name=energetic_minutes,json=energeticMinutes,proto3" json:"energetic_minutes,omitempty"`
+	// energy_levels holds the mean energy of each five-minute slot from energy_from. Slots without readings are 0.
+	EnergyLevels  []uint32               `protobuf:"varint,9,rep,packed,name=energy_levels,json=energyLevels,proto3" json:"energy_levels,omitempty"`
+	EnergyFrom    *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=energy_from,json=energyFrom,proto3" json:"energy_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -412,6 +420,112 @@ func (x *GetWrappedResponse) GetCrowd() *CrowdShare {
 	return nil
 }
 
+func (x *GetWrappedResponse) GetPeakWindow() *EnergyPeak {
+	if x != nil {
+		return x.PeakWindow
+	}
+	return nil
+}
+
+func (x *GetWrappedResponse) GetEnergeticMinutes() uint32 {
+	if x != nil {
+		return x.EnergeticMinutes
+	}
+	return 0
+}
+
+func (x *GetWrappedResponse) GetEnergyLevels() []uint32 {
+	if x != nil {
+		return x.EnergyLevels
+	}
+	return nil
+}
+
+func (x *GetWrappedResponse) GetEnergyFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EnergyFrom
+	}
+	return nil
+}
+
+// EnergyPeak places a stretch of the night. Artist is empty when no recapped set overlaps it.
+type EnergyPeak struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	StartsAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	EndsAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	// energy is the mean movement from 0 to 100 over the recorded minutes.
+	Energy        uint32 `protobuf:"varint,3,opt,name=energy,proto3" json:"energy,omitempty"`
+	Stage         string `protobuf:"bytes,4,opt,name=stage,proto3" json:"stage,omitempty"`
+	Artist        string `protobuf:"bytes,5,opt,name=artist,proto3" json:"artist,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnergyPeak) Reset() {
+	*x = EnergyPeak{}
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnergyPeak) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnergyPeak) ProtoMessage() {}
+
+func (x *EnergyPeak) ProtoReflect() protoreflect.Message {
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnergyPeak.ProtoReflect.Descriptor instead.
+func (*EnergyPeak) Descriptor() ([]byte, []int) {
+	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *EnergyPeak) GetStartsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartsAt
+	}
+	return nil
+}
+
+func (x *EnergyPeak) GetEndsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndsAt
+	}
+	return nil
+}
+
+func (x *EnergyPeak) GetEnergy() uint32 {
+	if x != nil {
+		return x.Energy
+	}
+	return 0
+}
+
+func (x *EnergyPeak) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *EnergyPeak) GetArtist() string {
+	if x != nil {
+		return x.Artist
+	}
+	return ""
+}
+
 // CrowdShare compares the top stage time with other participants. It is absent for small crowds.
 type CrowdShare struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -423,7 +537,7 @@ type CrowdShare struct {
 
 func (x *CrowdShare) Reset() {
 	*x = CrowdShare{}
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -435,7 +549,7 @@ func (x *CrowdShare) String() string {
 func (*CrowdShare) ProtoMessage() {}
 
 func (x *CrowdShare) ProtoReflect() protoreflect.Message {
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[7]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -448,7 +562,7 @@ func (x *CrowdShare) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CrowdShare.ProtoReflect.Descriptor instead.
 func (*CrowdShare) Descriptor() ([]byte, []int) {
-	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{7}
+	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CrowdShare) GetZone() string {
@@ -466,17 +580,19 @@ func (x *CrowdShare) GetPercentBehind() uint32 {
 }
 
 type ZoneMinutes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	Minutes       uint32                 `protobuf:"varint,3,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Name    string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Kind    string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Minutes uint32                 `protobuf:"varint,3,opt,name=minutes,proto3" json:"minutes,omitempty"`
+	// energy is the mean movement from 0 to 100 over these minutes.
+	Energy        uint32 `protobuf:"varint,4,opt,name=energy,proto3" json:"energy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ZoneMinutes) Reset() {
 	*x = ZoneMinutes{}
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -488,7 +604,7 @@ func (x *ZoneMinutes) String() string {
 func (*ZoneMinutes) ProtoMessage() {}
 
 func (x *ZoneMinutes) ProtoReflect() protoreflect.Message {
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[8]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -501,7 +617,7 @@ func (x *ZoneMinutes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ZoneMinutes.ProtoReflect.Descriptor instead.
 func (*ZoneMinutes) Descriptor() ([]byte, []int) {
-	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{8}
+	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ZoneMinutes) GetName() string {
@@ -525,6 +641,13 @@ func (x *ZoneMinutes) GetMinutes() uint32 {
 	return 0
 }
 
+func (x *ZoneMinutes) GetEnergy() uint32 {
+	if x != nil {
+		return x.Energy
+	}
+	return 0
+}
+
 type SetSeen struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Artist          string                 `protobuf:"bytes,1,opt,name=artist,proto3" json:"artist,omitempty"`
@@ -533,13 +656,14 @@ type SetSeen struct {
 	EndsAt          *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	Minutes         uint32                 `protobuf:"varint,5,opt,name=minutes,proto3" json:"minutes,omitempty"`
 	SpotifyArtistId string                 `protobuf:"bytes,6,opt,name=spotify_artist_id,json=spotifyArtistId,proto3" json:"spotify_artist_id,omitempty"`
+	Energy          uint32                 `protobuf:"varint,7,opt,name=energy,proto3" json:"energy,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *SetSeen) Reset() {
 	*x = SetSeen{}
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[9]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -551,7 +675,7 @@ func (x *SetSeen) String() string {
 func (*SetSeen) ProtoMessage() {}
 
 func (x *SetSeen) ProtoReflect() protoreflect.Message {
-	mi := &file_hackstage_v1_wrapped_proto_msgTypes[9]
+	mi := &file_hackstage_v1_wrapped_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -564,7 +688,7 @@ func (x *SetSeen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSeen.ProtoReflect.Descriptor instead.
 func (*SetSeen) Descriptor() ([]byte, []int) {
-	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{9}
+	return file_hackstage_v1_wrapped_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SetSeen) GetArtist() string {
@@ -609,6 +733,13 @@ func (x *SetSeen) GetSpotifyArtistId() string {
 	return ""
 }
 
+func (x *SetSeen) GetEnergy() uint32 {
+	if x != nil {
+		return x.Energy
+	}
+	return 0
+}
+
 var File_hackstage_v1_wrapped_proto protoreflect.FileDescriptor
 
 const file_hackstage_v1_wrapped_proto_rawDesc = "" +
@@ -631,29 +762,45 @@ const file_hackstage_v1_wrapped_proto_rawDesc = "" +
 	"\bimported\x18\x01 \x01(\rR\bimported\"2\n" +
 	"\x11GetWrappedRequest\x12\x1d\n" +
 	"\n" +
-	"claim_code\x18\x01 \x01(\tR\tclaimCode\"\x8e\x02\n" +
+	"claim_code\x18\x01 \x01(\tR\tclaimCode\"\xd8\x03\n" +
 	"\x12GetWrappedResponse\x12\x1a\n" +
 	"\bfestival\x18\x01 \x01(\tR\bfestival\x12#\n" +
 	"\rtotal_minutes\x18\x02 \x01(\rR\ftotalMinutes\x12/\n" +
 	"\x05zones\x18\x03 \x03(\v2\x19.hackstage.v1.ZoneMinutesR\x05zones\x12)\n" +
 	"\x04sets\x18\x04 \x03(\v2\x15.hackstage.v1.SetSeenR\x04sets\x12+\n" +
 	"\x05night\x18\x05 \x03(\v2\x15.hackstage.v1.SetSeenR\x05night\x12.\n" +
-	"\x05crowd\x18\x06 \x01(\v2\x18.hackstage.v1.CrowdShareR\x05crowd\"G\n" +
+	"\x05crowd\x18\x06 \x01(\v2\x18.hackstage.v1.CrowdShareR\x05crowd\x129\n" +
+	"\vpeak_window\x18\a \x01(\v2\x18.hackstage.v1.EnergyPeakR\n" +
+	"peakWindow\x12+\n" +
+	"\x11energetic_minutes\x18\b \x01(\rR\x10energeticMinutes\x12#\n" +
+	"\renergy_levels\x18\t \x03(\rR\fenergyLevels\x12;\n" +
+	"\venergy_from\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"energyFrom\"\xc0\x01\n" +
+	"\n" +
+	"EnergyPeak\x127\n" +
+	"\tstarts_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
+	"\aends_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x16\n" +
+	"\x06energy\x18\x03 \x01(\rR\x06energy\x12\x14\n" +
+	"\x05stage\x18\x04 \x01(\tR\x05stage\x12\x16\n" +
+	"\x06artist\x18\x05 \x01(\tR\x06artist\"G\n" +
 	"\n" +
 	"CrowdShare\x12\x12\n" +
 	"\x04zone\x18\x01 \x01(\tR\x04zone\x12%\n" +
-	"\x0epercent_behind\x18\x02 \x01(\rR\rpercentBehind\"O\n" +
+	"\x0epercent_behind\x18\x02 \x01(\rR\rpercentBehind\"g\n" +
 	"\vZoneMinutes\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
-	"\aminutes\x18\x03 \x01(\rR\aminutes\"\xeb\x01\n" +
+	"\aminutes\x18\x03 \x01(\rR\aminutes\x12\x16\n" +
+	"\x06energy\x18\x04 \x01(\rR\x06energy\"\x83\x02\n" +
 	"\aSetSeen\x12\x16\n" +
 	"\x06artist\x18\x01 \x01(\tR\x06artist\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x127\n" +
 	"\tstarts_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
 	"\aends_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x18\n" +
 	"\aminutes\x18\x05 \x01(\rR\aminutes\x12*\n" +
-	"\x11spotify_artist_id\x18\x06 \x01(\tR\x0fspotifyArtistId2\xdf\x01\n" +
+	"\x11spotify_artist_id\x18\x06 \x01(\tR\x0fspotifyArtistId\x12\x16\n" +
+	"\x06energy\x18\a \x01(\rR\x06energy2\xdf\x01\n" +
 	"\rLineupService\x12c\n" +
 	"\x10ListPerformances\x12%.hackstage.v1.ListPerformancesRequest\x1a&.hackstage.v1.ListPerformancesResponse\"\x00\x12i\n" +
 	"\x12ImportPerformances\x12'.hackstage.v1.ImportPerformancesRequest\x1a(.hackstage.v1.ImportPerformancesResponse\"\x002c\n" +
@@ -674,7 +821,7 @@ func file_hackstage_v1_wrapped_proto_rawDescGZIP() []byte {
 	return file_hackstage_v1_wrapped_proto_rawDescData
 }
 
-var file_hackstage_v1_wrapped_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_hackstage_v1_wrapped_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_hackstage_v1_wrapped_proto_goTypes = []any{
 	(*Performance)(nil),                // 0: hackstage.v1.Performance
 	(*ListPerformancesRequest)(nil),    // 1: hackstage.v1.ListPerformancesRequest
@@ -683,32 +830,37 @@ var file_hackstage_v1_wrapped_proto_goTypes = []any{
 	(*ImportPerformancesResponse)(nil), // 4: hackstage.v1.ImportPerformancesResponse
 	(*GetWrappedRequest)(nil),          // 5: hackstage.v1.GetWrappedRequest
 	(*GetWrappedResponse)(nil),         // 6: hackstage.v1.GetWrappedResponse
-	(*CrowdShare)(nil),                 // 7: hackstage.v1.CrowdShare
-	(*ZoneMinutes)(nil),                // 8: hackstage.v1.ZoneMinutes
-	(*SetSeen)(nil),                    // 9: hackstage.v1.SetSeen
-	(*timestamppb.Timestamp)(nil),      // 10: google.protobuf.Timestamp
+	(*EnergyPeak)(nil),                 // 7: hackstage.v1.EnergyPeak
+	(*CrowdShare)(nil),                 // 8: hackstage.v1.CrowdShare
+	(*ZoneMinutes)(nil),                // 9: hackstage.v1.ZoneMinutes
+	(*SetSeen)(nil),                    // 10: hackstage.v1.SetSeen
+	(*timestamppb.Timestamp)(nil),      // 11: google.protobuf.Timestamp
 }
 var file_hackstage_v1_wrapped_proto_depIdxs = []int32{
-	10, // 0: hackstage.v1.Performance.starts_at:type_name -> google.protobuf.Timestamp
-	10, // 1: hackstage.v1.Performance.ends_at:type_name -> google.protobuf.Timestamp
+	11, // 0: hackstage.v1.Performance.starts_at:type_name -> google.protobuf.Timestamp
+	11, // 1: hackstage.v1.Performance.ends_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: hackstage.v1.ListPerformancesResponse.performances:type_name -> hackstage.v1.Performance
-	8,  // 3: hackstage.v1.GetWrappedResponse.zones:type_name -> hackstage.v1.ZoneMinutes
-	9,  // 4: hackstage.v1.GetWrappedResponse.sets:type_name -> hackstage.v1.SetSeen
-	9,  // 5: hackstage.v1.GetWrappedResponse.night:type_name -> hackstage.v1.SetSeen
-	7,  // 6: hackstage.v1.GetWrappedResponse.crowd:type_name -> hackstage.v1.CrowdShare
-	10, // 7: hackstage.v1.SetSeen.starts_at:type_name -> google.protobuf.Timestamp
-	10, // 8: hackstage.v1.SetSeen.ends_at:type_name -> google.protobuf.Timestamp
-	1,  // 9: hackstage.v1.LineupService.ListPerformances:input_type -> hackstage.v1.ListPerformancesRequest
-	3,  // 10: hackstage.v1.LineupService.ImportPerformances:input_type -> hackstage.v1.ImportPerformancesRequest
-	5,  // 11: hackstage.v1.WrappedService.GetWrapped:input_type -> hackstage.v1.GetWrappedRequest
-	2,  // 12: hackstage.v1.LineupService.ListPerformances:output_type -> hackstage.v1.ListPerformancesResponse
-	4,  // 13: hackstage.v1.LineupService.ImportPerformances:output_type -> hackstage.v1.ImportPerformancesResponse
-	6,  // 14: hackstage.v1.WrappedService.GetWrapped:output_type -> hackstage.v1.GetWrappedResponse
-	12, // [12:15] is the sub-list for method output_type
-	9,  // [9:12] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	9,  // 3: hackstage.v1.GetWrappedResponse.zones:type_name -> hackstage.v1.ZoneMinutes
+	10, // 4: hackstage.v1.GetWrappedResponse.sets:type_name -> hackstage.v1.SetSeen
+	10, // 5: hackstage.v1.GetWrappedResponse.night:type_name -> hackstage.v1.SetSeen
+	8,  // 6: hackstage.v1.GetWrappedResponse.crowd:type_name -> hackstage.v1.CrowdShare
+	7,  // 7: hackstage.v1.GetWrappedResponse.peak_window:type_name -> hackstage.v1.EnergyPeak
+	11, // 8: hackstage.v1.GetWrappedResponse.energy_from:type_name -> google.protobuf.Timestamp
+	11, // 9: hackstage.v1.EnergyPeak.starts_at:type_name -> google.protobuf.Timestamp
+	11, // 10: hackstage.v1.EnergyPeak.ends_at:type_name -> google.protobuf.Timestamp
+	11, // 11: hackstage.v1.SetSeen.starts_at:type_name -> google.protobuf.Timestamp
+	11, // 12: hackstage.v1.SetSeen.ends_at:type_name -> google.protobuf.Timestamp
+	1,  // 13: hackstage.v1.LineupService.ListPerformances:input_type -> hackstage.v1.ListPerformancesRequest
+	3,  // 14: hackstage.v1.LineupService.ImportPerformances:input_type -> hackstage.v1.ImportPerformancesRequest
+	5,  // 15: hackstage.v1.WrappedService.GetWrapped:input_type -> hackstage.v1.GetWrappedRequest
+	2,  // 16: hackstage.v1.LineupService.ListPerformances:output_type -> hackstage.v1.ListPerformancesResponse
+	4,  // 17: hackstage.v1.LineupService.ImportPerformances:output_type -> hackstage.v1.ImportPerformancesResponse
+	6,  // 18: hackstage.v1.WrappedService.GetWrapped:output_type -> hackstage.v1.GetWrappedResponse
+	16, // [16:19] is the sub-list for method output_type
+	13, // [13:16] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_hackstage_v1_wrapped_proto_init() }
@@ -722,7 +874,7 @@ func file_hackstage_v1_wrapped_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hackstage_v1_wrapped_proto_rawDesc), len(file_hackstage_v1_wrapped_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

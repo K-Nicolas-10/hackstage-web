@@ -9,6 +9,8 @@ export type Energy = {
   artist?: string
   levels: number[]
   start: number
+  from: string
+  to: string
 }
 
 export function sampleEnergy(code: string, d: GetWrappedResponse): Energy | undefined {
@@ -45,5 +47,7 @@ export function sampleEnergy(code: string, d: GetWrappedResponse): Energy | unde
     artist: set?.artist,
     levels,
     start,
+    from: '18:00',
+    to: '00:00',
   }
 }

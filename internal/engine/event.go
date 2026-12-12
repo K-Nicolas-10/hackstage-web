@@ -130,7 +130,9 @@ func (e *Engine) eventStep(ctx context.Context, now time.Time, site *Site, gatew
 			}); err != nil {
 				return err
 			}
-			if err := q.AddRecapSetMinutes(ctx, database.AddRecapSetMinutesParams{BraceletID: id, ZoneID: st.zone, At: at, Decision: active[id].DecidedAt}); err != nil {
+			if err := q.AddRecapSetMinutes(ctx, database.AddRecapSetMinutesParams{
+				BraceletID: id, ZoneID: st.zone, At: at, Decision: active[id].DecidedAt, Energy: int32(max(st.energy, 0)),
+			}); err != nil {
 				return err
 			}
 			p.recap[id] = at.Add(time.Minute)
