@@ -1,0 +1,336 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { timestampFromMs, timestampMs, type Timestamp } from '@bufbuild/protobuf/wkt'
+import { useState } from 'react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ArrowLeft01Icon, ArrowRight01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import { analytics, siteOptions, message } from '@/api'
+import { Tool, Icon } from '@/common'
+import { Button } from '@/components/ui/button'
+import { Flows, colors } from '@/flows'
+import type { GetReportResponse, ZoneStats } from '@/gen/hackstage/v1/analytics_pb'
+import type { GetSiteResponse } from '@/gen/hackstage/v1/site_pb'
+
+export const Route = createFileRoute('/analytics')({ component: Analytics })
+const hour = 3600000
+function duration(s: number) {
+  const rounded = Math.round(s)
+  return rounded < 60 ? rounded + 's' : Math.floor(rounded / 60) + 'm ' + (rounded % 60) + 's'
+}
+function dwell(z: ZoneStats | undefined, p90 = false) {
+  return z?.completed ? duration(p90 ? z.p90Seconds : z.medianSeconds) : '—'
+}
+function stamp(t: number, tz: string) {
+  return new Date(t).toLocaleString('en-GB', {
+    timeZone: tz,
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+function Analytics() {
+  const [hours, setHours] = useState(8)
+  const [until, setUntil] = useState<number>()
+  const { data: site, error } = useQuery(siteOptions)
+  const report = useQuery({
+    queryKey: ['analytics', hours, until],
+    queryFn: async ({ signal }) => {
+      const end = until ?? Date.now()
+      const start = end - hours * hour
+      const data = await analytics.getReport(
+        { from: timestampFromMs(start), to: timestampFromMs(end) },
+        { signal },
+      )
+      return { data, start, end }
+    },
+    refetchInterval: until ? false : 30000,
+  })
+  const window = report.data
+  return (
+    <main className="analytics">
+      <div className="reportTop">
+        <div>
+          <h1>Analytics</h1>
+          <p>
+            {window && site
+              ? stamp(window.start, site.timezone) +
+                ' – ' +
+                stamp(window.end, site.timezone) +
+                ' · ' +
+                site.timezone
+              : 'Festival activity'}
+          </p>
+        </div>
+        <div className="reportActions">
+          <Tool
+            title="Previous window"
+            icon={ArrowLeft01Icon}
+            onClick={() => setUntil(window?.start)}
+          />
+          <div className="options">
+            {[1, 8, 24, 168].map((h) => (
+              <button
+                key={h}
+                aria-pressed={hours === h}
+                onClick={() => {
+                  setHours(h)
+                  setUntil(undefined)
+                }}
+              >
+                {h === 168 ? '7d' : h + 'h'}
+              </button>
+            ))}
+          </div>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Next window"
+            disabled={!until}
+            onClick={() =>
+              setUntil(
+                until && until + hours * hour < Date.now() - 30000
+                  ? until + hours * hour
+                  : undefined,
+              )
+            }
+          >
+            <Icon icon={ArrowRight01Icon} />
+          </Button>
+          <Tool
+            icon={RefreshIcon}
+            title="Return to latest data"
+            onClick={() => {
+              if (until) setUntil(undefined)
+              else void report.refetch()
+            }}
+          />
+        </div>
+      </div>
+      {error || report.error ? (
+        <p role="alert">{message(error ?? report.error)}</p>
+      ) : !window || !site ? (
+        <p className="noData">Loading analytics…</p>
+      ) : (
+        <Report site={site} report={window.data} start={window.start} end={window.end} />
+      )}
+    </main>
+  )
+}
+
+function Report({
+  site,
+  report,
+  start,
+  end,
+}: {
+  site: GetSiteResponse
+  report: GetReportResponse
+  start: number
+  end: number
+}) {
+  const [daily, setDaily] = useState(false)
+  const [zone, setZone] = useState('')
+  const { zones, timezone } = site
+  const filtered = zones.filter((z) => !zone || String(z.id) === zone)
+  const { total } = report
+  const moves = report.flows.reduce((n, f) => n + f.moves, 0)
+  const rows = new Map<number, Record<string, number>>()
+  for (const b of daily ? report.daily : report.hourly) {
+    const at = timestampMs(b.at!)
+    const row = rows.get(at) ?? { at }
+    row['z' + b.zoneId] = daily ? b.visitors : b.entries
+    rows.set(at, row)
+  }
+  const showDay = daily || end - start > 24 * hour
+  const label = (t: number) =>
+    new Date(t).toLocaleString('en-GB', {
+      timeZone: timezone,
+      ...(showDay ? { day: 'numeric', month: 'short' } : {}),
+      ...(!daily ? { hour: '2-digit', minute: '2-digit' } : {}),
+    })
+  const date = (t?: Timestamp) => (t ? stamp(timestampMs(t), timezone) : '—')
+  const name = (id: bigint) => zones.find((z) => z.id === id)?.name ?? 'Zone ' + id
+  return (
+    <>
+      <div className="metrics">
+        {[
+          ['Unique visitors', total?.visitors.toLocaleString()],
+          ['Zone entries', total?.entries.toLocaleString()],
+          ['Median dwell', dwell(total)],
+          ['Zone transitions', moves.toLocaleString()],
+        ].map(([title, value]) => (
+          <div className="reportCard" key={title}>
+            <span className="eyebrow">{title}</span>
+            <strong>{value ?? '0'}</strong>
+          </div>
+        ))}
+      </div>
+      <section className="reportCard">
+        <div className="cardTop">
+          <div>
+            <h2>{daily ? 'Daily unique visitors' : 'Hourly footfall'}</h2>
+            <p>
+              {daily
+                ? 'Distinct bracelets per zone and local day'
+                : 'Visits starting each hour, including repeat entries'}
+            </p>
+          </div>
+          <div className="options">
+            <button aria-pressed={!daily} onClick={() => setDaily(false)}>
+              Entries
+            </button>
+            <button aria-pressed={daily} onClick={() => setDaily(true)}>
+              Visitors
+            </button>
+          </div>
+        </div>
+        {rows.size ? (
+          <div className="chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={[...rows.values()]} margin={{ left: -15, right: 6, top: 4 }}>
+                <CartesianGrid vertical={false} stroke="#2e3336" strokeDasharray="3 5" />
+                <XAxis
+                  dataKey="at"
+                  tickFormatter={label}
+                  minTickGap={30}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} />
+                <Tooltip
+                  labelFormatter={(v) => label(Number(v))}
+                  cursor={{ fill: '#ffffff08' }}
+                  contentStyle={{
+                    background: '#14181a',
+                    border: '1px solid #393e40',
+                    borderRadius: 10,
+                  }}
+                />
+                {filtered.map((z) => (
+                  <Bar
+                    key={z.id}
+                    dataKey={'z' + z.id}
+                    name={z.name}
+                    stackId={daily ? undefined : 'entries'}
+                    maxBarSize={60}
+                    fill={colors[zones.indexOf(z) % colors.length]}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <p className="noData">No visits started in this window.</p>
+        )}
+        <div className="chartKeys">
+          {zones.map((z, i) => (
+            <button
+              key={z.id}
+              aria-pressed={!zone || zone === String(z.id)}
+              onClick={() => setZone(zone === String(z.id) ? '' : String(z.id))}
+            >
+              <i style={{ background: colors[i % colors.length] }} />
+              {z.name}
+            </button>
+          ))}
+        </div>
+      </section>
+      <div className="reportGrid">
+        <Flows flows={report.flows} zones={zones} />
+        <section className="reportCard">
+          <div className="cardTop">
+            <div>
+              <h2>Zone performance</h2>
+              <p>Dwell uses completed visits only</p>
+            </div>
+          </div>
+          <div className="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Zone</th>
+                  <th>Entries</th>
+                  <th>Unique</th>
+                  <th>Median</th>
+                  <th>P90</th>
+                </tr>
+              </thead>
+              <tbody>
+                {zones.map((z) => {
+                  const stat = report.zones.find((s) => s.zoneId === z.id)
+                  return (
+                    <tr key={z.id}>
+                      <td>{z.name}</td>
+                      <td>{stat?.entries.toLocaleString() ?? 0}</td>
+                      <td>{stat?.visitors ?? 0}</td>
+                      <td>{dwell(stat)}</td>
+                      <td>{dwell(stat, true)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <section className="reportCard">
+        <div className="cardTop">
+          <div>
+            <h2>Incident timeline</h2>
+            <p>
+              {report.moreAlerts
+                ? 'Latest 500 incidents'
+                : 'Capacity alerts active during this window'}
+            </p>
+          </div>
+        </div>
+        {report.alerts.length ? (
+          <div className="tableWrap timeline">
+            <table>
+              <thead>
+                <tr>
+                  <th>Zone</th>
+                  <th>Severity</th>
+                  <th>Opened</th>
+                  <th>Escalated</th>
+                  <th>Peak / capacity</th>
+                  <th>Resolved</th>
+                  <th>Recording</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.alerts.map((a) => (
+                  <tr key={a.zoneId + '-' + timestampMs(a.openedAt!)}>
+                    <td>{name(a.zoneId)}</td>
+                    <td className={a.criticalAt ? 'critical' : 'warning'}>
+                      {a.criticalAt ? 'Critical' : 'Warning'}
+                    </td>
+                    <td>{date(a.openedAt)}</td>
+                    <td>{date(a.criticalAt)}</td>
+                    <td>
+                      {a.peakCount} / {a.capacity}
+                    </td>
+                    <td>{a.closedAt ? date(a.closedAt) : <b className="warning">Open</b>}</td>
+                    <td>
+                      <Link
+                        to="/replay"
+                        search={{ at: timestampMs(a.openedAt!), zone: String(a.zoneId) }}
+                        className="text-primary hover:underline"
+                      >
+                        Replay ↗
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="noData">No capacity alerts in this window.</p>
+        )}
+      </section>
+    </>
+  )
+}

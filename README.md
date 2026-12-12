@@ -10,6 +10,34 @@ The simulator sends 100 bracelets through nine gateways. Zone counts start after
 
 The demo uses last year's map. The scale of 0.15 m per pixel, zone names, boundaries, capacities and gateway positions are illustrative. In Setup, upload a map, select two points a known distance apart, then save the distance before placing equipment. Changing scale keeps stored coordinates in metres. The live engine reads edits each tick. The simulator loads its layout at startup.
 
+## Replay and density
+
+Open **Replay** to scrub eight hours of history in the festival time zone. The bars show peak tracked bracelet counts for each interval. Click or drag the timeline to seek, or use the arrow keys on the slider to step ten seconds. Play at 1×, 10×, 30×, 60× or 100×. Use the date arrows for older recordings and refresh for new data.
+
+Switch between **Dots** and **Heatmap** on either map. The heatmap adds nearby bracelet signals with a four-metre Gaussian spread. Its colours show relative concentration. Zone labels show recorded counts against current capacities. Replay uses the current map and boundaries. It omits gateway health because the database only stores the latest status.
+
+`make demo` seeds eight hours of arrivals, changing stage audiences and departures before live tracking starts. To seed a separate simulator database, run the following after provisioning and before starting live simulation.
+
+```sh
+make simulate ARGS="seed -hours 8 -seed 42"
+```
+
+Use the same `-scenario` and `-secrets` arguments as provisioning or add `-site` for the configured database map. Seeding writes synthetic positions every ten seconds and closed zone visits in one transaction. It rejects mismatched bracelet keys and overlapping history. The seed controls movement. The recording ends at the most recent ten-second boundary.
+
+## Analytics and live notices
+
+Open **Analytics** for a rolling hour, eight hours, 24 hours or seven days. The arrows move to adjacent windows. The latest report refreshes every 30 seconds. Select a chart legend item to isolate a zone, or filter the Sankey by departure zone. Hover or focus a ribbon for the exact transition count.
+
+Entries count visits starting in the window. Unique visitors count distinct bracelets. The charts use the site's local hours and days. Median and 90th percentile dwell use completed visits. A transition counts when the next visit starts in a different zone within five minutes of departure. Its destination entry determines the reporting window.
+
+The bell on **Live map** shows capacity alerts, rapid arrivals and offline gateways. Select a notice to inspect its zone or gateway.
+
+- A capacity alert opens at 80% and escalates at 100%. It keeps its highest severity until occupancy stays below 70% for 60 seconds or an admin removes the capacity.
+- A rapid arrival notice means occupancy rose by at least five people and at least 20% of capacity over the last minute.
+- A gateway appears offline after 15 seconds without a report.
+
+Only capacity alerts appear in the incident timeline. The report lists up to 500 incidents overlapping the selected window, including peak occupancy and capacity at opening. Select **Replay** on an incident to open the recording at that time. The demo seeds past incidents and closes remaining simulated alerts at the end of the recording.
+
 ## Quick start
 
 ```sh
@@ -100,6 +128,9 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `internal/geo` | Points and polygons in site metres |
 | `internal/ingest` | `IngestService`: validates batches, resolves tags, stores sightings |
 | `internal/gen` | Generated protobuf and Connect code |
+| `internal/alerts` | Capacity thresholds shared by the engine and simulator |
+| `internal/analytics` | Aggregate report for visits, zone transitions and incidents |
+| `internal/history` | Recorded range, sampled positions and attendance for replay |
 | `internal/live` | `LiveService.Watch`: fans engine snapshots out to streams |
 | `internal/ping` | Example `PingService` handler |
 | `web/` | Vite+, React, TanStack Router, Query and Form, shadcn/ui, Hugeicons and Connect-ES |

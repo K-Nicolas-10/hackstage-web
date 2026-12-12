@@ -39,7 +39,8 @@ func (s *Service) Intercept(next connect.ServerFunc) connect.ServerFunc {
 		}
 		switch spec.Procedure {
 		case rpc.AuthServiceCurrentUserProcedure, rpc.AuthServiceLogoutProcedure, rpc.PingServicePingProcedure,
-			rpc.LiveServiceWatchProcedure, rpc.SiteServiceGetSiteProcedure:
+			rpc.AnalyticsServiceGetReportProcedure, rpc.LiveServiceWatchProcedure, rpc.SiteServiceGetSiteProcedure,
+			rpc.HistoryServiceGetRangeProcedure, rpc.HistoryServiceGetActivityProcedure, rpc.HistoryServiceGetFramesProcedure:
 		default:
 			if current.user.Role != "admin" {
 				return connect.NewError(connect.CodePermissionDenied, "admin required")

@@ -19,6 +19,8 @@ message WatchResponse {
   // Bracelets with a position. Lost bracelets are absent.
   repeated BraceletDot bracelets = 3;
   repeated GatewayHealth gateways = 4;
+  repeated CapacityAlert alerts = 5;
+  repeated Influx influxes = 6;
 }
 
 message ZoneOccupancy {
@@ -45,4 +47,18 @@ message GatewayHealth {
   google.protobuf.Timestamp last_seen_at = 3;
   string firmware_version = 4;
   uint64 uptime_ms = 5;
+}
+
+message CapacityAlert {
+  int64 zone_id = 1;
+  google.protobuf.Timestamp opened_at = 2;
+  google.protobuf.Timestamp critical_at = 3;
+  google.protobuf.Timestamp closed_at = 4;
+  uint32 peak_count = 5;
+  uint32 capacity = 6;
+}
+
+message Influx {
+  int64 zone_id = 1;
+  uint32 increase = 2;
 }

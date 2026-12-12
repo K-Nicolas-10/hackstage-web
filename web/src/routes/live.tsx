@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import {
+  Notification02Icon,
   Maximize01Icon,
   Minimize01Icon,
   SidebarLeft01Icon,
@@ -90,6 +91,7 @@ function Live() {
   const { data: site, error } = useQuery({ ...siteOptions, refetchInterval: 15000 })
   const { frame, status } = useLive()
   const [open, setOpen] = useState(() => innerWidth > 760)
+  const [panel, setPanel] = useState(false)
   const [full, setFull] = useState(false)
   const [selected, setSelected] = useState<string | bigint>()
   useEffect(() => {
@@ -98,6 +100,7 @@ function Live() {
     }
     function escape(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        setPanel(false)
         setSelected(undefined)
         setFull(false)
       }
@@ -116,6 +119,7 @@ function Live() {
   const gateway = site.gateways.find((g) => g.id === selected)
   const device = gateway && health(gateway.id)
   const choose = (id?: string | bigint) => {
+    setPanel(false)
     setSelected(id)
     if (innerWidth <= 760) setOpen(false)
   }
@@ -125,6 +129,12 @@ function Live() {
       })
     : '—'
   const count = frame?.bracelets.length
+  const alerts = frame?.alerts ?? []
+  const influxes = frame?.influxes ?? []
+  const offline = frame?.gateways.filter((g) => !g.online) ?? []
+  const notices = alerts.length + influxes.length + offline.length
+  const name = (id: bigint) => site.zones.find((z) => z.id === id)?.name ?? 'Zone ' + id
+  const critical = alerts.some((a) => a.criticalAt)
   return (
     <main className={'live ' + (full ? 'full' : '')}>
       <div className="toolbar">
@@ -146,6 +156,15 @@ function Live() {
             {online ?? '–'}/{site.gateways.length} <em>online</em>
           </span>
         </div>
+        <button
+          className={'notices ' + (critical ? 'critical' : notices ? 'warning' : '')}
+          aria-label={notices + ' live notices'}
+          aria-expanded={panel}
+          onClick={() => setPanel(!panel)}
+        >
+          <Icon icon={Notification02Icon} />
+          {notices}
+        </button>
         <time>{time}</time>
         <Tool
           title={full ? 'Exit presentation' : 'Presentation mode'}
@@ -163,6 +182,48 @@ function Live() {
         />
       </div>
       <div className="workspace">
+        {panel && (
+          <section className="glass noticePanel">
+            <div className="flex items-center justify-between">
+              <h2>Live notices</h2>
+              <Tool title="Close notices" icon={Cancel01Icon} onClick={() => setPanel(false)} />
+            </div>
+            {!frame ? (
+              <p className="muted">Waiting for live data…</p>
+            ) : (
+              !notices && <p className="muted">No active warnings</p>
+            )}
+            {alerts.length > 0 && <h3>Capacity alerts</h3>}
+            {alerts.map((a) => (
+              <button key={a.zoneId} className="row" onClick={() => choose(a.zoneId)}>
+                <span>
+                  {name(a.zoneId)}
+                  <small>
+                    Peak {a.peakCount} ·{' '}
+                    {frame?.zones.find((z) => z.zoneId === a.zoneId)?.count ?? 0} now
+                  </small>
+                </span>
+                <b className={a.criticalAt ? 'critical' : 'warning'}>
+                  {a.criticalAt ? 'Critical' : 'Warning'}
+                </b>
+              </button>
+            ))}
+            {influxes.length > 0 && <h3>Rapid arrivals</h3>}
+            {influxes.map((i) => (
+              <button className="row" key={i.zoneId} onClick={() => choose(i.zoneId)}>
+                {name(i.zoneId)}
+                <b className="warning">+{i.increase} in 1 min</b>
+              </button>
+            ))}
+            {offline.length > 0 && <h3>Gateway health</h3>}
+            {offline.map((g) => (
+              <button className="row" key={g.gatewayId} onClick={() => choose(g.gatewayId)}>
+                {g.gatewayId}
+                <b className="warning">Offline</b>
+              </button>
+            ))}
+          </section>
+        )}
         {open && (
           <aside>
             <div className="summary">
@@ -213,17 +274,6 @@ function Live() {
         )}
         <section className="canvas">
           <VenueMap site={site} frame={frame} selected={selected} onSelect={choose} />
-          <div className="legend glass">
-            <span>Capacity</span>
-            <i />
-            Under 80%
-            <i />
-            80–99%
-            <i />
-            100%+
-            <i />
-            Unset
-          </div>
           {(zone || gateway) && (
             <motion.section
               className="details glass"

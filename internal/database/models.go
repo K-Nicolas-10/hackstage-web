@@ -16,6 +16,16 @@ type Account struct {
 	Revision     int64
 }
 
+type Alert struct {
+	ZoneID     int64
+	OpenedAt   time.Time
+	CriticalAt *time.Time
+	BelowSince *time.Time
+	ClosedAt   *time.Time
+	PeakCount  int32
+	Capacity   int32
+}
+
 type Bracelet struct {
 	ID         int64
 	Key        []byte

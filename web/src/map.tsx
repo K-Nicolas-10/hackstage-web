@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
 import { select } from 'd3-selection'
 import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeicons/core-free-icons'
+import { Density } from './density'
 import { Switch } from './components/ui/switch'
 import { Tool } from './common'
 import type { GetSiteResponse, Zone } from './gen/hackstage/v1/site_pb'
 import type { WatchResponse } from './gen/hackstage/v1/live_pb'
 
+export type MapFrame = Pick<WatchResponse, 'bracelets' | 'zones'> &
+  Partial<Pick<WatchResponse, 'gateways'>>
 export type XY = { x: number; y: number }
-export function occupancy(z: Zone, frame?: WatchResponse) {
+export function occupancy(z: Zone, frame?: MapFrame) {
   const count = frame?.zones.find((v) => v.zoneId === z.id)?.count ?? 0
   const percent = z.capacity ? Math.floor((count * 100) / z.capacity) : undefined
   const color =
@@ -23,12 +26,13 @@ export function occupancy(z: Zone, frame?: WatchResponse) {
 }
 type Props = {
   site: GetSiteResponse
-  frame?: WatchResponse
+  frame?: MapFrame
   selected?: bigint | string
   onSelect?: (id?: bigint | string) => void
   points?: XY[]
   onPoint?: (p: XY) => void
   editing?: boolean
+  replay?: boolean
 }
 export function VenueMap({
   site,
@@ -38,6 +42,7 @@ export function VenueMap({
   points = [],
   onPoint,
   editing,
+  replay,
 }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [transform, setTransform] = useState(zoomIdentity)
@@ -48,6 +53,7 @@ export function VenueMap({
   )
   const initial = useRef<ZoomTransform>(zoomIdentity)
   const [layers, setLayers] = useState({ Zones: true, Gateways: true, Bracelets: true, Map: true })
+  const [heat, setHeat] = useState(!!replay)
   const [menu, setMenu] = useState(false)
   const w = site.width * site.metresPerPx,
     h = site.height * site.metresPerPx
@@ -116,7 +122,11 @@ export function VenueMap({
               pointerEvents="none"
             />
           )}
+          {layers.Bracelets && heat && frame && w > 0 && h > 0 && (
+            <Density dots={frame.bracelets} w={w} h={h} />
+          )}
           {layers.Bracelets &&
+            !heat &&
             frame?.bracelets.map((b) => (
               <circle key={b.braceletId} className="dot" cx={b.xM} cy={b.yM} r={2.6 / k} />
             ))}
@@ -145,7 +155,7 @@ export function VenueMap({
                   <polygon
                     points={coords(z.polygon)}
                     fill={tint}
-                    fillOpacity={active ? 0.35 : 0.13}
+                    fillOpacity={active ? 0.35 : heat ? 0.04 : 0.13}
                     stroke={tint}
                     strokeWidth={active ? 3 : 1.5}
                     vectorEffect="non-scaling-stroke"
@@ -173,11 +183,12 @@ export function VenueMap({
                 </g>
               )
             })}
-          {layers.Gateways &&
+          {!replay &&
+            layers.Gateways &&
             site.gateways.map((g) => {
               const p = g.position
               if (!p) return null
-              const online = frame?.gateways.find((v) => v.gatewayId === g.id)?.online
+              const online = frame?.gateways?.find((v) => v.gatewayId === g.id)?.online
               const color = editing ? 'white' : online ? '#62d9fc' : '#ff746f'
               return (
                 <g
@@ -233,12 +244,49 @@ export function VenueMap({
         </g>
       </svg>
       {!site.width && <div className="empty">No map yet. An admin can upload one in Setup.</div>}
+      {!editing && (
+        <>
+          <div className="mapMode glass" role="group" aria-label="Crowd display">
+            {['Dots', 'Heatmap'].map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={layers.Bracelets && heat === !!i}
+                onClick={() => {
+                  setHeat(!!i)
+                  setLayers({ ...layers, Bracelets: true })
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {heat && layers.Bracelets ? (
+            <div className="legend glass">
+              Low density
+              <div className="ramp" />
+              High
+            </div>
+          ) : (
+            <div className="legend glass">
+              <span>Capacity</span>
+              <i />
+              Under 80%
+              <i />
+              80–99%
+              <i />
+              100%+
+              <i />
+              Unset
+            </div>
+          )}
+        </>
+      )}
       <div className="layers glass">
         <Tool title="Map layers" icon={Layers01Icon} active={menu} onClick={() => setMenu(!menu)} />
         {menu && (
           <div>
             {(Object.keys(layers) as (keyof typeof layers)[])
-              .filter((key) => !editing || key !== 'Bracelets')
+              .filter((key) => (!editing || key !== 'Bracelets') && (!replay || key !== 'Gateways'))
               .map((key) => (
                 <label key={key}>
                   {key}

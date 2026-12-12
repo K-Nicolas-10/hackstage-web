@@ -66,6 +66,8 @@ type WatchResponse struct {
 	// Bracelets with a position. Lost bracelets are absent.
 	Bracelets     []*BraceletDot   `protobuf:"bytes,3,rep,name=bracelets,proto3" json:"bracelets,omitempty"`
 	Gateways      []*GatewayHealth `protobuf:"bytes,4,rep,name=gateways,proto3" json:"gateways,omitempty"`
+	Alerts        []*CapacityAlert `protobuf:"bytes,5,rep,name=alerts,proto3" json:"alerts,omitempty"`
+	Influxes      []*Influx        `protobuf:"bytes,6,rep,name=influxes,proto3" json:"influxes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -124,6 +126,20 @@ func (x *WatchResponse) GetBracelets() []*BraceletDot {
 func (x *WatchResponse) GetGateways() []*GatewayHealth {
 	if x != nil {
 		return x.Gateways
+	}
+	return nil
+}
+
+func (x *WatchResponse) GetAlerts() []*CapacityAlert {
+	if x != nil {
+		return x.Alerts
+	}
+	return nil
+}
+
+func (x *WatchResponse) GetInfluxes() []*Influx {
+	if x != nil {
+		return x.Influxes
 	}
 	return nil
 }
@@ -337,17 +353,155 @@ func (x *GatewayHealth) GetUptimeMs() uint64 {
 	return 0
 }
 
+type CapacityAlert struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ZoneId        int64                  `protobuf:"varint,1,opt,name=zone_id,json=zoneId,proto3" json:"zone_id,omitempty"`
+	OpenedAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=opened_at,json=openedAt,proto3" json:"opened_at,omitempty"`
+	CriticalAt    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=critical_at,json=criticalAt,proto3" json:"critical_at,omitempty"`
+	ClosedAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
+	PeakCount     uint32                 `protobuf:"varint,5,opt,name=peak_count,json=peakCount,proto3" json:"peak_count,omitempty"`
+	Capacity      uint32                 `protobuf:"varint,6,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CapacityAlert) Reset() {
+	*x = CapacityAlert{}
+	mi := &file_hackstage_v1_live_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CapacityAlert) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CapacityAlert) ProtoMessage() {}
+
+func (x *CapacityAlert) ProtoReflect() protoreflect.Message {
+	mi := &file_hackstage_v1_live_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CapacityAlert.ProtoReflect.Descriptor instead.
+func (*CapacityAlert) Descriptor() ([]byte, []int) {
+	return file_hackstage_v1_live_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CapacityAlert) GetZoneId() int64 {
+	if x != nil {
+		return x.ZoneId
+	}
+	return 0
+}
+
+func (x *CapacityAlert) GetOpenedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OpenedAt
+	}
+	return nil
+}
+
+func (x *CapacityAlert) GetCriticalAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CriticalAt
+	}
+	return nil
+}
+
+func (x *CapacityAlert) GetClosedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ClosedAt
+	}
+	return nil
+}
+
+func (x *CapacityAlert) GetPeakCount() uint32 {
+	if x != nil {
+		return x.PeakCount
+	}
+	return 0
+}
+
+func (x *CapacityAlert) GetCapacity() uint32 {
+	if x != nil {
+		return x.Capacity
+	}
+	return 0
+}
+
+type Influx struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ZoneId        int64                  `protobuf:"varint,1,opt,name=zone_id,json=zoneId,proto3" json:"zone_id,omitempty"`
+	Increase      uint32                 `protobuf:"varint,2,opt,name=increase,proto3" json:"increase,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Influx) Reset() {
+	*x = Influx{}
+	mi := &file_hackstage_v1_live_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Influx) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Influx) ProtoMessage() {}
+
+func (x *Influx) ProtoReflect() protoreflect.Message {
+	mi := &file_hackstage_v1_live_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Influx.ProtoReflect.Descriptor instead.
+func (*Influx) Descriptor() ([]byte, []int) {
+	return file_hackstage_v1_live_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Influx) GetZoneId() int64 {
+	if x != nil {
+		return x.ZoneId
+	}
+	return 0
+}
+
+func (x *Influx) GetIncrease() uint32 {
+	if x != nil {
+		return x.Increase
+	}
+	return 0
+}
+
 var File_hackstage_v1_live_proto protoreflect.FileDescriptor
 
 const file_hackstage_v1_live_proto_rawDesc = "" +
 	"\n" +
 	"\x17hackstage/v1/live.proto\x12\fhackstage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x0e\n" +
-	"\fWatchRequest\"\xe0\x01\n" +
+	"\fWatchRequest\"\xc7\x02\n" +
 	"\rWatchResponse\x12*\n" +
 	"\x02at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x121\n" +
 	"\x05zones\x18\x02 \x03(\v2\x1b.hackstage.v1.ZoneOccupancyR\x05zones\x127\n" +
 	"\tbracelets\x18\x03 \x03(\v2\x19.hackstage.v1.BraceletDotR\tbracelets\x127\n" +
-	"\bgateways\x18\x04 \x03(\v2\x1b.hackstage.v1.GatewayHealthR\bgateways\">\n" +
+	"\bgateways\x18\x04 \x03(\v2\x1b.hackstage.v1.GatewayHealthR\bgateways\x123\n" +
+	"\x06alerts\x18\x05 \x03(\v2\x1b.hackstage.v1.CapacityAlertR\x06alerts\x120\n" +
+	"\binfluxes\x18\x06 \x03(\v2\x14.hackstage.v1.InfluxR\binfluxes\">\n" +
 	"\rZoneOccupancy\x12\x17\n" +
 	"\azone_id\x18\x01 \x01(\x03R\x06zoneId\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\rR\x05count\"\x84\x01\n" +
@@ -365,7 +519,19 @@ const file_hackstage_v1_live_proto_rawDesc = "" +
 	"\flast_seen_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastSeenAt\x12)\n" +
 	"\x10firmware_version\x18\x04 \x01(\tR\x0ffirmwareVersion\x12\x1b\n" +
-	"\tuptime_ms\x18\x05 \x01(\x04R\buptimeMs2S\n" +
+	"\tuptime_ms\x18\x05 \x01(\x04R\buptimeMs\"\x92\x02\n" +
+	"\rCapacityAlert\x12\x17\n" +
+	"\azone_id\x18\x01 \x01(\x03R\x06zoneId\x127\n" +
+	"\topened_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bopenedAt\x12;\n" +
+	"\vcritical_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"criticalAt\x127\n" +
+	"\tclosed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bclosedAt\x12\x1d\n" +
+	"\n" +
+	"peak_count\x18\x05 \x01(\rR\tpeakCount\x12\x1a\n" +
+	"\bcapacity\x18\x06 \x01(\rR\bcapacity\"=\n" +
+	"\x06Influx\x12\x17\n" +
+	"\azone_id\x18\x01 \x01(\x03R\x06zoneId\x12\x1a\n" +
+	"\bincrease\x18\x02 \x01(\rR\bincrease2S\n" +
 	"\vLiveService\x12D\n" +
 	"\x05Watch\x12\x1a.hackstage.v1.WatchRequest\x1a\x1b.hackstage.v1.WatchResponse\"\x000\x01B\xb7\x01\n" +
 	"\x10com.hackstage.v1B\tLiveProtoP\x01ZGgithub.com/bmardale/hackstage-web/internal/gen/hackstage/v1;hackstagev1\xa2\x02\x03HXX\xaa\x02\fHackstage.V1\xca\x02\fHackstage\\V1\xe2\x02\x18Hackstage\\V1\\GPBMetadata\xea\x02\rHackstage::V1b\x06proto3"
@@ -382,28 +548,35 @@ func file_hackstage_v1_live_proto_rawDescGZIP() []byte {
 	return file_hackstage_v1_live_proto_rawDescData
 }
 
-var file_hackstage_v1_live_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_hackstage_v1_live_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_hackstage_v1_live_proto_goTypes = []any{
 	(*WatchRequest)(nil),          // 0: hackstage.v1.WatchRequest
 	(*WatchResponse)(nil),         // 1: hackstage.v1.WatchResponse
 	(*ZoneOccupancy)(nil),         // 2: hackstage.v1.ZoneOccupancy
 	(*BraceletDot)(nil),           // 3: hackstage.v1.BraceletDot
 	(*GatewayHealth)(nil),         // 4: hackstage.v1.GatewayHealth
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*CapacityAlert)(nil),         // 5: hackstage.v1.CapacityAlert
+	(*Influx)(nil),                // 6: hackstage.v1.Influx
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
 }
 var file_hackstage_v1_live_proto_depIdxs = []int32{
-	5, // 0: hackstage.v1.WatchResponse.at:type_name -> google.protobuf.Timestamp
-	2, // 1: hackstage.v1.WatchResponse.zones:type_name -> hackstage.v1.ZoneOccupancy
-	3, // 2: hackstage.v1.WatchResponse.bracelets:type_name -> hackstage.v1.BraceletDot
-	4, // 3: hackstage.v1.WatchResponse.gateways:type_name -> hackstage.v1.GatewayHealth
-	5, // 4: hackstage.v1.GatewayHealth.last_seen_at:type_name -> google.protobuf.Timestamp
-	0, // 5: hackstage.v1.LiveService.Watch:input_type -> hackstage.v1.WatchRequest
-	1, // 6: hackstage.v1.LiveService.Watch:output_type -> hackstage.v1.WatchResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	7,  // 0: hackstage.v1.WatchResponse.at:type_name -> google.protobuf.Timestamp
+	2,  // 1: hackstage.v1.WatchResponse.zones:type_name -> hackstage.v1.ZoneOccupancy
+	3,  // 2: hackstage.v1.WatchResponse.bracelets:type_name -> hackstage.v1.BraceletDot
+	4,  // 3: hackstage.v1.WatchResponse.gateways:type_name -> hackstage.v1.GatewayHealth
+	5,  // 4: hackstage.v1.WatchResponse.alerts:type_name -> hackstage.v1.CapacityAlert
+	6,  // 5: hackstage.v1.WatchResponse.influxes:type_name -> hackstage.v1.Influx
+	7,  // 6: hackstage.v1.GatewayHealth.last_seen_at:type_name -> google.protobuf.Timestamp
+	7,  // 7: hackstage.v1.CapacityAlert.opened_at:type_name -> google.protobuf.Timestamp
+	7,  // 8: hackstage.v1.CapacityAlert.critical_at:type_name -> google.protobuf.Timestamp
+	7,  // 9: hackstage.v1.CapacityAlert.closed_at:type_name -> google.protobuf.Timestamp
+	0,  // 10: hackstage.v1.LiveService.Watch:input_type -> hackstage.v1.WatchRequest
+	1,  // 11: hackstage.v1.LiveService.Watch:output_type -> hackstage.v1.WatchResponse
+	11, // [11:12] is the sub-list for method output_type
+	10, // [10:11] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_hackstage_v1_live_proto_init() }
@@ -417,7 +590,7 @@ func file_hackstage_v1_live_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hackstage_v1_live_proto_rawDesc), len(file_hackstage_v1_live_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
