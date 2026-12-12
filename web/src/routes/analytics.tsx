@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { timestampFromMs, timestampMs, type Timestamp } from '@bufbuild/protobuf/wkt'
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -47,10 +47,11 @@ function Analytics() {
       return { data, start, end }
     },
     refetchInterval: until ? false : 30000,
+    placeholderData: keepPreviousData,
   })
   const window = report.data
   return (
-    <main className="analytics">
+    <main className="analytics" aria-busy={report.isPlaceholderData}>
       <div className="reportTop">
         <div>
           <h1>Analytics</h1>

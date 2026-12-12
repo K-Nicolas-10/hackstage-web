@@ -22,6 +22,10 @@
   --line: #2b2e31;
   --dim: #a0a6aa;
   --display: 'Space Grotesk Variable', sans-serif;
+  /* Motion: strong ease-out for enter/exit and press, ease-in-out for on-screen moves. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   font:
     14px 'Inter Variable',
     sans-serif;
@@ -170,16 +174,26 @@ nav a,
 .row,
 .notices,
 .options button,
-.mapMode button {
+.mapMode button,
+.chartKeys button,
+.focusZone {
   transition:
-    color 140ms ease-out,
-    background-color 140ms ease-out,
-    scale 140ms ease-out;
+    color 140ms ease,
+    background-color 140ms ease,
+    opacity 140ms ease,
+    scale 160ms var(--ease-out);
+}
+.interactive polygon {
+  transition: fill-opacity 140ms ease;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.options, .mapMode) button:enabled:active,
-  .notices:active {
+  :is(.options, .mapMode, .chartKeys) button:enabled:active,
+  .notices:active,
+  .focusZone:active {
     scale: 0.97;
+  }
+  .row:active {
+    scale: 0.98;
   }
 }
 .account {
@@ -415,8 +429,7 @@ strong {
 .glass {
   position: absolute;
   z-index: 1;
-  background: #15191bee;
-  backdrop-filter: blur(16px);
+  background: #15191b;
   border: 1px solid #ffffff20;
   box-shadow: 0 6px 26px #0004;
   border-radius: 12px;
@@ -486,6 +499,7 @@ strong {
   padding: 15px 20px 21px;
   width: min(270px, 75%);
   overflow-wrap: anywhere;
+  transform-origin: top left;
 }
 .details strong {
   display: inline-block;
@@ -633,6 +647,31 @@ form label.upload {
   right: 5px;
   top: 6px;
 }
+/* First-run entrance: the headline, then the form, with shrinking gaps. */
+@media (prefers-reduced-motion: no-preference) {
+  .poster h1,
+  .login form > * {
+    animation: rise 360ms var(--ease-out) backwards;
+  }
+  .login form > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .login form > :nth-child(4) {
+    animation-delay: 100ms;
+  }
+  .login form > :nth-child(5) {
+    animation-delay: 130ms;
+  }
+  .login form > :nth-child(n + 6) {
+    animation-delay: 150ms;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
 @media (max-width: 950px) {
   .account div,
   .stats em,
@@ -740,11 +779,28 @@ form label.upload {
     top: 10px;
   }
 }
+/* Live meters glide to each new count instead of jumping. */
+[data-slot='progress-indicator'] {
+  transition:
+    transform 300ms var(--ease-out),
+    background-color 300ms ease;
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .live aside {
+    transition: translate 280ms var(--ease-drawer);
+  }
+  @starting-style {
+    .live aside {
+      translate: -100% 0;
+    }
+  }
+}
+/* Reduced motion keeps fades and colour changes and drops movement. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
+  .dot,
+  [data-slot='progress-indicator'],
+  [data-slot='switch-thumb'] {
+    transition: none;
   }
 }
 .mapMode {
@@ -827,6 +883,12 @@ form label.upload {
   border-radius: 50%;
   background: var(--primary);
   box-shadow: 0 0 0 4px #bcfa5520;
+  transition: transform 160ms var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scrubber input:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
 }
 .scrubber div {
   pointer-events: none;
@@ -945,10 +1007,19 @@ form label.upload {
 }
 @media (prefers-reduced-motion: no-preference) {
   .mapPopover[data-state='open'] {
-    animation: open-panel 150ms ease-out;
+    animation: open-panel 180ms var(--ease-out);
+  }
+  .mapPopover[data-state='closed'] {
+    animation: close-panel 120ms var(--ease-out) forwards;
   }
   @keyframes open-panel {
     from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes close-panel {
+    to {
       opacity: 0;
       transform: scale(0.97);
     }
@@ -1131,7 +1202,14 @@ form label.upload {
   font-weight: 550;
 }
 .flowScroll path {
-  transition: opacity 0.15s;
+  transition: opacity 150ms ease;
+}
+/* A new report window keeps the old one on screen, dimmed, until it lands. */
+.analytics > :not(.reportTop) {
+  transition: opacity 200ms ease;
+}
+.analytics[aria-busy='true'] > :not(.reportTop) {
+  opacity: 0.55;
 }
 .flowScroll path:focus {
   outline: none;

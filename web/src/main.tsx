@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { MotionConfig } from 'motion/react'
 import { routeTree } from './routeTree.gen'
 import { query } from './api'
 import './style.css'
@@ -13,6 +14,8 @@ declare module '@tanstack/react-router' {
 }
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={query}>
-    <RouterProvider router={router} />
+    <MotionConfig reducedMotion="user">
+      <RouterProvider router={router} />
+    </MotionConfig>
   </QueryClientProvider>,
 )
