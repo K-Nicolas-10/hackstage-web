@@ -15,7 +15,14 @@ import { Icon, Tool } from '@/common'
 import { Button } from '@/components/ui/button'
 import type { GetSiteResponse } from '@/gen/hackstage/v1/site_pb'
 
-export const Route = createFileRoute('/replay')({ component: Replay })
+type ReplaySearch = { at?: number; zone?: string }
+export const Route = createFileRoute('/replay')({
+  component: Replay,
+  validateSearch: (search): ReplaySearch => ({
+    at: typeof search.at === 'number' && Number.isSafeInteger(search.at) ? search.at : undefined,
+    zone: /^[0-9]{1,19}$/.test(String(search.zone)) ? String(search.zone) : undefined,
+  }),
+})
 const span = 8 * 3600_000
 const step = 10000
 const chunk = 120 * step
@@ -38,6 +45,7 @@ function windowQuery(start: number) {
 }
 
 function Replay() {
+  const { at, zone } = Route.useSearch()
   const site = useQuery(siteOptions)
   const range = useQuery({
     queryKey: ['recording'],
@@ -56,6 +64,13 @@ function Replay() {
         <p className="muted">Replay will appear when bracelets start reporting.</p>
       </div>
     )
+  if (at !== undefined && (at < timestampMs(first) || at > timestampMs(last) + step))
+    return (
+      <div className="center flex-col gap-3">
+        <h2>No recording at this time</h2>
+        <Button onClick={() => void range.refetch()}>Refresh</Button>
+      </div>
+    )
   return (
     <Player
       site={site.data}
@@ -65,7 +80,9 @@ function Replay() {
         void query.invalidateQueries({ queryKey: ['frames'] })
         void range.refetch()
       }}
-      key={timestampMs(last)}
+      initialTime={at === undefined ? undefined : Math.min(at, timestampMs(last))}
+      initialZone={zone}
+      key={[timestampMs(last), at, zone].join('-')}
     />
   )
 }
@@ -107,19 +124,32 @@ function Player({
   first,
   last,
   refresh,
+  initialTime,
+  initialZone,
 }: {
+  initialTime?: number
+  initialZone?: string
   site: GetSiteResponse
   first: number
   last: number
   refresh: () => void
 }) {
-  const [page, setPage] = useState(0)
+  const [page, setPage] = useState(
+    initialTime === undefined
+      ? 0
+      : Math.min(
+          Math.max(0, Math.ceil((last - first) / span) - 1),
+          Math.floor((last - initialTime) / span),
+        ),
+  )
   const end = last - page * span
   const start = Math.max(first, end - span)
-  const [cursor, setCursor] = useState(start)
+  const [cursor, setCursor] = useState(initialTime ?? start)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(60)
-  const [selected, setSelected] = useState<bigint>()
+  const [selected, setSelected] = useState<bigint | undefined>(
+    initialZone ? BigInt(initialZone) : undefined,
+  )
   const windowStart = Math.floor(cursor / chunk) * chunk
   const frames = useQuery(windowQuery(windowStart))
   const frame = frames.data?.frames.find(

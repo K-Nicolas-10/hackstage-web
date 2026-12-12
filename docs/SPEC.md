@@ -160,9 +160,9 @@ Sketch only. Final shapes live in `proto/hackstage/v1/`.
 | `SiteService` | `GetSite`, `UpdateSite`, `SetScale` | viewer read, admin write |
 | `GatewayService` | `ListGateways`, `CreateGateway` (returns token once), `UpdateGateway`, `RotateToken`, `DeleteGateway`, `Calibrate` | viewer read, admin write |
 | `ZoneService` | `ListZones`, `CreateZone`, `UpdateZone`, `DeleteZone` | viewer read, admin write |
-| `LiveService` | `Watch` (server stream, 1 snapshot/s: zone counts, bracelet dots, gateway health; open alerts arrive in milestone 4) | viewer |
+| `LiveService` | `Watch` (server stream, 1 snapshot/s: zone counts, bracelet dots, gateway health, capacity alerts and rapid arrivals) | viewer |
 | `HistoryService` | `GetRange`, `GetFrames(from, to, step)`, `GetActivity` for replay | viewer |
-| `AnalyticsService` | `GetZoneStats(from, to)` (footfall, unique visitors, median dwell), `GetFlows(from, to)` (zone→zone counts) | viewer |
+| `AnalyticsService` | `GetReport(from, to)` (footfall, unique visitors, dwell, zone transitions and capacity incidents) | viewer |
 | `BraceletService` | `ListBracelets`, `RegisterBracelets` (generates claim codes), `GetTrail` | admin |
 | `LineupService` | `ListPerformances`, `ImportPerformances` (CSV), `UpdatePerformance` | viewer read, admin write |
 | `WrappedService` | `GetWrapped(claim_code)`, `DeleteMyData(claim_code)` | Public, rate limited |
@@ -174,7 +174,8 @@ The auth interceptor gains two exceptions. Ingest RPCs check gateway tokens. Wra
 ## Alerts
 
 - Zones with a capacity get `warn` at 80% and `critical` at 100% of current occupancy.
-- An alert closes when occupancy stays below 70% for 60 s.
+- An alert closes when occupancy stays below 70% for 60 s or capacity is removed.
+- Rapid arrivals appear when net occupancy grows by at least five and 20% of capacity in one minute.
 - Gateway offline (no batch for 15 s) appears in the live view as a health warning, not an alert.
 
 ## Analytics
@@ -229,7 +230,7 @@ Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-
 - Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` registers the zones, gateways (with fallback zones), and bracelets, and writes the tokens and keys to a gitignored file. Simulated bracelets follow the firmware rules for tags and counters. `-rotate` shortens the rotation period for tests. With `simulate live -site`, the simulator reads zones and provisioned gateway positions from the database at startup.
 - Spawns N bracelets that walk between zones. Stages attract more bracelets during their scheduled sets.
 - RSSI uses the log-distance model, plus Gaussian noise (σ = 4 dB) and 10% packet loss.
-- `cmd/simulate seed --hours 8` writes `zone_visits` and `positions` directly. This gives analytics, replay, and Wrapped some history to show.
+- `cmd/simulate seed --hours 8` writes `zone_visits`, `positions` and `alerts` directly. This gives analytics, replay, and Wrapped some history to show.
 
 ## Milestones
 

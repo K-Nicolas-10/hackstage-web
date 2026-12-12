@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ReplayRouteImport } from './routes/replay'
@@ -18,6 +19,11 @@ import { Route as SetupRouteImport } from './routes/setup'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnalyticsRoute = AnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LiveRoute = LiveRouteImport.update({
@@ -43,6 +49,7 @@ const SetupRoute = SetupRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/replay': typeof ReplayRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/replay': typeof ReplayRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/replay': typeof ReplayRoute
@@ -65,14 +74,16 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/live' | '/login' | '/replay' | '/setup'
+  fullPaths: '/' | '/analytics' | '/live' | '/login' | '/replay' | '/setup'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/live' | '/login' | '/replay' | '/setup'
-  id: '__root__' | '/' | '/live' | '/login' | '/replay' | '/setup'
+  to: '/' | '/analytics' | '/live' | '/login' | '/replay' | '/setup'
+  id:
+    '__root__' | '/' | '/analytics' | '/live' | '/login' | '/replay' | '/setup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnalyticsRoute: typeof AnalyticsRoute
   LiveRoute: typeof LiveRoute
   LoginRoute: typeof LoginRoute
   ReplayRoute: typeof ReplayRoute
@@ -86,6 +97,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/analytics': {
+      id: '/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/live': {
@@ -121,6 +139,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnalyticsRoute: AnalyticsRoute,
   LiveRoute: LiveRoute,
   LoginRoute: LoginRoute,
   ReplayRoute: ReplayRoute,

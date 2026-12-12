@@ -1,6 +1,12 @@
 import { createRootRoute, Outlet, Link, useLocation, Navigate } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { MapsIcon, Time01Icon, Settings02Icon, Logout03Icon } from '@hugeicons/core-free-icons'
+import {
+  MapsIcon,
+  ChartHistogramIcon,
+  Time01Icon,
+  Settings02Icon,
+  Logout03Icon,
+} from '@hugeicons/core-free-icons'
 import { Icon, Brand, Tool } from '@/common'
 import { auth, userOptions, message } from '@/api'
 export const Route = createRootRoute({
@@ -31,6 +37,10 @@ function Root() {
           <Link to="/replay">
             <Icon icon={Time01Icon} />
             Replay
+          </Link>
+          <Link to="/analytics">
+            <Icon icon={ChartHistogramIcon} />
+            Analytics
           </Link>
           {admin && (
             <Link to="/setup">

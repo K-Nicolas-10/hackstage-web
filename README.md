@@ -24,6 +24,20 @@ make simulate ARGS="seed -hours 8 -seed 42"
 
 Use the same `-scenario` and `-secrets` arguments as provisioning or add `-site` for the configured database map. Seeding writes synthetic positions every ten seconds and closed zone visits in one transaction. It rejects mismatched bracelet keys and overlapping history. The seed controls movement. The recording ends at the most recent ten-second boundary.
 
+## Analytics and live notices
+
+Open **Analytics** for a rolling hour, eight hours, 24 hours or seven days. The arrows move to adjacent windows. The latest report refreshes every 30 seconds. Select a chart legend item to isolate a zone, or filter the Sankey by departure zone. Hover or focus a ribbon for the exact transition count.
+
+Entries count visits starting in the window. Unique visitors count distinct bracelets. The charts use the site's local hours and days. Median and 90th percentile dwell use completed visits. A transition counts when the next visit starts in a different zone within five minutes of departure. Its destination entry determines the reporting window.
+
+The bell on **Live map** shows capacity alerts, rapid arrivals and offline gateways. Select a notice to inspect its zone or gateway.
+
+- A capacity alert opens at 80% and escalates at 100%. It keeps its highest severity until occupancy stays below 70% for 60 seconds or an admin removes the capacity.
+- A rapid arrival notice means occupancy rose by at least five people and at least 20% of capacity over the last minute.
+- A gateway appears offline after 15 seconds without a report.
+
+Only capacity alerts appear in the incident timeline. The report lists up to 500 incidents overlapping the selected window, including peak occupancy and capacity at opening. Select **Replay** on an incident to open the recording at that time. The demo seeds past incidents and closes remaining simulated alerts at the end of the recording.
+
 ## Quick start
 
 ```sh
@@ -114,6 +128,8 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `internal/geo` | Points and polygons in site metres |
 | `internal/ingest` | `IngestService`: validates batches, resolves tags, stores sightings |
 | `internal/gen` | Generated protobuf and Connect code |
+| `internal/alerts` | Capacity thresholds shared by the engine and simulator |
+| `internal/analytics` | Aggregate report for visits, zone transitions and incidents |
 | `internal/history` | Recorded range, sampled positions and attendance for replay |
 | `internal/live` | `LiveService.Watch`: fans engine snapshots out to streams |
 | `internal/ping` | Example `PingService` handler |
