@@ -1,0 +1,227 @@
+.energyMap {
+  max-width: 1280px;
+  margin: auto;
+  padding: 20px 4vw 40px;
+  color: #f9f8f2;
+  font-variant-numeric: tabular-nums;
+}
+.energyMap header,
+.energyTitle,
+.energyLegend,
+.energyHistory > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.energyMap header {
+  height: auto;
+  padding: 0 0 16px;
+  border-bottom: 1px solid #fff2;
+  background: none;
+  color: #c1ff36;
+  font-size: 17px;
+  font-weight: 750;
+}
+.energyMap a {
+  font-size: 14px;
+  color: #eee;
+}
+.energyTitle {
+  margin: 24px 0 16px;
+}
+.energyTitle h1 {
+  font-size: clamp(24px, 4vw, 40px);
+  line-height: 1.1;
+}
+.energyTitle span,
+.energyHistory button {
+  font-size: 12px;
+  background: #b89aff22;
+  color: #cfbaff;
+  border-radius: 20px;
+  padding: 8px 13px;
+  font-weight: 650;
+}
+.energyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+  gap: 16px;
+}
+.energyGrid section {
+  border-radius: 18px;
+  border: 1px solid #fff2;
+  overflow: hidden;
+  background: #191a20;
+  min-width: 0;
+}
+.venue {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.48;
+  background: #101014;
+}
+.venue img {
+  width: 100%;
+  position: absolute;
+  top: -30%;
+  filter: grayscale(1) brightness(0.46) contrast(1.2);
+  opacity: 0.85;
+}
+.venue button {
+  position: absolute;
+  translate: -50% -50%;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  min-width: 19%;
+  padding: 6px;
+  border-radius: 10px;
+  font-size: clamp(10px, 2.1cqw, 15px);
+  font-weight: 750;
+  color: white;
+  text-shadow: 0 1px 5px #000;
+  white-space: nowrap;
+}
+.venue button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: -1;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #111015 0%,
+    #111015dd 19%,
+    color-mix(in srgb, var(--heat) 67%, transparent) 39%,
+    transparent 71%
+  );
+  animation: glow 2.8s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  to {
+    scale: 1.11;
+  }
+}
+.venue button b {
+  font: 700 clamp(18px, 4.6cqw, 40px)/1 var(--display);
+  color: var(--heat);
+}
+.venue button[aria-pressed='true'] {
+  outline: 1.5px solid var(--heat);
+  background: #101014ad;
+}
+.energyLegend {
+  gap: 14px;
+  padding: 14px 18px;
+  font-size: 12px;
+  color: #b8b8ba;
+  justify-content: flex-start;
+}
+.energyLegend span:last-child {
+  margin-left: auto;
+}
+.energyList {
+  display: grid;
+  grid-template-rows: auto repeat(5, 1fr);
+  padding: 16px;
+}
+.energyList h2 {
+  padding: 2px 8px 14px;
+}
+.energyList button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-weight: 650;
+  font-size: 16px;
+}
+.energyList button:is(:hover, [aria-pressed='true']) {
+  background: #ffffff0f;
+}
+.energyList button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 #c1ff36;
+}
+.energyList small,
+.energyList button span,
+.energyHistory p,
+.energyHistory span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #afafb7;
+}
+.energyList b {
+  margin-left: auto;
+  font: 700 29px var(--display);
+}
+.energyHistory {
+  grid-column: 1/-1;
+  padding: 18px 22px;
+}
+.energyHistory h2 {
+  font-size: clamp(15px, 2vw, 21px);
+}
+.energyHistory button {
+  background: #c1ff361c;
+  color: #c1ff36;
+  white-space: nowrap;
+}
+.energyTrack {
+  position: relative;
+  gap: 0.45%;
+  height: 84px;
+  align-items: end !important;
+  margin: 10px 0;
+}
+.energyTrack i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+}
+.energyTrack input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.energyTrack:focus-within {
+  outline: 2px solid #fff;
+}
+@media (max-width: 800px) {
+  .energyGrid {
+    grid-template-columns: 1fr;
+  }
+  .energyHistory {
+    grid-row: 2;
+    padding: 14px;
+  }
+  .energyList {
+    padding: 10px;
+  }
+  .energyLegend {
+    font-size: 10px;
+    gap: 10px;
+    padding: 12px;
+  }
+  .energyTitle span {
+    font-size: 10px;
+    padding: 6px 9px;
+  }
+  .energyHistory span {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue button::before {
+    animation: none;
+  }
+}

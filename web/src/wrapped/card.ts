@@ -1,3 +1,4 @@
+import type { Energy } from '@/energy/sample'
 import { design, paintMascot } from './mascot'
 import type { GetWrappedResponse } from '@/gen/hackstage/v1/wrapped_pb'
 import { crowdFigure, crowdLine, personality, ranked, short, topStage } from './recap'
@@ -32,7 +33,7 @@ function label(
 }
 
 // drawCard renders the 9:16 share card. Story apps take this size without cropping.
-export async function drawCard(d: GetWrappedResponse): Promise<Blob> {
+export async function drawCard(d: GetWrappedResponse, energy?: Energy): Promise<Blob> {
   await Promise.all([
     document.fonts.load(`400 100px ${display}`),
     document.fonts.load(`800 30px ${text}`),
@@ -86,15 +87,39 @@ export async function drawCard(d: GetWrappedResponse): Promise<Blob> {
     ctx.fillStyle = paper
     ctx.fillText(fit(ctx, value.toUpperCase(), 86, half), x, 1140, half)
   })
-  label(ctx, 'My lineup', PAD, 1240, color)
+  if (energy) {
+    ctx.fillStyle = color
+    ctx.fillRect(PAD, 1172, width, 126)
+    ctx.fillStyle = ink
+    ctx.font = '400 49px Anton'
+    ctx.fillText(
+      energy.active + ' ACTIVE MIN   /   ' + energy.peak + ' PEAK',
+      PAD + 24,
+      1230,
+      width - 48,
+    )
+    ctx.font = '800 28px ' + text
+    ctx.fillText(
+      [energy.window, energy.artist, energy.stage].filter(Boolean).join('  ·  ').toUpperCase(),
+      PAD + 24,
+      1274,
+      width - 48,
+    )
+  }
+  label(ctx, 'My lineup', PAD, energy ? 1356 : 1240, color)
   const artists = ranked(d).slice(0, 5)
   artists.forEach((s, i) => {
-    const y = 1328 + i * 78
+    const y = energy ? 1420 + i * 57 : 1328 + i * 78
     ctx.fillStyle = color
     ctx.font = '400 48px Anton'
     ctx.fillText('0' + (i + 1), PAD, y)
     ctx.fillStyle = paper
-    ctx.fillText(fit(ctx, s.artist.toUpperCase(), 68, width - 100), PAD + 96, y, width - 100)
+    ctx.fillText(
+      fit(ctx, s.artist.toUpperCase(), energy ? 48 : 68, width - 100),
+      PAD + 96,
+      y,
+      width - 100,
+    )
   })
   if (!artists.length) label(ctx, 'No full sets yet', PAD, 1330, paper)
   if (d.crowd) {
