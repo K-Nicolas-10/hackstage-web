@@ -29,7 +29,7 @@ POST JSON to `/hackstage.v1.AuthService/Login` with `email` and `password`. The 
 
 POST `{}` to `/hackstage.v1.AuthService/CurrentUser` or `/hackstage.v1.AuthService/Logout`. Sessions expire seven days after login. Logout ends one session. Any CLI account update ends all sessions for that account.
 
-Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}`. New RPCs require admin access unless explicitly allowed in the auth interceptor.
+Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}` and stream `/hackstage.v1.LiveService/Watch`. New RPCs require admin access unless explicitly allowed in the auth interceptor.
 
 ## Gateways
 
@@ -57,7 +57,7 @@ Keys are secret. The server stores them in clear text because it computes tags f
 
 ## Simulator
 
-The simulator walks bracelets between zones and posts batches through the real ingest API. It reads a scenario file. The default is [`cmd/simulate/demo.json`](cmd/simulate/demo.json): 5 gateways, 6 zones, 100 bracelets.
+The simulator walks bracelets between zones and posts batches through the real ingest API. It reads a scenario file. The default is [`internal/simulate/demo.json`](internal/simulate/demo.json): 5 gateways, 6 zones, 100 bracelets.
 
 ```sh
 make simulate ARGS="provision"   # registers gateways and bracelets, writes .simulate-secrets.json; -bracelets N
@@ -82,10 +82,13 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `cmd/simulate` | Bracelet and gateway simulator |
 | `internal/auth` | Login, sessions, gateway tokens, role interceptor, Argon2id password hashing |
 | `internal/beacon` | Rotating bracelet tags (firmware contract) |
+| `internal/engine` | Positioning, zone visits, and positions; runs once per second in the server |
 | `internal/config` | Env config (`caarlos0/env`) |
 | `internal/database` | pgx pool and sqlc output; queries in `queries/` |
+| `internal/geo` | Points and polygons in site metres |
 | `internal/ingest` | `IngestService`: validates batches, resolves tags, stores sightings |
 | `internal/gen` | Generated protobuf and Connect code |
+| `internal/live` | `LiveService.Watch`: fans engine snapshots out to streams |
 | `internal/ping` | Example `PingService` handler |
 | `internal/simulate` | Simulator scenario, bracelet movement, RSSI model |
 | `proto` | Protobuf sources (buf module) |

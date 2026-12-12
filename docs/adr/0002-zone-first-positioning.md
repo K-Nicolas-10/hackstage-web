@@ -23,5 +23,7 @@ We want both a dot on the map (x/y) and reliable "time spent at stage X" for Wra
 
 - Dots look plausible but are approximate. The UI shows the uncertainty circle.
 - Calibration per gateway (`rssi_1m`, `n`) matters. Setup includes a calibration step.
-- Gateway placement drives accuracy. Place gateways on zone borders at 2–3 m height, with clear line of sight. Avoid metal stage structures.
+- Gateway placement drives accuracy. Place gateways at 2–3 m height, with clear line of sight. Avoid metal stage structures.
+- Gateways must surround the zones, not stand in a line. Points on either side of a line of gateways give the same distances, so the solver can place a bracelet on the wrong side. In the first demo layout, all gateways stood in one band, and zone accuracy fell to 81%. A five-point layout (four corners and the centre) reached 94%.
+- Readings near receiver sensitivity overstate signal strength, because only the loud packets get through. The engine drops readings below −95 dBm.
 - The engine sits behind an interface. We can swap in fingerprinting later without changing consumers.

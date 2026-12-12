@@ -87,16 +87,19 @@ The server resolves each tag to a bracelet and drops tags it does not know. It d
 
 Details and trade-offs: [ADR 0002](adr/0002-zone-first-positioning.md).
 
-Per bracelet, every second:
+Per bracelet, every second (`internal/engine`):
 1. Take sightings from the last 5 s per gateway. Use the median RSSI per gateway.
-2. Convert RSSI to distance with the log-distance model: `d = 10^((rssi_1m − rssi) / (10·n))`. `rssi_1m` and `n` are per gateway. Defaults: `rssi_1m = −59`, `n = 2.5`.
-3. Estimate the position:
-   - 3 or more gateways: weighted least-squares trilateration (Gauss-Newton, weights `1/d²`), clamped to the map bounds.
-   - 2 gateways: a point on the line between them, weighted by distance.
-   - 1 gateway: the gateway position.
-4. Smooth with an exponential moving average (α = 0.3). Store an uncertainty radius in metres.
-5. Resolve the zone. If the uncertainty radius is at most 8 m, use the zone polygon that contains the point. Otherwise, use the zone of the strongest gateway.
-6. Apply hysteresis. A bracelet enters a zone after 10 s of steady readings. It leaves after 30 s without them. It is "lost" after 60 s with no sightings.
+2. Drop gateways with a median below −95 dBm, but keep at least the strongest one. Near the −100 dBm receiver limit a gateway decodes only the loud packets, so it reads too close.
+3. Convert RSSI to distance with the log-distance model: `d = 10^((rssi_1m − rssi) / (10·n))`. `rssi_1m` and `n` are per gateway. Defaults: `rssi_1m = −59`, `n = 2.5`.
+4. Estimate the position and an uncertainty radius in metres:
+   - 3 or more gateways: weighted least-squares trilateration (Gauss-Newton, weights `1/d²`), clamped to the site bounds. The solver starts from the weighted centroid, the site corners, and the previous position, and keeps the best fit. Radius: the RMS residual combined with 20% of the nearest distance.
+   - 2 gateways: a point on the line between them, weighted by distance. Radius: the distance to where the two range circles meet.
+   - 1 gateway: the gateway position. Radius: the distance plus 20%.
+5. Smooth the position and the radius with an exponential moving average (α = 0.3).
+6. Resolve the zone. If the uncertainty radius is at most 8 m, use the zone polygon that contains the point. Otherwise, use the fallback zone of the strongest gateway.
+7. Apply hysteresis. A bracelet enters a zone after 10 s of steady readings. It leaves after 30 s without them. It is "lost" after 60 s with no sightings.
+
+On the demo scenario, the simulator test (`internal/engine/accuracy_test.go`) measures 94–96% correct zones for bracelets settled in a zone, a 13 m median position error, and two thirds of true positions inside the radius.
 
 Wrapped, analytics, alerts, and flows use zone visits only. Live map dots use the x/y estimate and show the uncertainty radius.
 
@@ -141,7 +144,7 @@ Sketch only. Final shapes live in `proto/hackstage/v1/`.
 | `SiteService` | `GetSite`, `UpdateSite`, `SetScale` | viewer read, admin write |
 | `GatewayService` | `ListGateways`, `CreateGateway` (returns token once), `UpdateGateway`, `RotateToken`, `DeleteGateway`, `Calibrate` | viewer read, admin write |
 | `ZoneService` | `ListZones`, `CreateZone`, `UpdateZone`, `DeleteZone` | viewer read, admin write |
-| `LiveService` | `Watch` (server stream, 1 snapshot/s: zone counts, bracelet dots, gateway health, open alerts) | viewer |
+| `LiveService` | `Watch` (server stream, 1 snapshot/s: zone counts, bracelet dots, gateway health; open alerts arrive in milestone 4) | viewer |
 | `HistoryService` | `GetFrames(from, to, step)` for replay | viewer |
 | `AnalyticsService` | `GetZoneStats(from, to)` (footfall, unique visitors, median dwell), `GetFlows(from, to)` (zone→zone counts) | viewer |
 | `BraceletService` | `ListBracelets`, `RegisterBracelets` (generates claim codes), `GetTrail` | admin |
@@ -207,7 +210,7 @@ Details: [ADR 0004](adr/0004-react-spa-served-by-go.md) and [ADR 0005](adr/0005-
 
 `cmd/simulate` sends batches through the real ingest API with real gateway tokens.
 
-- Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` registers the gateways and bracelets, and writes their tokens and keys to a gitignored file. Simulated bracelets follow the firmware rules for tags and counters. `-rotate` shortens the rotation period for tests. When zones move to the database (milestone 3), the simulator reads them from there.
+- Reads gateways and zones from a scenario file (built-in demo by default). `simulate provision` registers the zones, gateways (with fallback zones), and bracelets, and writes the tokens and keys to a gitignored file. Simulated bracelets follow the firmware rules for tags and counters. `-rotate` shortens the rotation period for tests. When zones move to the database (milestone 3), the simulator reads them from there.
 - Spawns N bracelets that walk between zones. Stages attract more bracelets during their scheduled sets.
 - RSSI uses the log-distance model, plus Gaussian noise (σ = 4 dB) and 10% packet loss.
 - `cmd/simulate seed --hours 8` writes `zone_visits` and `positions` directly. This gives analytics, replay, and Wrapped some history to show.
