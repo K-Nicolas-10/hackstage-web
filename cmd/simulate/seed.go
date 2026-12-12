@@ -13,6 +13,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/beacon"
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
+	"github.com/bmardale/hackstage-web/internal/privacy"
 	"github.com/bmardale/hackstage-web/internal/simulate"
 )
 
@@ -39,6 +40,12 @@ func seedHistory(ctx context.Context, scenario *simulate.Scenario, sec *secrets,
 	}
 	defer tx.Rollback(ctx)
 	q := database.New(tx)
+	if cfg.Mode != privacy.Demo {
+		return errors.New("simulator writes require APP_MODE=DEMO and a dedicated database")
+	}
+	if err := privacy.Bind(ctx, q, cfg.Mode); err != nil {
+		return err
+	}
 	ids := make([]int64, len(keys))
 	for i, k := range keys {
 		stored, err := q.GetBraceletKey(ctx, k.ID)

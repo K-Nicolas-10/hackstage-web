@@ -28,6 +28,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/database"
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
 	rpc "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1/hackstagev1connect"
+	"github.com/bmardale/hackstage-web/internal/privacy"
 	"github.com/bmardale/hackstage-web/internal/simulate"
 )
 
@@ -156,6 +157,12 @@ func provision(ctx context.Context, scenario *simulate.Scenario, secretsPath str
 	}
 	defer tx.Rollback(ctx)
 	q := database.New(tx)
+	if cfg.Mode != privacy.Demo {
+		return errors.New("simulator writes require APP_MODE=DEMO and a dedicated database")
+	}
+	if err := privacy.Bind(ctx, q, cfg.Mode); err != nil {
+		return err
+	}
 
 	zoneIDs := make([]int64, len(scenario.Zones))
 	for i, z := range scenario.Zones {

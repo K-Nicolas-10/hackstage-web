@@ -11,7 +11,7 @@ import (
 )
 
 const braceletKeys = `-- name: BraceletKeys :many
-SELECT id, key, counter FROM bracelets
+SELECT id, key, counter FROM bracelets WHERE key IS NOT NULL AND participation <> 'off'
 `
 
 type BraceletKeysRow struct {
@@ -52,7 +52,7 @@ func (q *Queries) CreateBracelet(ctx context.Context, key []byte) (int64, error)
 }
 
 const getBraceletKey = `-- name: GetBraceletKey :one
-SELECT key, counter FROM bracelets WHERE id = $1
+SELECT key, counter FROM bracelets WHERE id = $1 AND key IS NOT NULL
 `
 
 type GetBraceletKeyRow struct {
@@ -68,7 +68,7 @@ func (q *Queries) GetBraceletKey(ctx context.Context, id int64) (GetBraceletKeyR
 }
 
 const listBracelets = `-- name: ListBracelets :many
-SELECT id, counter, battery, last_seen_at, claim_code IS NOT NULL AS claimed FROM bracelets ORDER BY id
+SELECT id, counter, battery, last_seen_at, claim_code IS NOT NULL AS claimed FROM bracelets WHERE NOT staged ORDER BY id
 `
 
 type ListBraceletsRow struct {
@@ -106,7 +106,7 @@ func (q *Queries) ListBracelets(ctx context.Context) ([]ListBraceletsRow, error)
 }
 
 const rekeyBracelet = `-- name: RekeyBracelet :execrows
-UPDATE bracelets SET key = $2, counter = 0 WHERE id = $1
+UPDATE bracelets SET key = $2, counter = 0, staged=false, detected=false, participation='pending', decided_at=NULL, battery=NULL,last_seen_at=NULL WHERE id = $1
 `
 
 type RekeyBraceletParams struct {

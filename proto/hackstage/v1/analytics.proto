@@ -22,6 +22,7 @@ message GetReportResponse {
   repeated ZoneFlow flows = 5;
   repeated CapacityAlert alerts = 6;
   bool more_alerts = 7;
+  bool aggregate_only = 8;
 }
 
 message ZoneStats {

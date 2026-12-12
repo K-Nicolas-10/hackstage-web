@@ -29,7 +29,7 @@ func TestFramesKeepUnassignedDotsAndResetCounts(t *testing.T) {
 }
 
 func TestInvalidWindows(t *testing.T) {
-	s := New(nil)
+	s := New(nil, false)
 	at := time.Unix(1000, 0)
 	from := timestamppb.New(at)
 	for _, r := range []*v1.GetFramesRequest{

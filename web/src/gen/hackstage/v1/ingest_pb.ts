@@ -47,7 +47,7 @@ export const ReportSightingsRequestSchema: GenMessage<ReportSightingsRequest> = 
 
 /**
  * Sighting aggregates the advertisements of one tag in one 1 s window.
- * Bracelets advertise a rotating tag instead of their ID. See docs/adr/0008-rotating-bracelet-tags.md.
+ * Bracelets advertise a rotating tag instead of their ID. See docs/FIRMWARE.md.
  *
  * @generated from message hackstage.v1.Sighting
  */
@@ -83,7 +83,7 @@ export type Sighting = Message<"hackstage.v1.Sighting"> & {
   /**
    * Milliseconds from the last packet to the moment the gateway sends the batch.
    * The gateway recomputes it on every send, retries included, so buffered batches stay correct.
-   * The server stores seen_at = received_at - age_ms. At most 15000.
+   * The server computes seen_at = received_at - age_ms. At most 15000.
    *
    * @generated from field: uint32 age_ms = 5;
    */
@@ -127,7 +127,7 @@ export const ReportSightingsResponseSchema: GenMessage<ReportSightingsResponse> 
  *
  * A gateway sends one batch per second, also when it has no sightings.
  * The server uses each batch as a health heartbeat.
- * It retries a failed batch once, then drops it.
+ * The gateway retries a transient failure once. It then drops the batch.
  *
  * @generated from service hackstage.v1.IngestService
  */

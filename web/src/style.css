@@ -1182,3 +1182,26 @@ form label.upload {
     padding-inline: 7px;
   }
 }
+.participation .schedule {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.participation .schedule label {
+  max-width: 320px;
+}
+.participation .reportCard > p {
+  margin-top: 12px;
+}
+.participation .options {
+  width: fit-content;
+  margin-left: auto;
+}
+.participation .options span {
+  color: var(--dim);
+  padding: 0 10px;
+}
+.participation .options button:disabled:not([aria-pressed='true']) {
+  opacity: 0.5;
+}

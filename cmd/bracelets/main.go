@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"text/tabwriter"
@@ -15,6 +18,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/beacon"
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
+	"github.com/bmardale/hackstage-web/internal/privacy"
 )
 
 const maxCreate = 10_000
@@ -27,13 +31,13 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: bracelets list | create COUNT | rekey ID | advert ID [COUNTER [BATTERY]]")
+	usage := errors.New("usage: bracelets list | import | create COUNT | rekey ID | advert ID [COUNTER [BATTERY]]")
 	if len(args) == 0 {
 		return usage
 	}
 	var n int64
 	switch {
-	case args[0] == "list" && len(args) == 1:
+	case (args[0] == "list" || args[0] == "import") && len(args) == 1:
 	case (args[0] == "create" || args[0] == "rekey") && len(args) == 2:
 		var err error
 		n, err = strconv.ParseInt(args[1], 10, 64)
@@ -58,19 +62,43 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	defer pool.Close()
-
 	switch args[0] {
 	case "list":
 		return list(ctx, database.New(pool))
 	case "advert":
 		return advert(ctx, database.New(pool), n, args[2:])
-	case "create":
-		tx, err := pool.Begin(ctx)
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	q := database.New(tx)
+	if err := privacy.Bind(ctx, q, privacy.EventMode); err != nil {
+		return err
+	}
+	policy, err := q.LockPolicy(ctx)
+	if err != nil {
+		return err
+	}
+	if policy.Retired || policy.EndsAt != nil && !policy.EndsAt.After(time.Now()) {
+		return errors.New("event ended")
+	}
+	switch args[0] {
+	case "import":
+		ids, err := stage(ctx, q, os.Stdin)
 		if err != nil {
 			return err
 		}
-		defer tx.Rollback(ctx)
-		q := database.New(tx)
+		if err := tx.Commit(ctx); err != nil {
+			return err
+		}
+		fmt.Println("line,id")
+		for i, id := range ids {
+			fmt.Printf("%d,%d\n", i+1, id)
+		}
+		return nil
+	case "create":
 		lines := []string{"id,key"}
 		for range n {
 			key := beacon.NewKey()
@@ -87,12 +115,18 @@ func run(ctx context.Context, args []string) error {
 		return nil
 	default:
 		key := beacon.NewKey()
-		rows, err := database.New(pool).RekeyBracelet(ctx, database.RekeyBraceletParams{ID: n, Key: key})
+		rows, err := q.RekeyBracelet(ctx, database.RekeyBraceletParams{ID: n, Key: key})
 		if err != nil {
 			return err
 		}
 		if rows == 0 {
 			return errors.New("bracelet not found")
+		}
+		if err := q.ClearRecap(ctx, n); err != nil {
+			return err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return err
 		}
 		printKeys([]string{"id,key", fmt.Sprintf("%d,%x", n, key)})
 		return nil
@@ -155,4 +189,33 @@ func advert(ctx context.Context, q *database.Queries, id int64, args []string) e
 	fmt.Printf("manufacturer data:   %X\n", data)
 	fmt.Printf("nRF Connect:         company ID 0x%04X, data %X\n", beacon.CompanyID, data[2:])
 	return nil
+}
+
+func stage(ctx context.Context, q *database.Queries, input io.Reader) ([]int64, error) {
+	var ids []int64
+	scan := bufio.NewScanner(input)
+	for scan.Scan() {
+		if len(ids) >= maxCreate {
+			return nil, fmt.Errorf("maximum %d keys per import", maxCreate)
+		}
+		key, err := hex.DecodeString(scan.Text())
+		if err != nil || len(key) != 16 {
+			return nil, fmt.Errorf("line %d requires a 32-digit hex key", len(ids)+1)
+		}
+		id, err := q.StageBracelet(ctx, key)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("duplicate key at line %d", len(ids)+1)
+		}
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err := scan.Err(); err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return nil, errors.New("no keys on stdin")
+	}
+	return ids, nil
 }

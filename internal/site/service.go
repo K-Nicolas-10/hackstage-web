@@ -65,7 +65,11 @@ func (s *Service) GetSite(ctx context.Context, _ *v1.GetSiteRequest) (*v1.GetSit
 	if err != nil {
 		return nil, result(err)
 	}
-	out := &v1.GetSiteResponse{Name: site.Name, Timezone: site.Timezone, MetresPerPx: site.MetresPerPx, Width: site.Width, Height: site.Height, ImageVersion: site.ImageVersion}
+	policy, err := s.q.GetPolicy(ctx)
+	if err != nil {
+		return nil, result(err)
+	}
+	out := &v1.GetSiteResponse{EventMode: policy.Mode == "EVENT", Name: site.Name, Timezone: site.Timezone, MetresPerPx: site.MetresPerPx, Width: site.Width, Height: site.Height, ImageVersion: site.ImageVersion}
 	for _, z := range zones {
 		var poly geo.Polygon
 		if err := json.Unmarshal(z.Polygon, &poly); err != nil {

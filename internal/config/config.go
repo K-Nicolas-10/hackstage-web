@@ -9,6 +9,7 @@ import (
 )
 
 type Config struct {
+	Mode              string        `env:"APP_MODE" envDefault:"EVENT"`
 	HTTPAddr          string        `env:"HTTP_ADDR" envDefault:"localhost:8080"`
 	DatabaseURL       string        `env:"DATABASE_URL,required,notEmpty"`
 	LogLevel          slog.Level    `env:"LOG_LEVEL" envDefault:"info"`

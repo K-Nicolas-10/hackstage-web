@@ -31,6 +31,7 @@ message ReplayFrame {
   google.protobuf.Timestamp at = 1;
   repeated BraceletDot bracelets = 2;
   repeated ZoneOccupancy zones = 3;
+  Crowd crowd = 4;
 }
 
 message GetActivityRequest {

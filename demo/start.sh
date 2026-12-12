@@ -12,6 +12,7 @@ trap 'exit 130' INT TERM
 db=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=demo postgres:18-alpine)
 port=$(docker port "$db" 5432/tcp | cut -d: -f2)
 export DATABASE_URL="postgres://postgres:demo@127.0.0.1:$port/postgres?sslmode=disable"
+export APP_MODE=DEMO
 export HTTP_ADDR="localhost:${DEMO_PORT:-8181}"
 for i in {1..60}; do
   if docker exec "$db" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi

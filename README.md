@@ -2,6 +2,18 @@
 
 Pulsefield is the working name for the festival dashboard. The Go server embeds the React app and serves the ConnectRPC API. PostgreSQL stores the site and tracking data.
 
+## Event privacy
+
+The server defaults to `APP_MODE=EVENT`. Use a fresh migrated database for each festival. Event mode refuses legacy tracking history. The first server start or provisioning command binds the database to its mode. Keep the simulator on a separate database. Run one server per event.
+
+1. Open **Setup → Bracelet handout** as an admin. Confirm the event end in local time. This schedules permanent retirement of all bracelet keys, including unused stock. You cannot change the time.
+2. Generate keys or import the manufacturer's keys using the [bracelet CLI](#bracelets). Imported devices appear automatically after a matching gateway report. First contact leaves participation pending.
+3. At handout, match the printed ID and record the attendee's explicit choice. **No tracking** and **Pending** contribute nothing. **Crowd only** enables grouped counts. **Crowd + Wrapped** also saves whole minutes per zone. Switching choices deletes any existing recap. Staff can record withdrawal here.
+
+Live and replay maps show grouped counts in 20 m cells. Counts round down to multiples of five. A hidden count can mean zero through four people. Hourly analytics require five distinct bracelets per zone or flow. The dashboard measures participating devices only. Capacity notices use these approximate counts, so use independent attendance controls.
+
+See [ADR 0009](docs/adr/0009-event-privacy.md) for retention, restart behavior and limits. The detailed replay and analytics described below apply to the simulator.
+
 ## Live demo
 
 Run `make demo` with Go, Node.js, pnpm and Docker installed. The command builds the app, creates a temporary PostgreSQL container, and starts the server and simulator. Open [localhost:8181/live](http://localhost:8181/live) and use `admin@demo.local` or `viewer@demo.local` with the password printed in the terminal. Use `make demo DEMO_PORT=8182` to change the port.
@@ -72,6 +84,8 @@ Both roles can call `/hackstage.v1.PingService/Ping` with `{"message":"hello"}` 
 
 ## Gateways
 
+Start with the [standalone firmware handoff](docs/FIRMWARE.md) for both devices, known BLE packets and a working gateway request.
+
 BLE gateways POST sighting batches to `/hackstage.v1.IngestService/ReportSightings` with `Authorization: Bearer <token>`. [`ingest.proto`](proto/hackstage/v1/ingest.proto) is the firmware contract. A gateway token works only for ingest. The database stores only its SHA-256 hash.
 
 ```sh
@@ -87,15 +101,20 @@ make gateways ARGS="delete gw-main-1"           # also deletes its sightings
 Bracelets advertise a rotating tag instead of their ID ([ADR 0008](docs/adr/0008-rotating-bracelet-tags.md)). Ingest drops tags of unregistered bracelets. A new bracelet resolves within about 5 s of its first sighting.
 
 ```sh
-make bracelets ARGS="create 100" > keys.csv   # id,key per bracelet; flash each key with counter 0
+make -s bracelets ARGS="import" < factory-keys.txt > labels.csv
+make -s bracelets ARGS="create 100" > keys.csv   # id,key per bracelet; flash each key with counter 0
 make bracelets ARGS="list"
 make bracelets ARGS="rekey 42"                # new key, counter 0; reflash the bracelet
 make bracelets ARGS="advert 42"               # print its advertisement bytes, to stand in with a phone or test board
 ```
 
-Keys are secret. The server stores them in clear text because it computes tags from them.
+Import up to 10,000 unique keys in one transaction. Supply one 32-digit hex key per line, without a header. The output pairs each input line number with its bracelet ID for labeling. Duplicate or malformed keys cancel the import. Factory devices must start within the resolver window of counters 0 through 1024. Unknown tags cannot supply a missing secret.
+
+Protect key files, database access and backups. The resolver needs the original key. Retiring a key in PostgreSQL cannot delete copies outside the database. Rekeying clears participation and recap data.
 
 ## Simulator
+
+For standalone simulation set `APP_MODE=DEMO` in the simulator and server environments before provisioning a fresh database. `make demo` handles this automatically.
 
 The simulator walks bracelets between zones and posts batches through the real ingest API. It reads a scenario file. The default is [`internal/simulate/demo.json`](internal/simulate/demo.json): 5 gateways, 6 zones, 100 bracelets.
 

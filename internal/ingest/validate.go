@@ -33,7 +33,7 @@ func validate(req *v1.ReportSightingsRequest) error {
 			return fmt.Errorf("sightings[%d]: %w", i, err)
 		}
 		if seen[string(s.GetTag())] {
-			return fmt.Errorf("sightings[%d]: duplicate tag %x", i, s.GetTag())
+			return fmt.Errorf("sightings[%d]: duplicate tag", i)
 		}
 		seen[string(s.GetTag())] = true
 	}

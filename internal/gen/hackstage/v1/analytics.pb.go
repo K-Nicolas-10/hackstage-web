@@ -83,6 +83,7 @@ type GetReportResponse struct {
 	Flows         []*ZoneFlow            `protobuf:"bytes,5,rep,name=flows,proto3" json:"flows,omitempty"`
 	Alerts        []*CapacityAlert       `protobuf:"bytes,6,rep,name=alerts,proto3" json:"alerts,omitempty"`
 	MoreAlerts    bool                   `protobuf:"varint,7,opt,name=more_alerts,json=moreAlerts,proto3" json:"more_alerts,omitempty"`
+	AggregateOnly bool                   `protobuf:"varint,8,opt,name=aggregate_only,json=aggregateOnly,proto3" json:"aggregate_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -162,6 +163,13 @@ func (x *GetReportResponse) GetAlerts() []*CapacityAlert {
 func (x *GetReportResponse) GetMoreAlerts() bool {
 	if x != nil {
 		return x.MoreAlerts
+	}
+	return false
+}
+
+func (x *GetReportResponse) GetAggregateOnly() bool {
+	if x != nil {
+		return x.AggregateOnly
 	}
 	return false
 }
@@ -385,7 +393,7 @@ const file_hackstage_v1_analytics_proto_rawDesc = "" +
 	"\x1chackstage/v1/analytics.proto\x12\fhackstage.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17hackstage/v1/live.proto\"n\n" +
 	"\x10GetReportRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\xd9\x02\n" +
+	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\x80\x03\n" +
 	"\x11GetReportResponse\x12-\n" +
 	"\x05total\x18\x01 \x01(\v2\x17.hackstage.v1.ZoneStatsR\x05total\x12-\n" +
 	"\x05zones\x18\x02 \x03(\v2\x17.hackstage.v1.ZoneStatsR\x05zones\x121\n" +
@@ -394,7 +402,8 @@ const file_hackstage_v1_analytics_proto_rawDesc = "" +
 	"\x05flows\x18\x05 \x03(\v2\x16.hackstage.v1.ZoneFlowR\x05flows\x123\n" +
 	"\x06alerts\x18\x06 \x03(\v2\x1b.hackstage.v1.CapacityAlertR\x06alerts\x12\x1f\n" +
 	"\vmore_alerts\x18\a \x01(\bR\n" +
-	"moreAlerts\"\xc0\x01\n" +
+	"moreAlerts\x12%\n" +
+	"\x0eaggregate_only\x18\b \x01(\bR\raggregateOnly\"\xc0\x01\n" +
 	"\tZoneStats\x12\x17\n" +
 	"\azone_id\x18\x01 \x01(\x03R\x06zoneId\x12\x18\n" +
 	"\aentries\x18\x02 \x01(\rR\aentries\x12\x1a\n" +

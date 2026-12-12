@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { BraceletDot } from './gen/hackstage/v1/live_pb'
+import type { BraceletDot, DensityCell } from './gen/hackstage/v1/live_pb'
 
 const palette = [
   [40, 105, 255, 0],
@@ -11,7 +11,15 @@ const palette = [
   [255, 55, 106, 250],
 ]
 
-export function Density({ dots, w, h }: { dots: BraceletDot[]; w: number; h: number }) {
+export function Density({
+  dots,
+  w,
+  h,
+}: {
+  dots: BraceletDot[] | DensityCell[]
+  w: number
+  h: number
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const scale = Math.min(3, 480 / Math.max(w, h))
   const width = Math.ceil(w * scale),
@@ -20,14 +28,17 @@ export function Density({ dots, w, h }: { dots: BraceletDot[]; w: number; h: num
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
     const field = new Float32Array(width * height)
-    const sigma = Math.max(1, 4 * scale)
+    const grouped = dots.length > 0 && 'count' in dots[0]
+    const sigma = Math.max(1, (grouped ? 9 : 4) * scale)
     const radius = Math.ceil(3 * sigma)
     for (const dot of dots) {
       const cx = dot.xM * scale,
         cy = dot.yM * scale
       for (let y = Math.max(0, Math.floor(cy) - radius); y < Math.min(height, cy + radius); y++) {
         for (let x = Math.max(0, Math.floor(cx) - radius); x < Math.min(width, cx + radius); x++) {
-          field[y * width + x] += Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * sigma ** 2))
+          field[y * width + x] +=
+            ('count' in dot ? dot.count / 5 : 1) *
+            Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * sigma ** 2))
         }
       }
     }

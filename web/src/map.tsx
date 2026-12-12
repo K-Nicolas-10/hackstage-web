@@ -8,12 +8,18 @@ import { Tool } from './common'
 import type { GetSiteResponse, Zone } from './gen/hackstage/v1/site_pb'
 import type { WatchResponse } from './gen/hackstage/v1/live_pb'
 
-export type MapFrame = Pick<WatchResponse, 'bracelets' | 'zones'> &
+export type MapFrame = Pick<WatchResponse, 'bracelets' | 'zones' | 'crowd'> &
   Partial<Pick<WatchResponse, 'gateways'>>
 export type XY = { x: number; y: number }
+export function attendance(frame?: MapFrame) {
+  if (!frame) return '–'
+  if (!frame.crowd) return frame.bracelets.length
+  return frame.crowd.total ? frame.crowd.total + '+' : '<5'
+}
 export function occupancy(z: Zone, frame?: MapFrame) {
   const count = frame?.zones.find((v) => v.zoneId === z.id)?.count ?? 0
-  const percent = z.capacity ? Math.floor((count * 100) / z.capacity) : undefined
+  const hidden = frame?.crowd && count === 0
+  const percent = z.capacity && !hidden ? Math.floor((count * 100) / z.capacity) : undefined
   const color =
     percent === undefined
       ? '#92beff'
@@ -22,7 +28,7 @@ export function occupancy(z: Zone, frame?: MapFrame) {
         : percent >= 80
           ? '#ffbb58'
           : '#bbfa51'
-  return { count, percent, color }
+  return { count: frame?.crowd ? (count ? count + '+' : '<5') : count, percent, color }
 }
 type Props = {
   site: GetSiteResponse
@@ -53,7 +59,8 @@ export function VenueMap({
   )
   const initial = useRef<ZoomTransform>(zoomIdentity)
   const [layers, setLayers] = useState({ Zones: true, Gateways: true, Bracelets: true, Map: true })
-  const [heat, setHeat] = useState(!!replay)
+  const [showHeat, setHeat] = useState(!!replay)
+  const heat = site.eventMode || showHeat
   const [menu, setMenu] = useState(false)
   const w = site.width * site.metresPerPx,
     h = site.height * site.metresPerPx
@@ -123,7 +130,7 @@ export function VenueMap({
             />
           )}
           {layers.Bracelets && heat && frame && w > 0 && h > 0 && (
-            <Density dots={frame.bracelets} w={w} h={h} />
+            <Density dots={frame.crowd?.cells ?? frame.bracelets} w={w} h={h} />
           )}
           {layers.Bracelets &&
             !heat &&
@@ -246,20 +253,26 @@ export function VenueMap({
       {!site.width && <div className="empty">No map yet. An admin can upload one in Setup.</div>}
       {!editing && (
         <>
-          <div className="mapMode glass" role="group" aria-label="Crowd display">
-            {['Dots', 'Heatmap'].map((name, i) => (
-              <button
-                key={name}
-                aria-pressed={layers.Bracelets && heat === !!i}
-                onClick={() => {
-                  setHeat(!!i)
-                  setLayers({ ...layers, Bracelets: true })
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          {site.eventMode ? (
+            <div className="mapMode glass text-xs px-3 whitespace-nowrap">
+              Groups of 5 · 20 m cells
+            </div>
+          ) : (
+            <div className="mapMode glass" role="group" aria-label="Crowd display">
+              {['Dots', 'Heatmap'].map((name, i) => (
+                <button
+                  key={name}
+                  aria-pressed={layers.Bracelets && heat === !!i}
+                  onClick={() => {
+                    setHeat(!!i)
+                    setLayers({ ...layers, Bracelets: true })
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           {heat && layers.Bracelets ? (
             <div className="legend glass">
               Low density
@@ -289,7 +302,7 @@ export function VenueMap({
               .filter((key) => (!editing || key !== 'Bracelets') && (!replay || key !== 'Gateways'))
               .map((key) => (
                 <label key={key}>
-                  {key}
+                  {site.eventMode && key === 'Bracelets' ? 'Crowd' : key}
                   <Switch
                     checked={layers[key]}
                     onCheckedChange={(v) => setLayers({ ...layers, [key]: v })}

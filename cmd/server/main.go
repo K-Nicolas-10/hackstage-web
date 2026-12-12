@@ -24,6 +24,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/ingest"
 	"github.com/bmardale/hackstage-web/internal/live"
 	"github.com/bmardale/hackstage-web/internal/ping"
+	"github.com/bmardale/hackstage-web/internal/privacy"
 	"github.com/bmardale/hackstage-web/internal/site"
 	"github.com/bmardale/hackstage-web/web"
 )
@@ -54,23 +55,39 @@ func run() error {
 	defer pool.Close()
 	queries := database.New(pool)
 
+	if err := privacy.Bind(ctx, queries, cfg.Mode); err != nil {
+		return err
+	}
 	authentication := auth.NewService(queries)
 	rpc := connect.NewServer(authentication.Intercept)
 	hackstagev1connect.RegisterAuthServiceHandler(rpc, authentication)
 	hackstagev1connect.RegisterPingServiceHandler(rpc, ping.NewService(queries))
+	var event *privacy.Event
+	if cfg.Mode == privacy.EventMode {
+		event = privacy.New(pool)
+		if err := event.Cleanup(ctx); err != nil {
+			return err
+		}
+		go event.Run(ctx)
+		hackstagev1connect.RegisterPrivacyServiceHandler(rpc, event)
+	}
 	resolver := ingest.NewResolver(queries)
 	if err := resolver.Refresh(ctx); err != nil {
 		return fmt.Errorf("load bracelet keys: %w", err)
 	}
 	go resolver.Run(ctx, 30*time.Second)
-	hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewService(pool, resolver))
-
 	hub := live.NewHub()
-	go engine.New(pool, hub, engine.DefaultConfig()).Run(ctx)
+	if event != nil {
+		hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewEventService(pool, resolver, event))
+		go engine.NewEvent(pool, hub, event).Run(ctx)
+	} else {
+		hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewService(pool, resolver))
+		go engine.New(pool, hub, engine.DefaultConfig()).Run(ctx)
+	}
 	hackstagev1connect.RegisterLiveServiceHandler(rpc, live.NewService(hub))
 
-	hackstagev1connect.RegisterAnalyticsServiceHandler(rpc, analytics.New(pool))
-	hackstagev1connect.RegisterHistoryServiceHandler(rpc, history.New(queries))
+	hackstagev1connect.RegisterAnalyticsServiceHandler(rpc, analytics.New(pool, event != nil))
+	hackstagev1connect.RegisterHistoryServiceHandler(rpc, history.New(queries, event != nil))
 	venue := site.New(pool)
 	hackstagev1connect.RegisterSiteServiceHandler(rpc, venue)
 	mux := http.NewServeMux()

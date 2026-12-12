@@ -14,7 +14,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { live, message, siteOptions } from '@/api'
 import { Icon, Tool } from '@/common'
-import { VenueMap, occupancy } from '@/map'
+import { VenueMap, occupancy, attendance } from '@/map'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
 import type { WatchResponse } from '@/gen/hackstage/v1/live_pb'
@@ -128,7 +128,7 @@ function Live() {
         timeZone: site.timezone,
       })
     : '—'
-  const count = frame?.bracelets.length
+  const count = attendance(frame)
   const alerts = frame?.alerts ?? []
   const influxes = frame?.influxes ?? []
   const offline = frame?.gateways.filter((g) => !g.online) ?? []
@@ -200,7 +200,9 @@ function Live() {
                   {name(a.zoneId)}
                   <small>
                     Peak {a.peakCount} ·{' '}
-                    {frame?.zones.find((z) => z.zoneId === a.zoneId)?.count ?? 0} now
+                    {frame?.zones.find((z) => z.zoneId === a.zoneId)?.count ||
+                      (frame?.crowd ? '<5' : 0)}{' '}
+                    now
                   </small>
                 </span>
                 <b className={a.criticalAt ? 'critical' : 'warning'}>
@@ -231,10 +233,16 @@ function Live() {
                 <Icon icon={Activity01Icon} size={16} /> Active bracelets
               </span>
               <strong>{count ?? '–'}</strong>
-              <p className="muted">
-                {frame ? frame.zones.reduce((n, z) => n + z.count, 0) : '–'} in zones <em>·</em>{' '}
-                {frame?.bracelets.filter((b) => !b.zoneId).length ?? '–'} between zones
-              </p>
+              {site.eventMode ? (
+                <p className="muted">
+                  Counts round down to groups of five. Small groups stay hidden.
+                </p>
+              ) : (
+                <p className="muted">
+                  {frame ? frame.zones.reduce((n, z) => n + z.count, 0) : '–'} in zones <em>·</em>{' '}
+                  {frame?.bracelets.filter((b) => !b.zoneId).length ?? '–'} between zones
+                </p>
+              )}
             </div>
             <Tabs defaultValue="zones">
               <TabsList className="w-full">
@@ -297,7 +305,7 @@ function Live() {
                   </strong>{' '}
                   tracked
                   <p>
-                    {zone.capacity && frame
+                    {zone.capacity && frame && !frame.crowd
                       ? occupancy(zone, frame).percent + '% of ' + zone.capacity + ' capacity'
                       : 'Capacity ' + (zone.capacity ?? 'not set')}
                   </p>

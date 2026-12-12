@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file hackstage/v1/live.proto.
  */
 export const file_hackstage_v1_live: GenFile = /*@__PURE__*/
-  fileDesc("ChdoYWNrc3RhZ2UvdjEvbGl2ZS5wcm90bxIMaGFja3N0YWdlLnYxIg4KDFdhdGNoUmVxdWVzdCKVAgoNV2F0Y2hSZXNwb25zZRImCgJhdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKgoFem9uZXMYAiADKAsyGy5oYWNrc3RhZ2UudjEuWm9uZU9jY3VwYW5jeRIsCglicmFjZWxldHMYAyADKAsyGS5oYWNrc3RhZ2UudjEuQnJhY2VsZXREb3QSLQoIZ2F0ZXdheXMYBCADKAsyGy5oYWNrc3RhZ2UudjEuR2F0ZXdheUhlYWx0aBIrCgZhbGVydHMYBSADKAsyGy5oYWNrc3RhZ2UudjEuQ2FwYWNpdHlBbGVydBImCghpbmZsdXhlcxgGIAMoCzIULmhhY2tzdGFnZS52MS5JbmZsdXgiLwoNWm9uZU9jY3VwYW5jeRIPCgd6b25lX2lkGAEgASgDEg0KBWNvdW50GAIgASgNIl8KC0JyYWNlbGV0RG90EhMKC2JyYWNlbGV0X2lkGAEgASgDEgsKA3hfbRgCIAEoARILCgN5X20YAyABKAESEAoIcmFkaXVzX20YBCABKAESDwoHem9uZV9pZBgFIAEoAyKSAQoNR2F0ZXdheUhlYWx0aBISCgpnYXRld2F5X2lkGAEgASgJEg4KBm9ubGluZRgCIAEoCBIwCgxsYXN0X3NlZW5fYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhgKEGZpcm13YXJlX3ZlcnNpb24YBCABKAkSEQoJdXB0aW1lX21zGAUgASgEItUBCg1DYXBhY2l0eUFsZXJ0Eg8KB3pvbmVfaWQYASABKAMSLQoJb3BlbmVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtjcml0aWNhbF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJY2xvc2VkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgpwZWFrX2NvdW50GAUgASgNEhAKCGNhcGFjaXR5GAYgASgNIisKBkluZmx1eBIPCgd6b25lX2lkGAEgASgDEhAKCGluY3JlYXNlGAIgASgNMlMKC0xpdmVTZXJ2aWNlEkQKBVdhdGNoEhouaGFja3N0YWdlLnYxLldhdGNoUmVxdWVzdBobLmhhY2tzdGFnZS52MS5XYXRjaFJlc3BvbnNlIgAwAUK3AQoQY29tLmhhY2tzdGFnZS52MUIJTGl2ZVByb3RvUAFaR2dpdGh1Yi5jb20vYm1hcmRhbGUvaGFja3N0YWdlLXdlYi9pbnRlcm5hbC9nZW4vaGFja3N0YWdlL3YxO2hhY2tzdGFnZXYxogIDSFhYqgIMSGFja3N0YWdlLlYxygIMSGFja3N0YWdlXFYx4gIYSGFja3N0YWdlXFYxXEdQQk1ldGFkYXRh6gINSGFja3N0YWdlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChdoYWNrc3RhZ2UvdjEvbGl2ZS5wcm90bxIMaGFja3N0YWdlLnYxIg4KDFdhdGNoUmVxdWVzdCK5AgoNV2F0Y2hSZXNwb25zZRImCgJhdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKgoFem9uZXMYAiADKAsyGy5oYWNrc3RhZ2UudjEuWm9uZU9jY3VwYW5jeRIsCglicmFjZWxldHMYAyADKAsyGS5oYWNrc3RhZ2UudjEuQnJhY2VsZXREb3QSLQoIZ2F0ZXdheXMYBCADKAsyGy5oYWNrc3RhZ2UudjEuR2F0ZXdheUhlYWx0aBIrCgZhbGVydHMYBSADKAsyGy5oYWNrc3RhZ2UudjEuQ2FwYWNpdHlBbGVydBImCghpbmZsdXhlcxgGIAMoCzIULmhhY2tzdGFnZS52MS5JbmZsdXgSIgoFY3Jvd2QYByABKAsyEy5oYWNrc3RhZ2UudjEuQ3Jvd2QiQAoFQ3Jvd2QSDQoFdG90YWwYASABKA0SKAoFY2VsbHMYAiADKAsyGS5oYWNrc3RhZ2UudjEuRGVuc2l0eUNlbGwiNgoLRGVuc2l0eUNlbGwSCwoDeF9tGAEgASgBEgsKA3lfbRgCIAEoARINCgVjb3VudBgDIAEoDSIvCg1ab25lT2NjdXBhbmN5Eg8KB3pvbmVfaWQYASABKAMSDQoFY291bnQYAiABKA0iXwoLQnJhY2VsZXREb3QSEwoLYnJhY2VsZXRfaWQYASABKAMSCwoDeF9tGAIgASgBEgsKA3lfbRgDIAEoARIQCghyYWRpdXNfbRgEIAEoARIPCgd6b25lX2lkGAUgASgDIpIBCg1HYXRld2F5SGVhbHRoEhIKCmdhdGV3YXlfaWQYASABKAkSDgoGb25saW5lGAIgASgIEjAKDGxhc3Rfc2Vlbl9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGAoQZmlybXdhcmVfdmVyc2lvbhgEIAEoCRIRCgl1cHRpbWVfbXMYBSABKAQi1QEKDUNhcGFjaXR5QWxlcnQSDwoHem9uZV9pZBgBIAEoAxItCglvcGVuZWRfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC2NyaXRpY2FsX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCgljbG9zZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCnBlYWtfY291bnQYBSABKA0SEAoIY2FwYWNpdHkYBiABKA0iKwoGSW5mbHV4Eg8KB3pvbmVfaWQYASABKAMSEAoIaW5jcmVhc2UYAiABKA0yUwoLTGl2ZVNlcnZpY2USRAoFV2F0Y2gSGi5oYWNrc3RhZ2UudjEuV2F0Y2hSZXF1ZXN0GhsuaGFja3N0YWdlLnYxLldhdGNoUmVzcG9uc2UiADABQrcBChBjb20uaGFja3N0YWdlLnYxQglMaXZlUHJvdG9QAVpHZ2l0aHViLmNvbS9ibWFyZGFsZS9oYWNrc3RhZ2Utd2ViL2ludGVybmFsL2dlbi9oYWNrc3RhZ2UvdjE7aGFja3N0YWdldjGiAgNIWFiqAgxIYWNrc3RhZ2UuVjHKAgxIYWNrc3RhZ2VcVjHiAhhIYWNrc3RhZ2VcVjFcR1BCTWV0YWRhdGHqAg1IYWNrc3RhZ2U6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message hackstage.v1.WatchRequest
@@ -64,6 +64,11 @@ export type WatchResponse = Message<"hackstage.v1.WatchResponse"> & {
    * @generated from field: repeated hackstage.v1.Influx influxes = 6;
    */
   influxes: Influx[];
+
+  /**
+   * @generated from field: hackstage.v1.Crowd crowd = 7;
+   */
+  crowd?: Crowd | undefined;
 };
 
 /**
@@ -72,6 +77,55 @@ export type WatchResponse = Message<"hackstage.v1.WatchResponse"> & {
  */
 export const WatchResponseSchema: GenMessage<WatchResponse> = /*@__PURE__*/
   messageDesc(file_hackstage_v1_live, 1);
+
+/**
+ * @generated from message hackstage.v1.Crowd
+ */
+export type Crowd = Message<"hackstage.v1.Crowd"> & {
+  /**
+   * @generated from field: uint32 total = 1;
+   */
+  total: number;
+
+  /**
+   * @generated from field: repeated hackstage.v1.DensityCell cells = 2;
+   */
+  cells: DensityCell[];
+};
+
+/**
+ * Describes the message hackstage.v1.Crowd.
+ * Use `create(CrowdSchema)` to create a new message.
+ */
+export const CrowdSchema: GenMessage<Crowd> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_live, 2);
+
+/**
+ * @generated from message hackstage.v1.DensityCell
+ */
+export type DensityCell = Message<"hackstage.v1.DensityCell"> & {
+  /**
+   * @generated from field: double x_m = 1;
+   */
+  xM: number;
+
+  /**
+   * @generated from field: double y_m = 2;
+   */
+  yM: number;
+
+  /**
+   * @generated from field: uint32 count = 3;
+   */
+  count: number;
+};
+
+/**
+ * Describes the message hackstage.v1.DensityCell.
+ * Use `create(DensityCellSchema)` to create a new message.
+ */
+export const DensityCellSchema: GenMessage<DensityCell> = /*@__PURE__*/
+  messageDesc(file_hackstage_v1_live, 3);
 
 /**
  * @generated from message hackstage.v1.ZoneOccupancy
@@ -95,7 +149,7 @@ export type ZoneOccupancy = Message<"hackstage.v1.ZoneOccupancy"> & {
  * Use `create(ZoneOccupancySchema)` to create a new message.
  */
 export const ZoneOccupancySchema: GenMessage<ZoneOccupancy> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_live, 2);
+  messageDesc(file_hackstage_v1_live, 4);
 
 /**
  * @generated from message hackstage.v1.BraceletDot
@@ -138,7 +192,7 @@ export type BraceletDot = Message<"hackstage.v1.BraceletDot"> & {
  * Use `create(BraceletDotSchema)` to create a new message.
  */
 export const BraceletDotSchema: GenMessage<BraceletDot> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_live, 3);
+  messageDesc(file_hackstage_v1_live, 5);
 
 /**
  * @generated from message hackstage.v1.GatewayHealth
@@ -177,7 +231,7 @@ export type GatewayHealth = Message<"hackstage.v1.GatewayHealth"> & {
  * Use `create(GatewayHealthSchema)` to create a new message.
  */
 export const GatewayHealthSchema: GenMessage<GatewayHealth> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_live, 4);
+  messageDesc(file_hackstage_v1_live, 6);
 
 /**
  * @generated from message hackstage.v1.CapacityAlert
@@ -219,7 +273,7 @@ export type CapacityAlert = Message<"hackstage.v1.CapacityAlert"> & {
  * Use `create(CapacityAlertSchema)` to create a new message.
  */
 export const CapacityAlertSchema: GenMessage<CapacityAlert> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_live, 5);
+  messageDesc(file_hackstage_v1_live, 7);
 
 /**
  * @generated from message hackstage.v1.Influx
@@ -241,7 +295,7 @@ export type Influx = Message<"hackstage.v1.Influx"> & {
  * Use `create(InfluxSchema)` to create a new message.
  */
 export const InfluxSchema: GenMessage<Influx> = /*@__PURE__*/
-  messageDesc(file_hackstage_v1_live, 6);
+  messageDesc(file_hackstage_v1_live, 8);
 
 /**
  * LiveService streams the state of the site for the live map.

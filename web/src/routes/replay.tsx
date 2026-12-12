@@ -10,7 +10,7 @@ import {
   ArrowRight01Icon,
 } from '@hugeicons/core-free-icons'
 import { historyApi, message, query, siteOptions } from '@/api'
-import { VenueMap, occupancy } from '@/map'
+import { VenueMap, occupancy, attendance } from '@/map'
 import { Icon, Tool } from '@/common'
 import { Button } from '@/components/ui/button'
 import type { GetSiteResponse } from '@/gen/hackstage/v1/site_pb'
@@ -221,7 +221,7 @@ function Player({
             <Icon icon={ArrowRight01Icon} />
           </Button>
         </div>
-        <div className="stats">{frame?.bracelets.length ?? '–'} tracked</div>
+        <div className="stats">{attendance(frame)} tracked</div>
         <Tool icon={RefreshIcon} title="Load latest recording" onClick={refresh} />
       </div>
       <section className="canvas">
@@ -249,7 +249,7 @@ function Player({
         {frame && zone && (
           <button className="glass focusZone" onClick={() => setSelected(undefined)}>
             {zone.name} · {occupancy(zone, frame).count} tracked{' '}
-            {zone.capacity ? ' · ' + occupancy(zone, frame).percent + '%' : ''} ×
+            {zone.capacity && !frame.crowd ? ' · ' + occupancy(zone, frame).percent + '%' : ''} ×
           </button>
         )}
       </section>
