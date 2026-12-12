@@ -1,0 +1,100 @@
+package simulate
+
+import (
+	"math"
+	"math/rand/v2"
+	"strings"
+	"testing"
+)
+
+const testScenario = `{
+  "width_m": 300, "height_m": 100, "bracelets": 50,
+  "gateways": [{ "id": "gw-a", "x": 10, "y": 50 }],
+  "zones": [
+    { "name": "Near", "kind": "stage", "polygon": [[0, 40], [20, 40], [20, 60], [0, 60]] },
+    { "name": "Far", "kind": "camping", "polygon": [[280, 40], [300, 40], [300, 60], [280, 60]] }
+  ]
+}`
+
+func TestLoadScenarioDefaults(t *testing.T) {
+	s, err := LoadScenario(strings.NewReader(testScenario))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := s.Gateways[0]
+	if s.MeanDwellS != defaultMeanDwellS || g.RSSI1m != defaultRSSI1m || g.PathLossN != defaultPathLossN || s.Zones[0].Weight != 1 {
+		t.Fatalf("defaults not applied: %+v", s)
+	}
+}
+
+func TestLoadScenarioRejects(t *testing.T) {
+	tests := map[string]struct{ old, new string }{
+		"unknown field":      {`"bracelets": 50`, `"bracelets": 50, "extra": 1`},
+		"too many bracelets": {`"bracelets": 50`, `"bracelets": 257`},
+		"gateway outside":    {`"x": 10`, `"x": 301`},
+		"bad gateway id":     {`"gw-a"`, `"GW A"`},
+		"flat polygon":       {`[[0, 40], [20, 40], [20, 60], [0, 60]]`, `[[0, 40], [10, 40], [20, 40]]`},
+		"zone outside":       {`[300, 60]`, `[301, 60]`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if _, err := LoadScenario(strings.NewReader(strings.Replace(testScenario, tt.old, tt.new, 1))); err == nil {
+				t.Fatal("expected an error")
+			}
+		})
+	}
+}
+
+func TestExpectedRSSI(t *testing.T) {
+	if got := ExpectedRSSI(-59, 2.5, 1); got != -59 {
+		t.Fatalf("at 1 m: got %v", got)
+	}
+	if got := ExpectedRSSI(-59, 2, 10); math.Abs(got-(-79)) > 1e-9 {
+		t.Fatalf("at 10 m: got %v", got)
+	}
+}
+
+func TestInsidePolygon(t *testing.T) {
+	triangle := [][2]float64{{0, 0}, {10, 0}, {0, 10}}
+	if !insidePolygon(triangle, 2, 2) || insidePolygon(triangle, 8, 8) || insidePolygon(triangle, -1, 1) {
+		t.Fatal("wrong containment")
+	}
+}
+
+func TestWorld(t *testing.T) {
+	s, err := LoadScenario(strings.NewReader(testScenario))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := NewWorld(s, rand.New(rand.NewPCG(1, 2)))
+	for step := range 600 {
+		w.Step(1)
+		gw := s.Gateways[0]
+		seen := map[uint32]bool{}
+		for _, sg := range w.Sightings(gw) {
+			if sg.RssiMean < -127 || sg.RssiMax > 0 || sg.RssiMax < sg.RssiMean || sg.Count < 1 || sg.Count > 4 ||
+				sg.AgeMs > 1000 || sg.Battery > 100 || seen[sg.BraceletId] {
+				t.Fatalf("step %d: invalid sighting %v", step, sg)
+			}
+			seen[sg.BraceletId] = true
+		}
+		for _, b := range w.bracelets {
+			if !s.contains(b.x, b.y) {
+				t.Fatalf("step %d: bracelet %d left the site at (%v, %v)", step, b.id, b.x, b.y)
+			}
+			farFromGateway := math.Hypot(b.x-gw.X, b.y-gw.Y) > 250
+			if farFromGateway && seen[b.id] {
+				t.Fatalf("step %d: gateway saw bracelet %d at %v m", step, b.id, math.Hypot(b.x-gw.X, b.y-gw.Y))
+			}
+		}
+	}
+	near := 0
+	for _, b := range w.bracelets {
+		if b.zone == 0 {
+			near++
+		}
+	}
+	if near == 0 || near == len(w.bracelets) {
+		t.Fatalf("bracelets do not spread over zones: %d of %d near", near, len(w.bracelets))
+	}
+}
