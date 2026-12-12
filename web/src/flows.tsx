@@ -5,15 +5,16 @@ import type { Zone } from './gen/hackstage/v1/site_pb'
 
 type Node = { key: string; name: string; color: string; origin: boolean }
 type Edge = { label: string; color: string }
+// Greys in alternating tones, so neighbouring zones still read apart without colour.
 export const colors = [
-  '#bcfa55',
-  '#67d5ff',
-  '#b599ff',
-  '#ffb467',
-  '#ff7e9f',
-  '#58ddbd',
-  '#f2da62',
-  '#8da4ff',
+  '#f2f2f3',
+  '#8a8c92',
+  '#c9cacd',
+  '#66676c',
+  '#b0b1b5',
+  '#56575c',
+  '#dedfe1',
+  '#77787d',
 ]
 
 export function Flows({

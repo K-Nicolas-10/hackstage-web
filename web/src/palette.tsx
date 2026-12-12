@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Dialog } from 'radix-ui'
+import { Dialog, Tooltip } from 'radix-ui'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, type NavigateOptions } from '@tanstack/react-router'
 import { timestampMs } from '@bufbuild/protobuf/wkt'
@@ -212,13 +212,20 @@ export function CommandPalette({ admin, signOut }: { admin: boolean; signOut: ()
         }
       }}
     >
-      <Dialog.Trigger asChild>
-        <button className="paletteTrigger" aria-label="Search and jump">
-          <Icon icon={Search01Icon} size={16} />
-          <span>Search</span>
-          <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd>
-        </button>
-      </Dialog.Trigger>
+      <Tooltip.Root>
+        <Dialog.Trigger asChild>
+          <Tooltip.Trigger asChild>
+            <button className="paletteTrigger" aria-label="Search and jump">
+              <Icon icon={Search01Icon} size={18} />
+            </button>
+          </Tooltip.Trigger>
+        </Dialog.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content className="tooltip" side="right" sideOffset={10}>
+            Search <kbd>{mac ? '⌘' : 'Ctrl'} K</kbd>
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
       <Dialog.Portal>
         <Dialog.Overlay className="paletteOverlay" />
         <Dialog.Content

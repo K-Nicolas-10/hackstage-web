@@ -46,7 +46,7 @@ function Participation() {
     <main className="analytics participation">
       <div className="reportTop">
         <div>
-          <Link to="/setup" className="text-primary">
+          <Link to="/setup" className="underline underline-offset-4">
             ← Site setup
           </Link>
           <h1>Bracelet handout</h1>
@@ -177,7 +177,7 @@ function Participation() {
                     <td>
                       {d.participation === 'wrapped' && d.claimCode ? (
                         <a
-                          className="text-primary"
+                          className="underline underline-offset-4"
                           href={`/wrapped/${d.claimCode}`}
                           target="_blank"
                         >

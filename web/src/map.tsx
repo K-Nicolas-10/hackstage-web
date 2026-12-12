@@ -5,7 +5,8 @@ import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeico
 import { Density } from './density'
 import { Switch } from './components/ui/switch'
 import { Button } from './components/ui/button'
-import { Icon, MapPopover, Tool } from './common'
+import { Glide, Icon, MapPopover, Tool } from './common'
+import { Walkers } from './walkers'
 import type { GetSiteResponse, Zone } from './gen/hackstage/v1/site_pb'
 import { gatewaysUsed, type Antenna } from './forecast'
 import type { WatchResponse } from './gen/hackstage/v1/live_pb'
@@ -30,12 +31,12 @@ export function occupancy(z: Zone, frame?: MapFrame) {
 }
 export function capacityColor(percent?: number) {
   return percent === undefined
-    ? '#92beff'
+    ? '#4a8ad6'
     : percent >= 100
-      ? '#ff746f'
+      ? '#e5566f'
       : percent >= 80
-        ? '#ffbb58'
-        : '#bbfa51'
+        ? '#d9a441'
+        : '#8a8c92'
 }
 function level(percent?: number) {
   return percent === undefined ? 0 : percent >= 100 ? 2 : percent >= 80 ? 1 : 0
@@ -43,9 +44,9 @@ function level(percent?: number) {
 export type Arrow = { from: XY; to: XY; label: string; color: string }
 // Areas with 3 or more gateways trilaterate and stay unpainted.
 const coverageTiers = [
-  { label: 'Unseen', color: '#ff746f', opacity: 0.45 },
-  { label: '1 gateway', color: '#ffbb58', opacity: 0.3 },
-  { label: '2 gateways', color: '#92beff', opacity: 0.22 },
+  { label: 'Unseen', color: '#e5566f', opacity: 0.45 },
+  { label: '1 gateway', color: '#d9a441', opacity: 0.3 },
+  { label: '2 gateways', color: '#4a8ad6', opacity: 0.22 },
 ]
 function Coverage({ gateways, w, h }: { gateways: Antenna[]; w: number; h: number }) {
   const cell = Math.max(2, Math.max(w, h) / 150)
@@ -217,8 +218,13 @@ export function VenueMap({
           )}
           {layers.Bracelets &&
             !heat &&
-            frame?.bracelets.map((b) => (
-              <circle key={b.braceletId} className="dot" cx={b.xM} cy={b.yM} r={2.6 / k} />
+            frame &&
+            (replay ? (
+              frame.bracelets.map((b) => (
+                <circle key={b.braceletId} className="dot" cx={b.xM} cy={b.yM} r={2.6 / k} />
+              ))
+            ) : (
+              <Walkers dots={frame.bracelets} r={2.6 / k} />
             ))}
           {layers.Zones &&
             site.zones.map((z) => {
@@ -273,8 +279,8 @@ export function VenueMap({
                         width={width}
                         height="26"
                         rx="7"
-                        fill="#121619"
-                        stroke={active ? tint : '#45494a'}
+                        fill="#0f1012"
+                        stroke={active ? tint : '#2c2e32'}
                       />
                       <text x={-width / 2 + 9} y="4">
                         {z.name.length > 18 ? z.name.slice(0, 17) + '…' : z.name}
@@ -318,7 +324,7 @@ export function VenueMap({
                     width={width}
                     height="24"
                     rx="7"
-                    fill="#121619"
+                    fill="#0f1012"
                     stroke={a.color}
                   />
                   <text y="4" textAnchor="middle" fill={a.color}>
@@ -334,7 +340,7 @@ export function VenueMap({
               const p = g.position
               if (!p) return null
               const online = frame?.gateways?.find((v) => v.gatewayId === g.id)?.online
-              const color = editing ? 'white' : online ? '#62d9fc' : '#ff746f'
+              const color = editing ? 'white' : online ? '#4a8ad6' : '#e5566f'
               return (
                 <g
                   key={g.id}
@@ -350,7 +356,7 @@ export function VenueMap({
                   <title>{g.id}</title>
                   <circle
                     r={selected === g.id ? 13 : 9}
-                    fill="#10191f"
+                    fill="#0f1012"
                     stroke={color}
                     strokeWidth="1.5"
                   />
@@ -420,6 +426,7 @@ export function VenueMap({
                   {name}
                 </button>
               ))}
+              <Glide />
             </div>
           )}
           {heat && layers.Bracelets ? (
