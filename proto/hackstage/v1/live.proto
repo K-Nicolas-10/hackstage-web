@@ -21,6 +21,18 @@ message WatchResponse {
   repeated GatewayHealth gateways = 4;
   repeated CapacityAlert alerts = 5;
   repeated Influx influxes = 6;
+  Crowd crowd = 7;
+}
+
+message Crowd {
+  uint32 total = 1;
+  repeated DensityCell cells = 2;
+}
+
+message DensityCell {
+  double x_m = 1;
+  double y_m = 2;
+  uint32 count = 3;
 }
 
 message ZoneOccupancy {

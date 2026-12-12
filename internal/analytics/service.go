@@ -15,9 +15,12 @@ import (
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
 )
 
-type Service struct{ pool *pgxpool.Pool }
+type Service struct {
+	pool  *pgxpool.Pool
+	event bool
+}
 
-func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
+func New(pool *pgxpool.Pool, event bool) *Service { return &Service{pool: pool, event: event} }
 
 func (s *Service) GetReport(ctx context.Context, r *v1.GetReportRequest) (*v1.GetReportResponse, error) {
 	start, end := r.From.AsTime(), r.To.AsTime()
@@ -26,6 +29,9 @@ func (s *Service) GetReport(ctx context.Context, r *v1.GetReportRequest) (*v1.Ge
 	}
 	out := &v1.GetReportResponse{}
 	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		if s.event {
+			return crowdReport(ctx, database.New(tx), start, end, out)
+		}
 		return report(ctx, database.New(tx), start, end, out)
 	})
 	if err != nil {

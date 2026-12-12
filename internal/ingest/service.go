@@ -17,6 +17,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/database"
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
 	rpc "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1/hackstagev1connect"
+	"github.com/bmardale/hackstage-web/internal/privacy"
 )
 
 var _ rpc.IngestServiceHandler = (*Service)(nil)
@@ -27,6 +28,7 @@ type TxBeginner interface {
 }
 
 type Service struct {
+	event    *privacy.Event
 	db       TxBeginner
 	resolver *Resolver
 	now      func() time.Time
@@ -52,6 +54,7 @@ func (s *Service) ReportSightings(ctx context.Context, req *v1.ReportSightingsRe
 // braceletSighting merges the tags of one bracelet in one batch.
 // A bracelet that rotates inside a window shows up under two tags.
 type braceletSighting struct {
+	tag       beacon.Tag
 	id        int64
 	counter   uint32
 	battery   *int16
@@ -80,6 +83,7 @@ func (s *Service) resolve(ctx context.Context, sightings []*v1.Sighting) []*brac
 			byBracelet[match.BraceletID] = b
 		}
 		if match.Counter >= b.counter {
+			b.tag = beacon.Tag(sighting.GetTag())
 			b.counter, b.battery = match.Counter, cmp.Or(battery, b.battery)
 		} else if b.battery == nil {
 			b.battery = battery
@@ -87,7 +91,11 @@ func (s *Service) resolve(ctx context.Context, sightings []*v1.Sighting) []*brac
 		b.rssiTotal += int64(sighting.GetRssiMean()) * int64(sighting.GetCount())
 		b.rssiMax = max(b.rssiMax, sighting.GetRssiMax())
 		b.count += sighting.GetCount()
-		b.ageMs = min(b.ageMs, sighting.GetAgeMs())
+		if s.event != nil {
+			b.ageMs = max(b.ageMs, sighting.GetAgeMs())
+		} else {
+			b.ageMs = min(b.ageMs, sighting.GetAgeMs())
+		}
 	}
 	if unknown > 0 {
 		slog.DebugContext(ctx, "dropped unknown tags", "gateway", auth.Gateway(ctx), "count", unknown)
@@ -100,6 +108,10 @@ func (s *Service) resolve(ctx context.Context, sightings []*v1.Sighting) []*brac
 
 func (s *Service) store(ctx context.Context, gatewayID string, receivedAt time.Time, req *v1.ReportSightingsRequest) error {
 	bracelets := s.resolve(ctx, req.GetSightings())
+	if s.event != nil {
+		s.event.Lock()
+		defer s.event.Unlock()
+	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -116,6 +128,17 @@ func (s *Service) store(ctx context.Context, gatewayID string, receivedAt time.T
 		return err
 	}
 
+	if s.event != nil {
+		rows, err := eventReadings(ctx, q, gatewayID, receivedAt, bracelets)
+		if err != nil {
+			return err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return err
+		}
+		s.event.Add(rows)
+		return nil
+	}
 	if len(bracelets) > 0 {
 		updates := make([]database.RecordBraceletSightingParams, 0, len(bracelets))
 		rows := make([]database.InsertSightingsParams, 0, len(bracelets))

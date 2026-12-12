@@ -279,6 +279,7 @@ type GetSiteResponse struct {
 	ImageVersion  int64                  `protobuf:"varint,6,opt,name=image_version,json=imageVersion,proto3" json:"image_version,omitempty"`
 	Zones         []*Zone                `protobuf:"bytes,7,rep,name=zones,proto3" json:"zones,omitempty"`
 	Gateways      []*Gateway             `protobuf:"bytes,8,rep,name=gateways,proto3" json:"gateways,omitempty"`
+	EventMode     bool                   `protobuf:"varint,9,opt,name=event_mode,json=eventMode,proto3" json:"event_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -367,6 +368,13 @@ func (x *GetSiteResponse) GetGateways() []*Gateway {
 		return x.Gateways
 	}
 	return nil
+}
+
+func (x *GetSiteResponse) GetEventMode() bool {
+	if x != nil {
+		return x.EventMode
+	}
+	return false
 }
 
 type UpdateSiteRequest struct {
@@ -921,7 +929,7 @@ const file_hackstage_v1_site_proto_rawDesc = "" +
 	"\vpath_loss_n\x18\x05 \x01(\x01R\tpathLossNB\n" +
 	"\n" +
 	"\b_zone_id\"\x10\n" +
-	"\x0eGetSiteRequest\"\x95\x02\n" +
+	"\x0eGetSiteRequest\"\xb4\x02\n" +
 	"\x0fGetSiteResponse\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x12\"\n" +
@@ -930,7 +938,9 @@ const file_hackstage_v1_site_proto_rawDesc = "" +
 	"\x06height\x18\x05 \x01(\x05R\x06height\x12#\n" +
 	"\rimage_version\x18\x06 \x01(\x03R\fimageVersion\x12(\n" +
 	"\x05zones\x18\a \x03(\v2\x12.hackstage.v1.ZoneR\x05zones\x121\n" +
-	"\bgateways\x18\b \x03(\v2\x15.hackstage.v1.GatewayR\bgateways\"g\n" +
+	"\bgateways\x18\b \x03(\v2\x15.hackstage.v1.GatewayR\bgateways\x12\x1d\n" +
+	"\n" +
+	"event_mode\x18\t \x01(\bR\teventMode\"g\n" +
 	"\x11UpdateSiteRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x12\"\n" +

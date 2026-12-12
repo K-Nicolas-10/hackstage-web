@@ -219,6 +219,7 @@ type ReplayFrame struct {
 	At            *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=at,proto3" json:"at,omitempty"`
 	Bracelets     []*BraceletDot         `protobuf:"bytes,2,rep,name=bracelets,proto3" json:"bracelets,omitempty"`
 	Zones         []*ZoneOccupancy       `protobuf:"bytes,3,rep,name=zones,proto3" json:"zones,omitempty"`
+	Crowd         *Crowd                 `protobuf:"bytes,4,opt,name=crowd,proto3" json:"crowd,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -270,6 +271,13 @@ func (x *ReplayFrame) GetBracelets() []*BraceletDot {
 func (x *ReplayFrame) GetZones() []*ZoneOccupancy {
 	if x != nil {
 		return x.Zones
+	}
+	return nil
+}
+
+func (x *ReplayFrame) GetCrowd() *Crowd {
+	if x != nil {
+		return x.Crowd
 	}
 	return nil
 }
@@ -444,11 +452,12 @@ const file_hackstage_v1_history_proto_rawDesc = "" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12!\n" +
 	"\fstep_seconds\x18\x03 \x01(\rR\vstepSeconds\"F\n" +
 	"\x11GetFramesResponse\x121\n" +
-	"\x06frames\x18\x01 \x03(\v2\x19.hackstage.v1.ReplayFrameR\x06frames\"\xa5\x01\n" +
+	"\x06frames\x18\x01 \x03(\v2\x19.hackstage.v1.ReplayFrameR\x06frames\"\xd0\x01\n" +
 	"\vReplayFrame\x12*\n" +
 	"\x02at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x127\n" +
 	"\tbracelets\x18\x02 \x03(\v2\x19.hackstage.v1.BraceletDotR\tbracelets\x121\n" +
-	"\x05zones\x18\x03 \x03(\v2\x1b.hackstage.v1.ZoneOccupancyR\x05zones\"\x93\x01\n" +
+	"\x05zones\x18\x03 \x03(\v2\x1b.hackstage.v1.ZoneOccupancyR\x05zones\x12)\n" +
+	"\x05crowd\x18\x04 \x01(\v2\x13.hackstage.v1.CrowdR\x05crowd\"\x93\x01\n" +
 	"\x12GetActivityRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12!\n" +
@@ -489,6 +498,7 @@ var file_hackstage_v1_history_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
 	(*BraceletDot)(nil),           // 9: hackstage.v1.BraceletDot
 	(*ZoneOccupancy)(nil),         // 10: hackstage.v1.ZoneOccupancy
+	(*Crowd)(nil),                 // 11: hackstage.v1.Crowd
 }
 var file_hackstage_v1_history_proto_depIdxs = []int32{
 	8,  // 0: hackstage.v1.GetRangeResponse.first:type_name -> google.protobuf.Timestamp
@@ -499,21 +509,22 @@ var file_hackstage_v1_history_proto_depIdxs = []int32{
 	8,  // 5: hackstage.v1.ReplayFrame.at:type_name -> google.protobuf.Timestamp
 	9,  // 6: hackstage.v1.ReplayFrame.bracelets:type_name -> hackstage.v1.BraceletDot
 	10, // 7: hackstage.v1.ReplayFrame.zones:type_name -> hackstage.v1.ZoneOccupancy
-	8,  // 8: hackstage.v1.GetActivityRequest.from:type_name -> google.protobuf.Timestamp
-	8,  // 9: hackstage.v1.GetActivityRequest.to:type_name -> google.protobuf.Timestamp
-	7,  // 10: hackstage.v1.GetActivityResponse.samples:type_name -> hackstage.v1.ActivitySample
-	8,  // 11: hackstage.v1.ActivitySample.at:type_name -> google.protobuf.Timestamp
-	0,  // 12: hackstage.v1.HistoryService.GetRange:input_type -> hackstage.v1.GetRangeRequest
-	5,  // 13: hackstage.v1.HistoryService.GetActivity:input_type -> hackstage.v1.GetActivityRequest
-	2,  // 14: hackstage.v1.HistoryService.GetFrames:input_type -> hackstage.v1.GetFramesRequest
-	1,  // 15: hackstage.v1.HistoryService.GetRange:output_type -> hackstage.v1.GetRangeResponse
-	6,  // 16: hackstage.v1.HistoryService.GetActivity:output_type -> hackstage.v1.GetActivityResponse
-	3,  // 17: hackstage.v1.HistoryService.GetFrames:output_type -> hackstage.v1.GetFramesResponse
-	15, // [15:18] is the sub-list for method output_type
-	12, // [12:15] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	11, // 8: hackstage.v1.ReplayFrame.crowd:type_name -> hackstage.v1.Crowd
+	8,  // 9: hackstage.v1.GetActivityRequest.from:type_name -> google.protobuf.Timestamp
+	8,  // 10: hackstage.v1.GetActivityRequest.to:type_name -> google.protobuf.Timestamp
+	7,  // 11: hackstage.v1.GetActivityResponse.samples:type_name -> hackstage.v1.ActivitySample
+	8,  // 12: hackstage.v1.ActivitySample.at:type_name -> google.protobuf.Timestamp
+	0,  // 13: hackstage.v1.HistoryService.GetRange:input_type -> hackstage.v1.GetRangeRequest
+	5,  // 14: hackstage.v1.HistoryService.GetActivity:input_type -> hackstage.v1.GetActivityRequest
+	2,  // 15: hackstage.v1.HistoryService.GetFrames:input_type -> hackstage.v1.GetFramesRequest
+	1,  // 16: hackstage.v1.HistoryService.GetRange:output_type -> hackstage.v1.GetRangeResponse
+	6,  // 17: hackstage.v1.HistoryService.GetActivity:output_type -> hackstage.v1.GetActivityResponse
+	3,  // 18: hackstage.v1.HistoryService.GetFrames:output_type -> hackstage.v1.GetFramesResponse
+	16, // [16:19] is the sub-list for method output_type
+	13, // [13:16] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_hackstage_v1_history_proto_init() }

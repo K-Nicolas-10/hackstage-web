@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Upload04Icon, Undo03Icon, Add01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
@@ -125,6 +125,11 @@ function Editor({ site }: { site: GetSiteResponse }) {
     <main className="workspace setup">
       <aside>
         <h1>Site setup</h1>
+        {site.eventMode && (
+          <Link to="/participation" className="block text-primary mb-4">
+            Bracelet handout →
+          </Link>
+        )}
         <fieldset disabled={write.isPending || !!token}>
           <Tabs value={mode} onValueChange={(v) => reset(v as Mode)}>
             <TabsList className="w-full">

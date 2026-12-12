@@ -31,9 +31,9 @@ type Publisher interface {
 	Publish(*v1.WatchResponse)
 }
 
-// Engine runs the tracker once per second on stored sightings, writes visits and positions, and publishes snapshots.
-// Only one engine may run per database, because it owns the open zone visits.
+// Engine owns the tracking state. Run one engine per database.
 type Engine struct {
+	event   *eventState
 	db      DB
 	pub     Publisher
 	cfg     Config
@@ -49,6 +49,9 @@ func New(db DB, pub Publisher, cfg Config) *Engine {
 // Restore loads open visits after a restart. It closes visits of bracelets that are already lost.
 func (e *Engine) Restore(ctx context.Context, now time.Time) error {
 	q := database.New(e.db)
+	if e.event != nil {
+		return nil
+	}
 	visits, err := q.OpenZoneVisits(ctx)
 	if err != nil {
 		return err
@@ -83,6 +86,9 @@ func (e *Engine) Step(ctx context.Context, now time.Time) error {
 	site, err := siteFrom(gatewayRows, zoneRows)
 	if err != nil {
 		return err
+	}
+	if e.event != nil {
+		return e.eventStep(ctx, now, site, gatewayRows, zoneRows)
 	}
 	rows, err := q.RecentSightings(ctx, now.Add(-e.cfg.Window))
 	if err != nil {

@@ -44,6 +44,7 @@ message GetSiteResponse {
   int64 image_version = 6;
   repeated Zone zones = 7;
   repeated Gateway gateways = 8;
+  bool event_mode = 9;
 }
 
 message UpdateSiteRequest {

@@ -27,13 +27,28 @@ type Alert struct {
 }
 
 type Bracelet struct {
-	ID         int64
-	Key        []byte
-	Counter    int64
-	ClaimCode  *string
-	Battery    *int16
-	LastSeenAt *time.Time
-	CreatedAt  time.Time
+	ID            int64
+	Key           []byte
+	Counter       int64
+	ClaimCode     *string
+	Battery       *int16
+	LastSeenAt    *time.Time
+	CreatedAt     time.Time
+	Staged        bool
+	Detected      bool
+	Participation string
+	DecidedAt     *time.Time
+}
+
+type CrowdFrame struct {
+	At      time.Time
+	Total   int32
+	Payload []byte
+}
+
+type CrowdReport struct {
+	HourAt  time.Time
+	Payload []byte
 }
 
 type Gateway struct {
@@ -63,6 +78,19 @@ type Position struct {
 	YM         float64
 	RadiusM    float64
 	ZoneID     *int64
+}
+
+type PrivacyPolicy struct {
+	Singleton bool
+	Mode      string
+	EndsAt    *time.Time
+	Retired   bool
+}
+
+type RecapTotal struct {
+	BraceletID int64
+	ZoneID     int64
+	Minutes    int32
 }
 
 type Session struct {

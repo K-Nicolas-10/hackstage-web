@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service PrivacyService {
+  rpc Inventory(InventoryRequest) returns (InventoryResponse) {}
+  rpc SetEventEnd(SetEventEndRequest) returns (SetEventEndResponse) {}
+  rpc SetParticipation(SetParticipationRequest) returns (SetParticipationResponse) {}
+}
+
+message InventoryRequest {}
+message InventoryResponse {
+  repeated Device devices = 1;
+  google.protobuf.Timestamp ends_at = 2;
+  bool retired = 3;
+}
+message Device {
+  int64 id = 1;
+  bool detected = 2;
+  string participation = 3;
+  bool retired = 4;
+}
+message SetParticipationRequest {
+  int64 id = 1;
+  string participation = 2;
+  bool confirmed = 3;
+}
+message SetParticipationResponse {}
+message SetEventEndRequest {
+  google.protobuf.Timestamp ends_at = 1;
+  bool confirmed = 2;
+}
+message SetEventEndResponse {}

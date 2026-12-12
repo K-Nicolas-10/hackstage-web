@@ -34,9 +34,11 @@ function Analytics() {
   const [until, setUntil] = useState<number>()
   const { data: site, error } = useQuery(siteOptions)
   const report = useQuery({
-    queryKey: ['analytics', hours, until],
+    queryKey: ['analytics', hours, until, site?.eventMode],
+    enabled: !!site,
     queryFn: async ({ signal }) => {
-      const end = until ?? Date.now()
+      const now = until ?? Date.now()
+      const end = site?.eventMode ? Math.floor(now / hour) * hour : now
       const start = end - hours * hour
       const data = await analytics.getReport(
         { from: timestampFromMs(start), to: timestampFromMs(end) },
@@ -133,31 +135,43 @@ function Report({
   const [zone, setZone] = useState('')
   const { zones, timezone } = site
   const filtered = zones.filter((z) => !zone || String(z.id) === zone)
-  const { total } = report
+  const { total, aggregateOnly } = report
   const moves = report.flows.reduce((n, f) => n + f.moves, 0)
   const rows = new Map<number, Record<string, number>>()
-  for (const b of daily ? report.daily : report.hourly) {
+  for (const b of daily && !aggregateOnly ? report.daily : report.hourly) {
     const at = timestampMs(b.at!)
     const row = rows.get(at) ?? { at }
     row['z' + b.zoneId] = daily ? b.visitors : b.entries
     rows.set(at, row)
   }
-  const showDay = daily || end - start > 24 * hour
+  const showDay = (daily && !aggregateOnly) || end - start > 24 * hour
   const label = (t: number) =>
     new Date(t).toLocaleString('en-GB', {
       timeZone: timezone,
       ...(showDay ? { day: 'numeric', month: 'short' } : {}),
-      ...(!daily ? { hour: '2-digit', minute: '2-digit' } : {}),
+      ...(!daily || aggregateOnly ? { hour: '2-digit', minute: '2-digit' } : {}),
     })
   const date = (t?: Timestamp) => (t ? stamp(timestampMs(t), timezone) : '—')
   const name = (id: bigint) => zones.find((z) => z.id === id)?.name ?? 'Zone ' + id
   return (
     <>
+      {aggregateOnly && (
+        <p className="muted">
+          Event privacy · Completed hours only. Counts round down to groups of five. Routes and
+          zones with fewer than five distinct participants per hour are hidden.
+        </p>
+      )}
       <div className="metrics">
         {[
-          ['Unique visitors', total?.visitors.toLocaleString()],
+          [
+            aggregateOnly ? 'Published hours' : 'Unique visitors',
+            aggregateOnly ? String(rows.size) : total?.visitors.toLocaleString(),
+          ],
           ['Zone entries', total?.entries.toLocaleString()],
-          ['Median dwell', dwell(total)],
+          [
+            aggregateOnly ? 'Active zones' : 'Median dwell',
+            aggregateOnly ? String(report.zones.length) : dwell(total),
+          ],
           ['Zone transitions', moves.toLocaleString()],
         ].map(([title, value]) => (
           <div className="reportCard" key={title}>
@@ -169,10 +183,18 @@ function Report({
       <section className="reportCard">
         <div className="cardTop">
           <div>
-            <h2>{daily ? 'Daily unique visitors' : 'Hourly footfall'}</h2>
+            <h2>
+              {daily
+                ? aggregateOnly
+                  ? 'Hourly unique visitors'
+                  : 'Daily unique visitors'
+                : 'Hourly footfall'}
+            </h2>
             <p>
               {daily
-                ? 'Distinct bracelets per zone and local day'
+                ? aggregateOnly
+                  ? 'Distinct participants per zone and completed hour'
+                  : 'Distinct bracelets per zone and local day'
                 : 'Visits starting each hour, including repeat entries'}
             </p>
           </div>
@@ -222,7 +244,7 @@ function Report({
             </ResponsiveContainer>
           </div>
         ) : (
-          <p className="noData">No visits started in this window.</p>
+          <p className="noData">No reportable visits in this window.</p>
         )}
         <div className="chartKeys">
           {zones.map((z, i) => (
@@ -243,7 +265,7 @@ function Report({
           <div className="cardTop">
             <div>
               <h2>Zone performance</h2>
-              <p>Dwell uses completed visits only</p>
+              <p>{aggregateOnly ? 'Aggregate entries only' : 'Dwell uses completed visits only'}</p>
             </div>
           </div>
           <div className="tableWrap">
@@ -252,9 +274,13 @@ function Report({
                 <tr>
                   <th>Zone</th>
                   <th>Entries</th>
-                  <th>Unique</th>
-                  <th>Median</th>
-                  <th>P90</th>
+                  {!aggregateOnly && (
+                    <>
+                      <th>Unique</th>
+                      <th>Median</th>
+                      <th>P90</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -264,9 +290,13 @@ function Report({
                     <tr key={z.id}>
                       <td>{z.name}</td>
                       <td>{stat?.entries.toLocaleString() ?? 0}</td>
-                      <td>{stat?.visitors ?? 0}</td>
-                      <td>{dwell(stat)}</td>
-                      <td>{dwell(stat, true)}</td>
+                      {!aggregateOnly && (
+                        <>
+                          <td>{stat?.visitors ?? 0}</td>
+                          <td>{dwell(stat)}</td>
+                          <td>{dwell(stat, true)}</td>
+                        </>
+                      )}
                     </tr>
                   )
                 })}
@@ -275,62 +305,64 @@ function Report({
           </div>
         </section>
       </div>
-      <section className="reportCard">
-        <div className="cardTop">
-          <div>
-            <h2>Incident timeline</h2>
-            <p>
-              {report.moreAlerts
-                ? 'Latest 500 incidents'
-                : 'Capacity alerts active during this window'}
-            </p>
+      {!aggregateOnly && (
+        <section className="reportCard">
+          <div className="cardTop">
+            <div>
+              <h2>Incident timeline</h2>
+              <p>
+                {report.moreAlerts
+                  ? 'Latest 500 incidents'
+                  : 'Capacity alerts active during this window'}
+              </p>
+            </div>
           </div>
-        </div>
-        {report.alerts.length ? (
-          <div className="tableWrap timeline">
-            <table>
-              <thead>
-                <tr>
-                  <th>Zone</th>
-                  <th>Severity</th>
-                  <th>Opened</th>
-                  <th>Escalated</th>
-                  <th>Peak / capacity</th>
-                  <th>Resolved</th>
-                  <th>Recording</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.alerts.map((a) => (
-                  <tr key={a.zoneId + '-' + timestampMs(a.openedAt!)}>
-                    <td>{name(a.zoneId)}</td>
-                    <td className={a.criticalAt ? 'critical' : 'warning'}>
-                      {a.criticalAt ? 'Critical' : 'Warning'}
-                    </td>
-                    <td>{date(a.openedAt)}</td>
-                    <td>{date(a.criticalAt)}</td>
-                    <td>
-                      {a.peakCount} / {a.capacity}
-                    </td>
-                    <td>{a.closedAt ? date(a.closedAt) : <b className="warning">Open</b>}</td>
-                    <td>
-                      <Link
-                        to="/replay"
-                        search={{ at: timestampMs(a.openedAt!), zone: String(a.zoneId) }}
-                        className="text-primary hover:underline"
-                      >
-                        Replay ↗
-                      </Link>
-                    </td>
+          {report.alerts.length ? (
+            <div className="tableWrap timeline">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Zone</th>
+                    <th>Severity</th>
+                    <th>Opened</th>
+                    <th>Escalated</th>
+                    <th>Peak / capacity</th>
+                    <th>Resolved</th>
+                    <th>Recording</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="noData">No capacity alerts in this window.</p>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {report.alerts.map((a) => (
+                    <tr key={a.zoneId + '-' + timestampMs(a.openedAt!)}>
+                      <td>{name(a.zoneId)}</td>
+                      <td className={a.criticalAt ? 'critical' : 'warning'}>
+                        {a.criticalAt ? 'Critical' : 'Warning'}
+                      </td>
+                      <td>{date(a.openedAt)}</td>
+                      <td>{date(a.criticalAt)}</td>
+                      <td>
+                        {a.peakCount} / {a.capacity}
+                      </td>
+                      <td>{a.closedAt ? date(a.closedAt) : <b className="warning">Open</b>}</td>
+                      <td>
+                        <Link
+                          to="/replay"
+                          search={{ at: timestampMs(a.openedAt!), zone: String(a.zoneId) }}
+                          className="text-primary hover:underline"
+                        >
+                          Replay ↗
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="noData">No capacity alerts in this window.</p>
+          )}
+        </section>
+      )}
     </>
   )
 }

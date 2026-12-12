@@ -2,6 +2,7 @@ import { Code, ConnectError, createClient } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import { QueryClient, queryOptions } from '@tanstack/react-query'
 import { AnalyticsService } from './gen/hackstage/v1/analytics_pb'
+import { PrivacyService } from './gen/hackstage/v1/privacy_pb'
 import { AuthService } from './gen/hackstage/v1/auth_pb'
 import { SiteService } from './gen/hackstage/v1/site_pb'
 import { HistoryService } from './gen/hackstage/v1/history_pb'
@@ -22,6 +23,7 @@ const transport = createConnectTransport({
   ],
 })
 export const analytics = createClient(AnalyticsService, transport)
+export const privacy = createClient(PrivacyService, transport)
 export const auth = createClient(AuthService, transport)
 export const siteApi = createClient(SiteService, transport)
 export const historyApi = createClient(HistoryService, transport)

@@ -2,6 +2,8 @@
 
 Status: draft, 2026-12-12. Target: hackathon demo.
 
+[ADR 0009](adr/0009-event-privacy.md) supersedes the individual tracking, history, analytics and retention rules below for real events. Detailed position history is available only in the isolated simulator.
+
 ## Goal
 
 Track BLE bracelets across festival zones. Show ops staff a live map, give organizers analytics, and give each attendee a "Festival Wrapped" with a Spotify playlist of the sets they saw.
