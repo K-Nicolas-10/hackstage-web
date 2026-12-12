@@ -14,7 +14,7 @@ import {
   UserGroupIcon,
   Activity01Icon,
 } from '@hugeicons/core-free-icons'
-import { analytics, lineupApi, live, message, siteOptions } from '@/api'
+import { analytics, lineupApi, live, siteOptions } from '@/api'
 import { centre, waves, WAVE_AHEAD_MIN } from '@/forecast'
 import { Icon, MapPopover, Tool } from '@/common'
 import { Status } from '@/feedback'
@@ -330,7 +330,7 @@ function Live() {
             <section className="liveArtists">
               <div>
                 <h2>On stage</h2>
-                <Link to="/intelligence">Demo report ↗</Link>
+                <Link to="/intelligence">Artist report →</Link>
               </div>
               {artists.length ? (
                 <>

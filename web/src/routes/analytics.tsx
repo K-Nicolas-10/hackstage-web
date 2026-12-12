@@ -66,8 +66,8 @@ function Analytics() {
           </p>
         </div>
         <div className="reportActions flex-wrap">
-          <Button asChild>
-            <Link to="/intelligence">Organizer intelligence · Demo ↗</Link>
+          <Button asChild variant="outline">
+            <Link to="/intelligence">Organizer intelligence →</Link>
           </Button>
           <Tool
             title="Previous window"
@@ -116,11 +116,28 @@ function Analytics() {
       {error || report.error ? (
         <p role="alert">{message(error ?? report.error)}</p>
       ) : !window || !site ? (
-        <p className="noData">Loading analytics…</p>
+        <ReportSkeleton />
       ) : (
         <Report site={site} report={window.data} start={window.start} end={window.end} />
       )}
     </main>
+  )
+}
+
+function ReportSkeleton() {
+  return (
+    <div className="skeleton" role="status" aria-label="Loading analytics">
+      <div className="metrics">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="reportCard" />
+        ))}
+      </div>
+      <div className="reportCard tall" />
+      <div className="reportGrid">
+        <div className="reportCard tall" />
+        <div className="reportCard tall" />
+      </div>
+    </div>
   )
 }
 

@@ -608,7 +608,7 @@ form label.upload {
 }
 .poster > svg {
   position: absolute;
-  inset: 0;
+  inset: -11% 0 auto;
   width: 100%;
   height: 88%;
 }
@@ -623,6 +623,10 @@ form label.upload {
 }
 .poster > div {
   position: relative;
+}
+.poster > div:last-child {
+  padding-top: 48px;
+  background: linear-gradient(transparent, var(--primary) 48px);
 }
 .login form {
   width: min(360px, 85%);
@@ -643,8 +647,8 @@ form label.upload {
 }
 .login label button {
   position: absolute;
-  right: 5px;
-  top: 6px;
+  right: 6px;
+  top: 14px;
 }
 /* First-run entrance: the headline, then the form, with shrinking gaps. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1851,4 +1855,28 @@ form label.upload {
 }
 .setupNext a > svg:last-child {
   color: var(--dim);
+}
+.skeleton {
+  display: grid;
+  gap: 18px;
+}
+.skeleton .reportCard {
+  height: 117px;
+  background: linear-gradient(100deg, #171a1d 40%, #1e2226 50%, #171a1d 60%) 0 0 / 300% 100%;
+}
+.skeleton .tall {
+  height: 380px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton .reportCard {
+    animation: shimmer 1.4s linear infinite;
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
 }
