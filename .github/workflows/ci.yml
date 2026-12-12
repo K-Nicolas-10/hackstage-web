@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: hackstage
+          POSTGRES_PASSWORD: hackstage
+          POSTGRES_DB: hackstage
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hackstage -d hackstage"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+          --tmpfs /var/lib/postgresql:rw
+    env:
+      DATABASE_URL: postgres://hackstage:hackstage@localhost:5432/hackstage?sslmode=disable
+      TEST_DATABASE_URL: postgres://hackstage:hackstage@localhost:5432/hackstage?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+
+      - name: Lint and schema checks
+        run: |
+          make lint
+          go tool -modfile=tools/go.mod sqlc diff
+
+      - name: Migrate database
+        run: make migrate-up
+
+      - name: Test
+        run: go test -race ./...
+
+      - name: Build binaries
+        run: go build ./cmd/... ./demo
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Check format and lint
+        run: pnpm run check
+
+      - name: Build and typecheck
+        run: pnpm run build
