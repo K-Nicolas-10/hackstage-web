@@ -10,7 +10,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/bmardale/hackstage-web/internal/database"
 	v1 "github.com/bmardale/hackstage-web/internal/gen/hackstage/v1"
@@ -22,12 +21,13 @@ var _ rpc.AuthServiceHandler = (*Service)(nil)
 const cookieName = "__Host-hackstage"
 
 type Service struct {
-	queries   *database.Queries
-	dummyHash []byte
+	queries *database.Queries
+	// dummyHash keeps login time equal for unknown and known emails.
+	dummyHash string
 }
 
 func NewService(q *database.Queries) *Service {
-	dummy, _ := bcrypt.GenerateFromPassword([]byte(rand.Text()), bcrypt.DefaultCost)
+	dummy, _ := HashPassword([]byte(rand.Text()))
 	return &Service{queries: q, dummyHash: dummy}
 }
 
@@ -51,7 +51,7 @@ func (s *Service) Login(ctx context.Context, req *v1.LoginRequest) (*v1.LoginRes
 	} else if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "account lookup failed")
 	}
-	if len(req.Password) > 72 || bcrypt.CompareHashAndPassword(account.PasswordHash, []byte(req.Password)) != nil || err != nil {
+	if len(req.Password) > MaxPasswordLen || !verifyPassword(account.PasswordHash, []byte(req.Password)) || err != nil {
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid email or password")
 	}
 	token := rand.Text()

@@ -11,7 +11,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/bmardale/hackstage-web/internal/auth"
 	"github.com/bmardale/hackstage-web/internal/database"
@@ -37,7 +36,7 @@ func TestSessions(t *testing.T) {
 	defer tx.Rollback(ctx)
 	q := database.New(tx)
 	password := rand.Text()
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+	hash, err := auth.HashPassword([]byte(password))
 	if err != nil {
 		t.Fatal(err)
 	}

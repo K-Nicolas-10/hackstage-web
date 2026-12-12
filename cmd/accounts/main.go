@@ -8,7 +8,6 @@ import (
 	"net/mail"
 	"os"
 
-	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/term"
 
 	"github.com/bmardale/hackstage-web/internal/auth"
@@ -79,13 +78,14 @@ func run(ctx context.Context, args []string) error {
 		return nil
 	}
 	if action == "create" || action == "reset" {
-		update.PasswordHash, err = readHash()
+		hash, err := readHash()
 		if err != nil {
 			return err
 		}
+		update.PasswordHash = &hash
 	}
 	if action == "create" {
-		return q.CreateAccount(ctx, database.CreateAccountParams{Email: update.Email, Role: *update.Role, PasswordHash: update.PasswordHash})
+		return q.CreateAccount(ctx, database.CreateAccountParams{Email: update.Email, Role: *update.Role, PasswordHash: *update.PasswordHash})
 	}
 	n, err := q.UpdateAccount(ctx, update)
 	if err != nil {
@@ -97,26 +97,26 @@ func run(ctx context.Context, args []string) error {
 	return nil
 }
 
-func readHash() ([]byte, error) {
+func readHash() (string, error) {
 	read := func(prompt string) ([]byte, error) {
 		fmt.Fprint(os.Stderr, prompt)
 		password, err := term.ReadPassword(int(os.Stdin.Fd()))
 		fmt.Fprintln(os.Stderr)
 		return password, err
 	}
-	password, err := read("Password (12–72 bytes): ")
+	password, err := read(fmt.Sprintf("Password (%d–%d bytes): ", auth.MinPasswordLen, auth.MaxPasswordLen))
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	if len(password) < 12 || len(password) > 72 {
-		return nil, errors.New("password must be 12–72 bytes")
+	if len(password) < auth.MinPasswordLen || len(password) > auth.MaxPasswordLen {
+		return "", auth.ErrPasswordLength
 	}
 	confirm, err := read("Confirm password: ")
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if !bytes.Equal(password, confirm) {
-		return nil, errors.New("passwords do not match")
+		return "", errors.New("passwords do not match")
 	}
-	return bcrypt.GenerateFromPassword(password, bcrypt.DefaultCost)
+	return auth.HashPassword(password)
 }

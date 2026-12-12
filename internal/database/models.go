@@ -10,7 +10,7 @@ import (
 
 type Account struct {
 	Email        string
-	PasswordHash []byte
+	PasswordHash string
 	Role         string
 	Enabled      bool
 	Revision     int64
