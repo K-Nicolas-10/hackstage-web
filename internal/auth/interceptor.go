@@ -22,7 +22,14 @@ func (s *Service) Intercept(next connect.ServerFunc) connect.ServerFunc {
 	return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
 		info, _ := connect.CallInfoForServerContext(ctx)
 		info.ResponseHeader().Set("Cache-Control", "no-store")
-		if spec.Procedure == rpc.AuthServiceLoginProcedure {
+		switch spec.Procedure {
+		case rpc.AuthServiceLoginProcedure:
+			return next(ctx, spec, stream)
+		case rpc.IngestServiceReportSightingsProcedure:
+			ctx, err := s.authenticateGateway(ctx, info.RequestHeader())
+			if err != nil {
+				return err
+			}
 			return next(ctx, spec, stream)
 		}
 		req := http.Request{Header: http.Header{"Cookie": info.RequestHeader().Values("Cookie")}}

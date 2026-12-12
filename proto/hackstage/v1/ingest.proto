@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+// IngestService receives bracelet sightings from BLE gateways.
+// This file is the firmware contract. Gateways call it as a Connect unary RPC:
+//
+//   POST /hackstage.v1.IngestService/ReportSightings
+//   Content-Type: application/json
+//   Authorization: Bearer <gateway token>
+//
+// A gateway sends one batch per second, also when it has no sightings.
+// The server uses each batch as a health heartbeat.
+// It retries a failed batch once, then drops it.
+service IngestService {
+  rpc ReportSightings(ReportSightingsRequest) returns (ReportSightingsResponse) {}
+}
+
+message ReportSightingsRequest {
+  // Firmware version string, at most 64 bytes.
+  string firmware_version = 1;
+  // Milliseconds since the gateway booted.
+  uint64 uptime_ms = 2;
+  // At most 256 sightings, at most one per bracelet.
+  repeated Sighting sightings = 3;
+}
+
+// Sighting aggregates the advertisements of one bracelet in one 1 s window.
+message Sighting {
+  // Bracelet ID from the advertisement manufacturer data.
+  uint32 bracelet_id = 1;
+  // Mean RSSI in dBm, from -127 to 0.
+  int32 rssi_mean = 2;
+  // Strongest RSSI in dBm, from rssi_mean to 0.
+  int32 rssi_max = 3;
+  // Packets received in the window. At least 1.
+  uint32 count = 4;
+  // Milliseconds from the last packet to the moment the gateway sends the batch.
+  // The gateway recomputes it on every send, retries included, so buffered batches stay correct.
+  // The server stores seen_at = received_at - age_ms. At most 15000.
+  uint32 age_ms = 5;
+  // Battery percent from the advertisement, from 0 to 100.
+  uint32 battery = 6;
+}
+
+message ReportSightingsResponse {}

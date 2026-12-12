@@ -16,6 +16,26 @@ type Account struct {
 	Revision     int64
 }
 
+type Bracelet struct {
+	ID         int64
+	ClaimCode  *string
+	Battery    *int16
+	LastSeenAt *time.Time
+}
+
+type Gateway struct {
+	ID              string
+	TokenHash       []byte
+	XM              *float64
+	YM              *float64
+	Rssi1m          float64
+	PathLossN       float64
+	FirmwareVersion *string
+	LastSeenAt      *time.Time
+	LastUptimeMs    *int64
+	CreatedAt       time.Time
+}
+
 type Ping struct {
 	ID        int64
 	Message   string
@@ -27,4 +47,13 @@ type Session struct {
 	Email     string
 	Revision  int64
 	ExpiresAt time.Time
+}
+
+type Sighting struct {
+	GatewayID  string
+	BraceletID int64
+	RssiMean   int16
+	RssiMax    int16
+	Count      int32
+	SeenAt     time.Time
 }
