@@ -61,7 +61,7 @@ The first matching report makes factory stock visible as pending. The server han
 Details and trade-offs: [ADR 0002](adr/0002-zone-first-positioning.md).
 
 Per bracelet, every second (`internal/engine`):
-1. Take sightings from the last 5 s per gateway. Use the median RSSI per gateway.
+1. Take sightings from the last 10 s per gateway. Use the median RSSI per gateway.
 2. Drop gateways with a median below −95 dBm, but keep at least the strongest one. Near the −100 dBm receiver limit a gateway decodes only the loud packets, so it reads too close.
 3. Convert RSSI to distance with the log-distance model: `d = 10^((rssi_1m − rssi) / (10·n))`. `rssi_1m` and `n` are per gateway. Defaults: `rssi_1m = −59`, `n = 2.5`.
 4. Estimate the position and an uncertainty radius in metres:

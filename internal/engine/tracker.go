@@ -22,7 +22,9 @@ type Config struct {
 
 func DefaultConfig() Config {
 	return Config{
-		Window:            5 * time.Second,
+		// Gateways batch and retry sends, so readings often reach the server up to 10 s old.
+		// 15 s keeps more of them, but it shrinks the position radius below the accuracy test's bar.
+		Window:            10 * time.Second,
 		Smoothing:         0.3,
 		PolygonMaxRadiusM: 8,
 		EnterAfter:        10 * time.Second,
