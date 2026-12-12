@@ -320,7 +320,7 @@ func (q *Queries) HasTrackingHistory(ctx context.Context) (bool, error) {
 }
 
 const inventory = `-- name: Inventory :many
-SELECT id, detected, participation, (key IS NULL)::boolean AS retired, coalesce(claim_code, '')::text AS claim_code FROM bracelets WHERE NOT staged ORDER BY id
+SELECT id, detected, participation, (key IS NULL)::boolean AS retired, coalesce(claim_code, '')::text AS claim_code FROM bracelets WHERE NOT staged AND NOT simulated ORDER BY id
 `
 
 type InventoryRow struct {

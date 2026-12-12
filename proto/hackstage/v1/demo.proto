@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+// DemoService changes what a bench or pitch shows. Every procedure requires an admin.
+service DemoService {
+  rpc GetDemoSettings(GetDemoSettingsRequest) returns (GetDemoSettingsResponse) {}
+  rpc SetIndividuals(SetIndividualsRequest) returns (SetIndividualsResponse) {}
+  rpc SetSimulation(SetSimulationRequest) returns (SetSimulationResponse) {}
+  rpc SeedBeachPlease(SeedBeachPleaseRequest) returns (SeedBeachPleaseResponse) {}
+}
+
+message DemoSettings {
+  // Individuals shows each bracelet and exact counts instead of groups of five.
+  bool individuals = 1;
+  // Simulation walks virtual bracelets between zones through virtual gateways.
+  bool simulation = 2;
+  int32 simulated_bracelets = 3;
+}
+
+message GetDemoSettingsRequest {}
+message GetDemoSettingsResponse {
+  DemoSettings settings = 1;
+}
+message SetIndividualsRequest {
+  bool enabled = 1;
+}
+message SetIndividualsResponse {
+  DemoSettings settings = 1;
+}
+message SetSimulationRequest {
+  bool enabled = 1;
+  // Bracelets is the virtual crowd size, 1 through 256. Zero means 60.
+  int32 bracelets = 2;
+}
+message SetSimulationResponse {
+  DemoSettings settings = 1;
+}
+message SeedBeachPleaseRequest {}
+message SeedBeachPleaseResponse {
+  int32 zones = 1;
+  int32 performances = 2;
+  string gateway_id = 3;
+  // Token is set only when the seed creates a new gateway. It is shown once.
+  string gateway_token = 4;
+}

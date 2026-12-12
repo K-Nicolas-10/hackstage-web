@@ -9,6 +9,7 @@ import {
   Logout03Icon,
   MapsIcon,
   MusicNote03Icon,
+  TestTube01Icon,
   Search01Icon,
   Settings02Icon,
   Time01Icon,
@@ -107,6 +108,14 @@ export function CommandPalette({ admin, signOut }: { admin: boolean; signOut: ()
         hint: 'map zones gateways',
         icon: Settings02Icon,
         run: go({ to: '/setup' }),
+      })
+      pages.push({
+        id: 'p-demo',
+        group: 'Pages',
+        label: 'Demo settings',
+        hint: 'individuals simulation seed beach please',
+        icon: TestTube01Icon,
+        run: go({ to: '/demo' }),
       })
       if (site.data?.eventMode)
         pages.push({

@@ -16,7 +16,7 @@ import {
   Time01Icon,
   ChartHistogramIcon,
 } from '@hugeicons/core-free-icons'
-import { analytics, lineupApi, siteOptions } from '@/api'
+import { analytics, grouped, lineupApi, siteOptions } from '@/api'
 import { centre, waves, WAVE_AHEAD_MIN } from '@/forecast'
 import { Count, Icon, MapPopover, Tool, Trend } from '@/common'
 import { useStream } from '@/stream'
@@ -304,7 +304,7 @@ function Live() {
               <strong>
                 <Count value={count} />
               </strong>
-              {site.eventMode ? (
+              {grouped(site) ? (
                 <p className="muted">
                   Counts round down to groups of five. Small groups stay hidden.
                 </p>

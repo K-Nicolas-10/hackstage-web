@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import venue from '../../../demo/map.jpg'
+import venue from '../../../internal/beachplease/map.jpg'
 import './map.css'
 
 import { stages, stageMetrics } from './stages'

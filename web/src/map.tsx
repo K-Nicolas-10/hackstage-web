@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { zoom, zoomIdentity, zoomTransform, type ZoomTransform } from 'd3-zoom'
 import { select } from 'd3-selection'
 import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeicons/core-free-icons'
+import { grouped } from './api'
 import { Density } from './density'
 import { Switch } from './components/ui/switch'
 import { Button } from './components/ui/button'
@@ -116,7 +117,7 @@ export function VenueMap({
   const initial = useRef<ZoomTransform>(zoomIdentity)
   const [layers, setLayers] = useState({ Zones: true, Gateways: true, Bracelets: true, Map: true })
   const [showHeat, setHeat] = useState(!!replay)
-  const heat = site.eventMode || showHeat
+  const heat = grouped(site) || showHeat
   const w = site.width * site.metresPerPx,
     h = site.height * site.metresPerPx
   const all = site.zones
@@ -402,7 +403,7 @@ export function VenueMap({
       {!site.width && <div className="empty">No map yet. An admin can upload one in Setup.</div>}
       {!editing && (
         <>
-          {site.eventMode ? (
+          {grouped(site) ? (
             <div className="mapMode glass text-xs px-3 whitespace-nowrap">
               Groups of 5 · 20 m cells
             </div>
@@ -463,7 +464,7 @@ export function VenueMap({
             .filter((key) => (!editing || key !== 'Bracelets') && (!replay || key !== 'Gateways'))
             .map((key) => (
               <label key={key}>
-                {site.eventMode && key === 'Bracelets' ? 'Crowd' : key}
+                {grouped(site) && key === 'Bracelets' ? 'Crowd' : key}
                 <Switch
                   checked={layers[key]}
                   onCheckedChange={(v) => setLayers({ ...layers, [key]: v })}

@@ -5,7 +5,7 @@ SELECT * FROM privacy_policy;
 UPDATE privacy_policy SET ends_at=$1 WHERE mode='EVENT' AND ends_at IS NULL;
 
 -- name: Inventory :many
-SELECT id, detected, participation, (key IS NULL)::boolean AS retired, coalesce(claim_code, '')::text AS claim_code FROM bracelets WHERE NOT staged ORDER BY id;
+SELECT id, detected, participation, (key IS NULL)::boolean AS retired, coalesce(claim_code, '')::text AS claim_code FROM bracelets WHERE NOT staged AND NOT simulated ORDER BY id;
 
 -- name: SetParticipation :execrows
 UPDATE bracelets SET participation=$2, decided_at=clock_timestamp()

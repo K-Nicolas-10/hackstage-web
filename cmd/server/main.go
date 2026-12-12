@@ -18,6 +18,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/auth"
 	"github.com/bmardale/hackstage-web/internal/config"
 	"github.com/bmardale/hackstage-web/internal/database"
+	"github.com/bmardale/hackstage-web/internal/demo"
 	"github.com/bmardale/hackstage-web/internal/engine"
 	"github.com/bmardale/hackstage-web/internal/gen/hackstage/v1/hackstagev1connect"
 	"github.com/bmardale/hackstage-web/internal/history"
@@ -78,13 +79,18 @@ func run() error {
 	}
 	go resolver.Run(ctx, 30*time.Second)
 	hub := live.NewHub()
+	var ingestion *ingest.Service
 	if event != nil {
-		hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewEventService(pool, resolver, event))
+		ingestion = ingest.NewEventService(pool, resolver, event)
 		go engine.NewEvent(pool, hub, event).Run(ctx)
 	} else {
-		hackstagev1connect.RegisterIngestServiceHandler(rpc, ingest.NewService(pool, resolver))
+		ingestion = ingest.NewService(pool, resolver)
 		go engine.New(pool, hub, engine.DefaultConfig()).Run(ctx)
 	}
+	hackstagev1connect.RegisterIngestServiceHandler(rpc, ingestion)
+	demoSettings := demo.New(pool, ingestion, resolver, event != nil)
+	go demoSettings.Run(ctx)
+	hackstagev1connect.RegisterDemoServiceHandler(rpc, demoSettings)
 	hackstagev1connect.RegisterLiveServiceHandler(rpc, live.NewService(hub))
 
 	hackstagev1connect.RegisterAnalyticsServiceHandler(rpc, analytics.New(pool, event != nil))

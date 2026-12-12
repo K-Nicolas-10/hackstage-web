@@ -34,11 +34,6 @@ import (
 
 const firmwareVersion = "sim-0.1.0"
 
-var zoneColors = map[string]string{
-	"stage": "#d1495b", "bar": "#edae49", "food": "#66a182",
-	"camping": "#00798c", "entrance": "#30638e", "other": "#8d99ae",
-}
-
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -99,7 +94,7 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		var sets []set
+		var sets []simulate.Set
 		if *useSite {
 			scenario, sets, err = loadSite(ctx, sec)
 			if err != nil {
@@ -177,7 +172,7 @@ func provision(ctx context.Context, scenario *simulate.Scenario, secretsPath str
 			capacity = &c
 		}
 		zoneIDs[i], err = q.UpsertZone(ctx, database.UpsertZoneParams{
-			Name: z.Name, Kind: z.Kind, Color: zoneColors[z.Kind], Polygon: polygon, Capacity: capacity,
+			Name: z.Name, Kind: z.Kind, Color: simulate.ZoneColors[z.Kind], Polygon: polygon, Capacity: capacity,
 		})
 		if err != nil {
 			return fmt.Errorf("zone %s: %w", z.Name, err)
@@ -235,7 +230,7 @@ type stats struct {
 	lastErr                  atomic.Pointer[string]
 }
 
-func live(ctx context.Context, scenario *simulate.Scenario, sets []set, sec *secrets, secretsPath, baseURL string, rotate time.Duration, seed uint64) error {
+func live(ctx context.Context, scenario *simulate.Scenario, sets []simulate.Set, sec *secrets, secretsPath, baseURL string, rotate time.Duration, seed uint64) error {
 	keys, err := sec.keys()
 	if err != nil {
 		return err
@@ -278,7 +273,7 @@ func live(ctx context.Context, scenario *simulate.Scenario, sets []set, sec *sec
 			}
 			slog.Info("last 10s", attrs...)
 		case now := <-tick.C:
-			followLineup(scenario, base, sets, now)
+			simulate.FollowLineup(scenario, base, sets, now)
 			world.Step(1)
 			if current := world.Keys(); dueForSave(saved, current) {
 				saved = current
