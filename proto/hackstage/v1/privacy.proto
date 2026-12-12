@@ -21,6 +21,7 @@ message Device {
   bool detected = 2;
   string participation = 3;
   bool retired = 4;
+  string claim_code = 5;
 }
 message SetParticipationRequest {
   int64 id = 1;

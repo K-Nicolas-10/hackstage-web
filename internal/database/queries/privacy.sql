@@ -5,7 +5,7 @@ SELECT * FROM privacy_policy;
 UPDATE privacy_policy SET ends_at=$1 WHERE mode='EVENT' AND ends_at IS NULL;
 
 -- name: Inventory :many
-SELECT id, detected, participation, (key IS NULL)::boolean AS retired FROM bracelets WHERE NOT staged ORDER BY id;
+SELECT id, detected, participation, (key IS NULL)::boolean AS retired, coalesce(claim_code, '')::text AS claim_code FROM bracelets WHERE NOT staged ORDER BY id;
 
 -- name: SetParticipation :execrows
 UPDATE bracelets SET participation=$2, decided_at=clock_timestamp()
@@ -14,6 +14,9 @@ AND ($2='off' OR EXISTS (SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND end
 
 -- name: ClearRecap :exec
 DELETE FROM recap_totals WHERE bracelet_id=$1;
+
+-- name: ClearRecapSets :exec
+DELETE FROM recap_sets WHERE bracelet_id=$1;
 
 -- name: AddRecapMinutes :exec
 WITH participant AS (
@@ -74,9 +77,12 @@ UPDATE bracelets SET key=NULL, participation='off', counter=0, battery=NULL, las
     detected=false, decided_at=NULL, claim_code=NULL;
 
 -- name: ExpireRecaps :exec
-DELETE FROM recap_totals WHERE EXISTS (
+WITH expired AS (
     SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at <= now() - interval '24 hours'
-);
+), sets AS (
+    DELETE FROM recap_sets WHERE EXISTS (SELECT 1 FROM expired)
+)
+DELETE FROM recap_totals WHERE EXISTS (SELECT 1 FROM expired);
 
 -- name: ExpireFrames :exec
 DELETE FROM crowd_frames WHERE at < now()-interval '30 days';
@@ -95,5 +101,5 @@ ON CONFLICT (key) DO NOTHING RETURNING id;
 SELECT (EXISTS (SELECT 1 FROM sightings)
     OR EXISTS (SELECT 1 FROM positions)
     OR EXISTS (SELECT 1 FROM zone_visits)
-    OR EXISTS (SELECT 1 FROM bracelets WHERE last_seen_at IS NOT NULL OR claim_code IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM bracelets WHERE last_seen_at IS NOT NULL)
     )::boolean AS has_history;

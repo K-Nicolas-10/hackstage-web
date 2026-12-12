@@ -7,6 +7,7 @@ import { AuthService } from './gen/hackstage/v1/auth_pb'
 import { SiteService } from './gen/hackstage/v1/site_pb'
 import { HistoryService } from './gen/hackstage/v1/history_pb'
 import { LiveService } from './gen/hackstage/v1/live_pb'
+import { LineupService, WrappedService } from './gen/hackstage/v1/wrapped_pb'
 
 const transport = createConnectTransport({
   baseUrl: location.origin,
@@ -28,6 +29,8 @@ export const auth = createClient(AuthService, transport)
 export const siteApi = createClient(SiteService, transport)
 export const historyApi = createClient(HistoryService, transport)
 export const live = createClient(LiveService, transport)
+export const lineupApi = createClient(LineupService, transport)
+export const wrappedApi = createClient(WrappedService, transport)
 export const query = new QueryClient({
   defaultOptions: { queries: { retry: 1, structuralSharing: false } },
 })

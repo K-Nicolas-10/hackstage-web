@@ -23,7 +23,7 @@ func (s *Service) Intercept(next connect.ServerFunc) connect.ServerFunc {
 		info, _ := connect.CallInfoForServerContext(ctx)
 		info.ResponseHeader().Set("Cache-Control", "no-store")
 		switch spec.Procedure {
-		case rpc.AuthServiceLoginProcedure:
+		case rpc.AuthServiceLoginProcedure, rpc.WrappedServiceGetWrappedProcedure:
 			return next(ctx, spec, stream)
 		case rpc.IngestServiceReportSightingsProcedure:
 			ctx, err := s.authenticateGateway(ctx, info.RequestHeader())
@@ -40,7 +40,8 @@ func (s *Service) Intercept(next connect.ServerFunc) connect.ServerFunc {
 		switch spec.Procedure {
 		case rpc.AuthServiceCurrentUserProcedure, rpc.AuthServiceLogoutProcedure, rpc.PingServicePingProcedure,
 			rpc.AnalyticsServiceGetReportProcedure, rpc.LiveServiceWatchProcedure, rpc.SiteServiceGetSiteProcedure,
-			rpc.HistoryServiceGetRangeProcedure, rpc.HistoryServiceGetActivityProcedure, rpc.HistoryServiceGetFramesProcedure:
+			rpc.HistoryServiceGetRangeProcedure, rpc.HistoryServiceGetActivityProcedure, rpc.HistoryServiceGetFramesProcedure,
+			rpc.LineupServiceListPerformancesProcedure:
 		default:
 			if current.user.Role != "admin" {
 				return connect.NewError(connect.CodePermissionDenied, "admin required")

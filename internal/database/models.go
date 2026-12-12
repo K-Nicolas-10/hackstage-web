@@ -65,6 +65,15 @@ type Gateway struct {
 	ZoneID          *int64
 }
 
+type Performance struct {
+	ID              int64
+	ZoneID          int64
+	Artist          string
+	SpotifyArtistID string
+	StartsAt        time.Time
+	EndsAt          time.Time
+}
+
 type Ping struct {
 	ID        int64
 	Message   string
@@ -85,6 +94,12 @@ type PrivacyPolicy struct {
 	Mode      string
 	EndsAt    *time.Time
 	Retired   bool
+}
+
+type RecapSet struct {
+	BraceletID    int64
+	PerformanceID int64
+	Minutes       int32
 }
 
 type RecapTotal struct {

@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package hackstage.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service LineupService {
+  rpc ListPerformances(ListPerformancesRequest) returns (ListPerformancesResponse) {}
+  rpc ImportPerformances(ImportPerformancesRequest) returns (ImportPerformancesResponse) {}
+}
+
+service WrappedService {
+  rpc GetWrapped(GetWrappedRequest) returns (GetWrappedResponse) {}
+}
+
+message Performance {
+  int64 id = 1;
+  int64 zone_id = 2;
+  string stage = 3;
+  string artist = 4;
+  google.protobuf.Timestamp starts_at = 5;
+  google.protobuf.Timestamp ends_at = 6;
+  string spotify_artist_id = 7;
+}
+
+message ListPerformancesRequest {}
+message ListPerformancesResponse {
+  repeated Performance performances = 1;
+}
+
+// ImportPerformancesRequest replaces the whole lineup with the CSV rows.
+message ImportPerformancesRequest {
+  string csv = 1;
+}
+message ImportPerformancesResponse {
+  uint32 imported = 1;
+}
+
+message GetWrappedRequest {
+  string claim_code = 1;
+}
+message GetWrappedResponse {
+  string festival = 1;
+  uint32 total_minutes = 2;
+  repeated ZoneMinutes zones = 3;
+  repeated SetSeen sets = 4;
+  // night lists every set the attendee spent at least a minute at, in play order.
+  repeated SetSeen night = 5;
+  CrowdShare crowd = 6;
+}
+// CrowdShare compares the top stage time with other participants. It is absent for small crowds.
+message CrowdShare {
+  string zone = 1;
+  uint32 percent_behind = 2;
+}
+message ZoneMinutes {
+  string name = 1;
+  string kind = 2;
+  uint32 minutes = 3;
+}
+message SetSeen {
+  string artist = 1;
+  string stage = 2;
+  google.protobuf.Timestamp starts_at = 3;
+  google.protobuf.Timestamp ends_at = 4;
+  uint32 minutes = 5;
+  string spotify_artist_id = 6;
+}

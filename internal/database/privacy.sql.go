@@ -52,6 +52,15 @@ func (q *Queries) ClearRecap(ctx context.Context, braceletID int64) error {
 	return err
 }
 
+const clearRecapSets = `-- name: ClearRecapSets :exec
+DELETE FROM recap_sets WHERE bracelet_id=$1
+`
+
+func (q *Queries) ClearRecapSets(ctx context.Context, braceletID int64) error {
+	_, err := q.db.Exec(ctx, clearRecapSets, braceletID)
+	return err
+}
+
 const crowdActivity = `-- name: CrowdActivity :many
 SELECT date_bin(make_interval(secs => $1::double precision), at, $2::timestamptz)::timestamptz AS bucket,
        max(total)::int AS peak
@@ -234,9 +243,12 @@ func (q *Queries) ExpireFrames(ctx context.Context) error {
 }
 
 const expireRecaps = `-- name: ExpireRecaps :exec
-DELETE FROM recap_totals WHERE EXISTS (
+WITH expired AS (
     SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at <= now() - interval '24 hours'
+), sets AS (
+    DELETE FROM recap_sets WHERE EXISTS (SELECT 1 FROM expired)
 )
+DELETE FROM recap_totals WHERE EXISTS (SELECT 1 FROM expired)
 `
 
 func (q *Queries) ExpireRecaps(ctx context.Context) error {
@@ -273,7 +285,7 @@ const hasTrackingHistory = `-- name: HasTrackingHistory :one
 SELECT (EXISTS (SELECT 1 FROM sightings)
     OR EXISTS (SELECT 1 FROM positions)
     OR EXISTS (SELECT 1 FROM zone_visits)
-    OR EXISTS (SELECT 1 FROM bracelets WHERE last_seen_at IS NOT NULL OR claim_code IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM bracelets WHERE last_seen_at IS NOT NULL)
     )::boolean AS has_history
 `
 
@@ -285,7 +297,7 @@ func (q *Queries) HasTrackingHistory(ctx context.Context) (bool, error) {
 }
 
 const inventory = `-- name: Inventory :many
-SELECT id, detected, participation, (key IS NULL)::boolean AS retired FROM bracelets WHERE NOT staged ORDER BY id
+SELECT id, detected, participation, (key IS NULL)::boolean AS retired, coalesce(claim_code, '')::text AS claim_code FROM bracelets WHERE NOT staged ORDER BY id
 `
 
 type InventoryRow struct {
@@ -293,6 +305,7 @@ type InventoryRow struct {
 	Detected      bool
 	Participation string
 	Retired       bool
+	ClaimCode     string
 }
 
 func (q *Queries) Inventory(ctx context.Context) ([]InventoryRow, error) {
@@ -309,6 +322,7 @@ func (q *Queries) Inventory(ctx context.Context) ([]InventoryRow, error) {
 			&i.Detected,
 			&i.Participation,
 			&i.Retired,
+			&i.ClaimCode,
 		); err != nil {
 			return nil, err
 		}

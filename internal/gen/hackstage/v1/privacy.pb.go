@@ -124,6 +124,7 @@ type Device struct {
 	Detected      bool                   `protobuf:"varint,2,opt,name=detected,proto3" json:"detected,omitempty"`
 	Participation string                 `protobuf:"bytes,3,opt,name=participation,proto3" json:"participation,omitempty"`
 	Retired       bool                   `protobuf:"varint,4,opt,name=retired,proto3" json:"retired,omitempty"`
+	ClaimCode     string                 `protobuf:"bytes,5,opt,name=claim_code,json=claimCode,proto3" json:"claim_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -184,6 +185,13 @@ func (x *Device) GetRetired() bool {
 		return x.Retired
 	}
 	return false
+}
+
+func (x *Device) GetClaimCode() string {
+	if x != nil {
+		return x.ClaimCode
+	}
+	return ""
 }
 
 type SetParticipationRequest struct {
@@ -379,12 +387,14 @@ const file_hackstage_v1_privacy_proto_rawDesc = "" +
 	"\x11InventoryResponse\x12.\n" +
 	"\adevices\x18\x01 \x03(\v2\x14.hackstage.v1.DeviceR\adevices\x123\n" +
 	"\aends_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x18\n" +
-	"\aretired\x18\x03 \x01(\bR\aretired\"t\n" +
+	"\aretired\x18\x03 \x01(\bR\aretired\"\x93\x01\n" +
 	"\x06Device\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
 	"\bdetected\x18\x02 \x01(\bR\bdetected\x12$\n" +
 	"\rparticipation\x18\x03 \x01(\tR\rparticipation\x12\x18\n" +
-	"\aretired\x18\x04 \x01(\bR\aretired\"m\n" +
+	"\aretired\x18\x04 \x01(\bR\aretired\x12\x1d\n" +
+	"\n" +
+	"claim_code\x18\x05 \x01(\tR\tclaimCode\"m\n" +
 	"\x17SetParticipationRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12$\n" +
 	"\rparticipation\x18\x02 \x01(\tR\rparticipation\x12\x1c\n" +

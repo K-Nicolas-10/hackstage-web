@@ -26,6 +26,7 @@ import (
 	"github.com/bmardale/hackstage-web/internal/ping"
 	"github.com/bmardale/hackstage-web/internal/privacy"
 	"github.com/bmardale/hackstage-web/internal/site"
+	"github.com/bmardale/hackstage-web/internal/wrapped"
 	"github.com/bmardale/hackstage-web/web"
 )
 
@@ -88,10 +89,14 @@ func run() error {
 
 	hackstagev1connect.RegisterAnalyticsServiceHandler(rpc, analytics.New(pool, event != nil))
 	hackstagev1connect.RegisterHistoryServiceHandler(rpc, history.New(queries, event != nil))
+	recaps := wrapped.New(pool, event != nil)
+	hackstagev1connect.RegisterLineupServiceHandler(rpc, recaps)
+	hackstagev1connect.RegisterWrappedServiceHandler(rpc, recaps)
 	venue := site.New(pool)
 	hackstagev1connect.RegisterSiteServiceHandler(rpc, venue)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/map/image", venue.MapHandler(authentication))
+	mux.HandleFunc("GET /qr/{code}", wrapped.QRHandler)
 	mux.Handle("/", web.Handler())
 	connecthttp.Mount(mux, rpc)
 

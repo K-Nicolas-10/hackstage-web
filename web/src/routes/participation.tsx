@@ -122,6 +122,7 @@ function Participation() {
                   <th>Bracelet</th>
                   <th>First contact</th>
                   <th>Participant choice</th>
+                  <th>Wrapped code</th>
                 </tr>
               </thead>
               <tbody>
@@ -169,6 +170,19 @@ function Participation() {
                             </button>
                           ))}
                         </div>
+                      )}
+                    </td>
+                    <td>
+                      {d.participation === 'wrapped' && d.claimCode ? (
+                        <a
+                          className="text-primary"
+                          href={`/wrapped/${d.claimCode}`}
+                          target="_blank"
+                        >
+                          {d.claimCode}
+                        </a>
+                      ) : (
+                        '–'
                       )}
                     </td>
                   </tr>

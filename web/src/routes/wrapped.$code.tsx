@@ -1,0 +1,628 @@
+import '@fontsource/anton'
+import '@fontsource-variable/montserrat'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { timestampMs, type Timestamp } from '@bufbuild/protobuf/wkt'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { wrappedApi, message } from '@/api'
+import type { GetWrappedResponse, SetSeen } from '@/gen/hackstage/v1/wrapped_pb'
+import {
+  crowdFigure,
+  crowdLine,
+  duration,
+  guessOptions,
+  match,
+  musicMinutes,
+  personality,
+  ranked,
+  short,
+  topStage,
+} from '@/wrapped/recap'
+import { drawCard, shareCard, shareInvite } from '@/wrapped/card'
+import { Contours, Tri } from '@/wrapped/art'
+
+export const Route = createFileRoute('/wrapped/$code')({
+  component: Wrapped,
+  validateSearch: (s: Record<string, unknown>): { with?: string } =>
+    typeof s.with === 'string' ? { with: s.with } : {},
+})
+
+const SLIDE_MS = 6000
+const clock = (t?: Timestamp) =>
+  t ? new Date(timestampMs(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const recapQuery = (code: string) => ({
+  queryKey: ['wrapped', code],
+  queryFn: () => wrappedApi.getWrapped({ claimCode: code }),
+  retry: false,
+})
+
+type Slide = { id: string; body: ReactNode; ms?: number; hold?: boolean }
+
+function Wrapped() {
+  const { code } = Route.useParams()
+  const friendCode = Route.useSearch().with
+  const recap = useQuery(recapQuery(code))
+  const friend = useQuery({
+    ...recapQuery(friendCode ?? ''),
+    enabled: !!friendCode && friendCode !== code,
+  })
+  return (
+    <main className="wrapped">
+      <aside className="wrappedAside">
+        <img src={`/qr/${code}`} alt="QR code that opens this recap" width="168" height="168" />
+        <h1>Open it on your phone</h1>
+        <p>Scan the code, then share the last slide to your story.</p>
+      </aside>
+      {recap.data ? (
+        <Story d={recap.data} code={code} friend={friend.data} friendError={friend.error} />
+      ) : (
+        <div className="wStory">
+          <Contours shift={0} />
+          <div className="wSlide">
+            <Big>{recap.error ? 'Not found' : 'Loading'}</Big>
+            {recap.error && <p className="wLead">{message(recap.error)}</p>}
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+function Story(props: {
+  d: GetWrappedResponse
+  code: string
+  friend?: GetWrappedResponse
+  friendError: unknown
+}) {
+  useQuery(cardQuery(props.d))
+  const [guess, setGuess] = useState<string>()
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const held = useRef(0)
+  const slides = buildSlides({
+    ...props,
+    guess,
+    setGuess: (g) => (setGuess(g), setTimeout(() => go(1), 650)),
+  })
+  const last = slides.length - 1
+  const go = (step: number) => setIndex((i) => Math.min(last, Math.max(0, i + step)))
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return
+      if (e.key === 'ArrowRight') go(1)
+      if (e.key === 'ArrowLeft') go(-1)
+    }
+    addEventListener('keydown', keys)
+    return () => removeEventListener('keydown', keys)
+  })
+  const tap = (step: number) => ({
+    onPointerDown: () => {
+      held.current = Date.now()
+      setPaused(true)
+    },
+    onPointerUp: () => setPaused(false),
+    onPointerLeave: () => setPaused(false),
+    onClick: () => {
+      if (Date.now() - held.current < 300) go(step)
+    },
+  })
+  const slide = slides[Math.min(index, last)]
+  const auto = !slide.hold && index < last && !still()
+  return (
+    <div className="wStory">
+      <Contours shift={index} />
+      <div className="wBars" aria-hidden="true">
+        {slides.map((s, i) => (
+          <span key={s.id}>
+            <i
+              className={i < index ? 'wDone' : i === index && auto ? 'wRun' : ''}
+              style={{
+                animationPlayState: paused ? 'paused' : 'running',
+                animationDuration: `${s.ms ?? SLIDE_MS}ms`,
+              }}
+              onAnimationEnd={() => go(1)}
+            />
+          </span>
+        ))}
+      </div>
+      {index > 0 && <button className="wTap wBack" aria-label="Previous slide" {...tap(-1)} />}
+      {index < last && <button className="wTap wNext" aria-label="Next slide" {...tap(1)} />}
+      <div className="wSlide" key={slide.id} aria-live="polite">
+        {slide.body}
+      </div>
+      {index === last && (
+        <button className="wGhost wAgain" onClick={() => setIndex(0)}>
+          Watch again
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Line({
+  children,
+  at = 0,
+  className = '',
+}: {
+  children: ReactNode
+  at?: number
+  className?: string
+}) {
+  return (
+    <span className={'wLine ' + className}>
+      <span style={{ animationDelay: `${at * 90}ms` }}>{children}</span>
+    </span>
+  )
+}
+const Big = ({ children, at = 1, neon }: { children: ReactNode; at?: number; neon?: boolean }) => (
+  <h2 className={'wBig' + (neon ? ' wNeon' : '')}>
+    <Line at={at}>{children}</Line>
+  </h2>
+)
+const Kicker = ({ children }: { children: ReactNode }) => (
+  <p className="wKicker">
+    <Line>
+      <Tri /> {children}
+    </Line>
+  </p>
+)
+const Rise = ({
+  children,
+  at = 2,
+  className = '',
+}: {
+  children: ReactNode
+  at?: number
+  className?: string
+}) => (
+  <div className={'wRise ' + className} style={{ animationDelay: `${at * 90}ms` }}>
+    {children}
+  </div>
+)
+
+function CountUp({ to, format }: { to: number; format: (n: number) => string }) {
+  const [n, setN] = useState(still() ? to : 0)
+  useEffect(() => {
+    if (still()) return
+    const start = performance.now()
+    let frame = 0
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 1500)
+      setN(Math.round(to * (1 - (1 - t) ** 4)))
+      if (t < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [to])
+  return <>{format(n)}</>
+}
+
+function Countdown() {
+  const [n, setN] = useState(still() ? 0 : 3)
+  useEffect(() => {
+    if (n === 0) return
+    const t = setTimeout(() => setN(n - 1), 800)
+    return () => clearTimeout(t)
+  }, [n])
+  return (
+    <div className="wCountdown">
+      <span key={n} className={n ? 'wTick' : 'wTick wGo'}>
+        {n || <Tri size={120} />}
+      </span>
+    </div>
+  )
+}
+
+function Marquee({ names }: { names: string[] }) {
+  const rows = [0, 3, 1, 4, 2].map((shift) =>
+    names.slice(shift % names.length).concat(names.slice(0, shift % names.length)),
+  )
+  return (
+    <div className="wMarquee" aria-hidden="true">
+      {rows.map((row, r) => (
+        <div key={r} className={r % 2 ? 'wRow wLeft' : 'wRow'}>
+          {[0, 1].map((copy) => (
+            <span key={copy}>
+              {row.map((name, i) => (
+                <b key={i} className={r % 2 ? 'wOutline' : ''}>
+                  {name.toUpperCase()} <Tri size={22} />{' '}
+                </b>
+              ))}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TopThree({ sets }: { sets: SetSeen[] }) {
+  const [open, setOpen] = useState<number>()
+  return (
+    <ol className="wTop">
+      {sets.map((s, i) => (
+        <li key={s.artist + i} className="wRise" style={{ animationDelay: `${180 + i * 110}ms` }}>
+          <button aria-expanded={open === i} onClick={() => setOpen(open === i ? undefined : i)}>
+            <b>{i + 1}</b>
+            <span>
+              <strong>{s.artist}</strong>
+              <em>
+                {s.stage} · {s.minutes} min
+              </em>
+            </span>
+            <i className={open === i ? 'wEq wPlaying' : 'wEq'} aria-hidden="true">
+              <u />
+              <u />
+              <u />
+            </i>
+          </button>
+          {open === i &&
+            (s.spotifyArtistId ? (
+              <iframe
+                title={`${s.artist} on Spotify`}
+                src={`https://open.spotify.com/embed/artist/${s.spotifyArtistId}?theme=0`}
+                height="152"
+                loading="lazy"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              />
+            ) : (
+              <a
+                className="wGhost"
+                href={`https://open.spotify.com/search/${encodeURIComponent(s.artist)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open {s.artist} in Spotify
+              </a>
+            ))}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function FriendSlide(props: {
+  d: GetWrappedResponse
+  code: string
+  friend?: GetWrappedResponse
+  friendError: unknown
+}) {
+  const navigate = useNavigate()
+  const [status, setStatus] = useState('')
+  const invite = `${location.origin}/wrapped?with=${props.code}`
+  if (props.friend) {
+    const m = match(props.d, props.friend)
+    return (
+      <>
+        <Kicker>Festival match</Kicker>
+        <Big neon>
+          <CountUp to={m.percent} format={(n) => `${n}%`} />
+        </Big>
+        <Rise>
+          <p className="wLead">
+            {m.shared.length
+              ? `You both caught ${m.shared.length} ${m.shared.length === 1 ? 'set' : 'sets'}:`
+              : 'Different festivals, same bracelet tech. You never caught the same set.'}
+          </p>
+          <ul className="wShared">
+            {m.shared.slice(0, 4).map((s) => (
+              <li key={s.artist + s.stage}>
+                <Tri size={12} /> {s.artist}
+              </li>
+            ))}
+          </ul>
+        </Rise>
+      </>
+    )
+  }
+  return (
+    <>
+      <Kicker>Connect with a friend</Kicker>
+      <Big>Who was your festival twin?</Big>
+      <Rise>
+        <p className="wLead">
+          Send your friend the link. They add the code on their bracelet and you both see your
+          match.
+        </p>
+      </Rise>
+      <Rise at={3} className="wActions">
+        <button
+          className="wPill"
+          onClick={async () =>
+            setStatus((await shareInvite(invite, props.d.festival)) ? '' : 'Link copied')
+          }
+        >
+          Invite a friend
+        </button>
+        <form
+          className="wCode"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const value = String(new FormData(e.currentTarget).get('friend')).trim().toUpperCase()
+            navigate({
+              to: '/wrapped/$code',
+              params: { code: props.code },
+              search: { with: value },
+            })
+          }}
+        >
+          <label htmlFor="friend-code">Have their code?</label>
+          <input
+            id="friend-code"
+            name="friend"
+            required
+            maxLength={10}
+            placeholder="10 characters"
+            autoComplete="off"
+          />
+          <button className="wGhost">Compare</button>
+        </form>
+        {(status || !!props.friendError) && (
+          <p role="status" className="wNote">
+            {status || message(props.friendError)}
+          </p>
+        )}
+      </Rise>
+    </>
+  )
+}
+
+// cardQuery starts drawing when the story opens. A phone needs a few seconds to encode the image.
+const cardQuery = (d: GetWrappedResponse) => ({
+  queryKey: ['wrappedCard', d.totalMinutes, d.sets.length, d.festival],
+  queryFn: async () => {
+    const blob = await drawCard(d)
+    return { blob, url: URL.createObjectURL(blob) }
+  },
+  staleTime: Infinity,
+})
+
+function ShareSlide({ d }: { d: GetWrappedResponse }) {
+  const card = useQuery(cardQuery(d))
+  return (
+    <div className="wShare">
+      <h2 className="sr-only">Your share card</h2>
+      {card.data ? (
+        <img
+          className="wRise"
+          src={card.data.url}
+          alt={`${d.festival} Wrapped: ${duration(d.totalMinutes)} on site`}
+        />
+      ) : (
+        <p className="wLead">{card.error ? message(card.error) : 'Drawing your card'}</p>
+      )}
+      <button
+        className="wPill"
+        disabled={!card.data}
+        onClick={() => card.data && shareCard(card.data.blob, d.festival)}
+      >
+        Share to your story
+      </button>
+    </div>
+  )
+}
+
+function buildSlides(p: {
+  d: GetWrappedResponse
+  code: string
+  friend?: GetWrappedResponse
+  friendError: unknown
+  guess?: string
+  setGuess: (stage: string) => void
+}): Slide[] {
+  const { d } = p
+  const stage = topStage(d)
+  const type = personality(d)
+  const top = ranked(d)
+  const longest = top[0]
+  const music = musicMinutes(d)
+  const names = [...new Set(d.night.filter((s) => s.minutes >= 5).map((s) => s.artist))]
+  const night = d.night.filter((s) => s.minutes >= 5).slice(0, 9)
+  const tallest = Math.max(1, ...night.map((s) => s.minutes))
+  const options = guessOptions(d)
+  const slides: Slide[] = [
+    {
+      id: 'countdown',
+      ms: 3400,
+      body: (
+        <>
+          <Kicker>{d.festival}</Kicker>
+          <Countdown />
+          <Rise at={4} className="wFoot">
+            <p className="wLead">Your festival. Unwrapped.</p>
+          </Rise>
+        </>
+      ),
+    },
+  ]
+  if (names.length)
+    slides.push({
+      id: 'marquee',
+      body: (
+        <>
+          <Marquee names={names} />
+          <div className="wFoot">
+            <Big at={2}>{names.length} artists.</Big>
+            <Big at={3} neon>
+              One bracelet.
+            </Big>
+          </div>
+        </>
+      ),
+    })
+  slides.push(
+    {
+      id: 'teaser',
+      body: (
+        <>
+          <Kicker>Hold on to this number</Kicker>
+          <Big neon>
+            <CountUp to={music} format={String} />
+          </Big>
+          <Rise>
+            <p className="wLead wUpper">minutes of live music.</p>
+          </Rise>
+          <Rise at={4} className="wFoot">
+            <p className="wNote">You remember maybe half. Your bracelet remembers all of it.</p>
+          </Rise>
+        </>
+      ),
+    },
+    {
+      id: 'time',
+      body: (
+        <>
+          <Kicker>You spent</Kicker>
+          <Big>
+            <CountUp to={d.totalMinutes} format={short} />
+          </Big>
+          <Rise>
+            <p className="wLead">Here's where your time at {d.festival} went.</p>
+          </Rise>
+          <Rise at={3}>
+            <ul className="wZones">
+              {d.zones.slice(0, 4).map((z) => (
+                <li key={z.name}>
+                  <span>{z.name}</span>
+                  <b>{short(z.minutes)}</b>
+                  <i style={{ width: `${(z.minutes / d.zones[0].minutes) * 100}%` }} />
+                </li>
+              ))}
+            </ul>
+          </Rise>
+        </>
+      ),
+    },
+  )
+  if (stage && options.length > 1)
+    slides.push({
+      id: 'guess',
+      hold: !p.guess,
+      body: (
+        <>
+          <Kicker>Quick one</Kicker>
+          <Big>Guess your top stage</Big>
+          <Rise className="wChoices">
+            {options.map((name) => (
+              <button
+                key={name}
+                className={p.guess ? (name === stage.name ? 'wPill' : 'wGhost wFaded') : 'wGhost'}
+                disabled={!!p.guess}
+                onClick={() => p.setGuess(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </Rise>
+        </>
+      ),
+    })
+  if (stage)
+    slides.push({
+      id: 'stage',
+      body: (
+        <>
+          <Kicker>
+            {!p.guess
+              ? 'Your top stage'
+              : p.guess === stage.name
+                ? 'You knew it'
+                : `Not ${p.guess}. It was`}
+          </Kicker>
+          <Big neon>{stage.name}</Big>
+          <Rise>
+            <p className="wLead">{duration(stage.minutes)} in front of it.</p>
+          </Rise>
+          {d.crowd && (
+            <Rise at={4} className="wFoot wCrowd">
+              <strong>{crowdFigure(d.crowd.percentBehind)}</strong>
+              <p>{crowdLine(d.crowd.percentBehind, d.crowd.zone, 'you')}</p>
+            </Rise>
+          )}
+        </>
+      ),
+    })
+  if (top.length)
+    slides.push({
+      id: 'top',
+      hold: true,
+      body: (
+        <>
+          <Kicker>Your top {Math.min(3, top.length)}</Kicker>
+          <Big>Press play</Big>
+          <TopThree sets={top.slice(0, 3)} />
+        </>
+      ),
+    })
+  if (longest) {
+    const length = Math.round(
+      (timestampMs(longest.endsAt!) - timestampMs(longest.startsAt!)) / 60000,
+    )
+    slides.push({
+      id: 'longest',
+      body: (
+        <>
+          <Kicker>The set you didn't leave</Kicker>
+          <Big>{longest.artist}</Big>
+          <Rise>
+            <p className="wLead">
+              {longest.minutes} of {length} minutes at {longest.stage}, from{' '}
+              {clock(longest.startsAt)}.
+            </p>
+          </Rise>
+          <Rise at={3}>
+            <div className="wMeter">
+              <i style={{ width: `${Math.min(100, (longest.minutes / length) * 100)}%` }} />
+            </div>
+          </Rise>
+        </>
+      ),
+    })
+  }
+  if (night.length > 1)
+    slides.push({
+      id: 'night',
+      body: (
+        <>
+          <Kicker>Your festival, set by set</Kicker>
+          <ol className="wNight">
+            {night.map((s, i) => (
+              <li
+                key={s.artist + i}
+                className="wRise"
+                style={{ animationDelay: `${120 + i * 70}ms` }}
+              >
+                <span className="wClock">{clock(s.startsAt)}</span>
+                <i
+                  className={s.stage === stage?.name ? 'wHot' : ''}
+                  style={{ width: `${18 + (s.minutes / tallest) * 82}%` }}
+                />
+                <span className="wWho">
+                  <b>{s.artist}</b> {s.stage}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ),
+    })
+  slides.push(
+    {
+      id: 'type',
+      body: (
+        <>
+          <Kicker>Your festival type</Kicker>
+          <Big neon>{type.name}</Big>
+          <Rise>
+            <p className="wLead">{type.why}</p>
+          </Rise>
+        </>
+      ),
+    },
+    { id: 'friend', hold: !p.friend, body: <FriendSlide {...p} /> },
+    { id: 'share', body: <ShareSlide d={d} /> },
+  )
+  return slides
+}
