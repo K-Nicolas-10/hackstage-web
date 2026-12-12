@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
 	"strconv"
 	"text/tabwriter"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/bmardale/hackstage-web/internal/beacon"
 	"github.com/bmardale/hackstage-web/internal/config"
@@ -24,7 +27,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: bracelets list | create COUNT | rekey ID")
+	usage := errors.New("usage: bracelets list | create COUNT | rekey ID | advert ID [COUNTER [BATTERY]]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -35,6 +38,11 @@ func run(ctx context.Context, args []string) error {
 		var err error
 		n, err = strconv.ParseInt(args[1], 10, 64)
 		if err != nil || n < 1 || (args[0] == "create" && n > maxCreate) {
+			return usage
+		}
+	case args[0] == "advert" && len(args) >= 2 && len(args) <= 4:
+		var err error
+		if n, err = strconv.ParseInt(args[1], 10, 64); err != nil {
 			return usage
 		}
 	default:
@@ -54,6 +62,8 @@ func run(ctx context.Context, args []string) error {
 	switch args[0] {
 	case "list":
 		return list(ctx, database.New(pool))
+	case "advert":
+		return advert(ctx, database.New(pool), n, args[2:])
 	case "create":
 		tx, err := pool.Begin(ctx)
 		if err != nil {
@@ -114,4 +124,35 @@ func list(ctx context.Context, q *database.Queries) error {
 		fmt.Fprintf(w, "%d\t%d\t%s\t%s\t%t\n", b.ID, b.Counter, battery, lastSeen, b.Claimed)
 	}
 	return w.Flush()
+}
+
+// advert prints the advertisement of a bracelet, so a phone or a test board can stand in for it.
+func advert(ctx context.Context, q *database.Queries, id int64, args []string) error {
+	row, err := q.GetBraceletKey(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errors.New("bracelet not found")
+	}
+	if err != nil {
+		return err
+	}
+	counter, battery := uint64(row.Counter), uint64(100)
+	if len(args) > 0 {
+		if counter, err = strconv.ParseUint(args[0], 10, 32); err != nil {
+			return errors.New("invalid counter")
+		}
+	}
+	if len(args) > 1 {
+		if battery, err = strconv.ParseUint(args[1], 10, 8); err != nil || battery > 100 {
+			return errors.New("invalid battery: want 0 to 100")
+		}
+	}
+	tag, mask := beacon.Compute(row.Key, uint32(counter))
+	sealed := byte(battery) ^ mask
+	data := beacon.ManufacturerData(tag, sealed)
+	fmt.Printf("bracelet %d, counter %d, battery %d%%\n", id, counter, battery)
+	fmt.Printf("tag (base64):        %s\n", base64.StdEncoding.EncodeToString(tag[:]))
+	fmt.Printf("advertising data:    %X\n", beacon.AdvertisingData(tag, sealed))
+	fmt.Printf("manufacturer data:   %X\n", data)
+	fmt.Printf("nRF Connect:         company ID 0x%04X, data %X\n", beacon.CompanyID, data[2:])
+	return nil
 }

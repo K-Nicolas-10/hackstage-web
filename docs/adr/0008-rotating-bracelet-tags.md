@@ -23,7 +23,7 @@ Bracelets have no synced clock. They can be off for days between setup and the f
 - **Time-based slots (like Eddystone-EID):** need a clock on the bracelet, and the clock drifts while the bracelet is off.
 - **Counter in clear text next to the tag:** easier server lookup, but the counter value links consecutive tags.
 - **Battery in clear text, or in coarse steps:** the slow-changing value links consecutive tags.
-- **AES-128 instead of HMAC-SHA256:** cheaper on some chips, but both chips have SHA-256 in hardware, and HMAC is simpler to specify.
+- **AES-128 instead of HMAC-SHA256:** the ESP32-C6 has hardware for both, and HMAC is simpler to specify.
 
 ## Consequences
 

@@ -17,7 +17,7 @@ We want both a dot on the map (x/y) and reliable "time spent at stage X" for Wra
 
 - **One gateway = one zone:** most robust, but it cannot draw dots or zones without a gateway.
 - **RSSI fingerprinting (kNN):** more accurate, but it needs a survey walk over the whole site, and the crowd at showtime differs from the survey.
-- **AoA (BLE 5.1 direction finding):** needs antenna arrays. The ESP32-C6 does not support it.
+- **AoA (BLE 5.1 direction finding):** needs antenna arrays. The ESP32 (BLE 4.2) does not support it.
 
 ## Consequences
 

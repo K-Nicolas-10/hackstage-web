@@ -51,6 +51,7 @@ Bracelets advertise a rotating tag instead of their ID ([ADR 0008](docs/adr/0008
 make bracelets ARGS="create 100" > keys.csv   # id,key per bracelet; flash each key with counter 0
 make bracelets ARGS="list"
 make bracelets ARGS="rekey 42"                # new key, counter 0; reflash the bracelet
+make bracelets ARGS="advert 42"               # print its advertisement bytes, to stand in with a phone or test board
 ```
 
 Keys are secret. The server stores them in clear text because it computes tags from them.

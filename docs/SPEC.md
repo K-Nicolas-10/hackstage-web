@@ -21,11 +21,11 @@ Track BLE bracelets across festival zones. Show ops staff a live map, give organ
 
 ## Hardware and scale
 
-- 5 ESP32-C6 gateways running our firmware. Wi-Fi 6 to a local network, BLE 5 scanning.
-- Bracelets: ESP32 or nRF boards running our firmware. Each advertises a fixed bracelet ID.
+- 5 ESP-WROOM-32 gateways (ESP32, BLE 4.2, Wi-Fi 4) running our firmware. Wi-Fi to a local network, BLE scanning.
+- Bracelets: ESP32-C6 boards running our firmware. Each advertises a rotating tag, not its ID ([ADR 0008](adr/0008-rotating-bracelet-tags.md)).
 - Demo scale: up to 100 bracelets, 5 gateways, one site, one server (laptop or VPS).
 
-The ESP32-C6 shares one 2.4 GHz radio between Wi-Fi and BLE. Gateways send one batch per second to keep Wi-Fi airtime low and the BLE scan duty high.
+The ESP32 shares one 2.4 GHz radio between Wi-Fi and BLE. Gateways send one batch per second to keep Wi-Fi airtime low and the BLE scan duty high.
 
 ## Users and roles
 
@@ -39,7 +39,7 @@ The ESP32-C6 shares one 2.4 GHz radio between Wi-Fi and BLE. Gateways send one b
 ## System overview
 
 ```
-bracelet ──BLE adv──▶ ESP32-C6 gateway ──HTTP POST 1/s──▶ Go server ──▶ Postgres
+bracelet ──BLE adv──▶ ESP32 gateway ────HTTP POST 1/s──▶ Go server ──▶ Postgres
                                                            │  positioning engine (in-process, 1 Hz)
                                                            │  zone visits, alerts
                                                            ▼
@@ -59,13 +59,29 @@ Bracelet advertisement (details: [ADR 0008](adr/0008-rotating-bracelet-tags.md))
 - Every 15 min of powered-on time: increment the counter, recompute the tag, and change to a new non-resolvable private address.
 - At boot: `counter = saved + 64`, then save it. Save again every 64 rotations. A counter never repeats.
 - The key (16 bytes) and the start counter (0) come from `bracelets create`. Test vectors are in `internal/beacon/beacon_test.go`.
+- Legacy advertising only. The ESP32-C6 supports BLE 5 extended advertising, but the BLE 4.2 gateways cannot scan it. 19 bytes of advertising data:
+
+| Bytes | Value | Meaning |
+| --- | --- | --- |
+| 0–2 | `02 01 06` | Flags AD structure: LE General Discoverable, BR/EDR not supported |
+| 3–4 | `0F FF` | Manufacturer-specific AD structure: length 15, type `0xFF` |
+| 5–6 | `FF FF` | Company ID `0xFFFF`, little endian |
+| 7–8 | `48 53` | Magic `"HS"` |
+| 9 | `02` | Version |
+| 10–17 | tag | `mac[0:8]` |
+| 18 | sealed battery | battery percent XOR `mac[8]` |
+
+Example with the test key `000102…0f`, counter 0, battery 87: `02 01 06 0F FF FF FF 48 53 02 8F 1E 5C A5 EF 4F 23 11 66`.
+
+`make bracelets ARGS="advert ID [COUNTER] [BATTERY]"` prints this payload for a registered bracelet. A phone with nRF Connect (Android) or a spare ESP32-C6 can then stand in for a bracelet while bracelet firmware is not ready.
 
 Gateway:
-- Scans continuously. Ignores advertisements without the `"HS"` magic and version `0x02`.
+- Scans continuously. Walks the AD structures and does not assume fixed offsets. Ignores advertisements without a manufacturer-specific structure of length 15 with company ID `0xFFFF`, magic `"HS"`, and version `0x02`.
 - Aggregates per tag per 1 s window: mean RSSI, max RSSI, packet count, age of the last packet. Copies the tag and the sealed battery unchanged.
 - Sends one batch per second: `POST /hackstage.v1.IngestService/ReportSightings`, `Content-Type: application/json`, `Authorization: Bearer <gateway token>`.
 - Sends a batch every second, also an empty one. The server uses it as a health heartbeat.
 - Retries a failed batch once, then drops it. Buffers at most 10 s of batches.
+- Buffers aggregated records, not JSON. It encodes JSON at send time. A 100-bracelet batch is about 11 KB as JSON, and the ESP32 heap is small next to the Wi-Fi and BLE stacks.
 - Recomputes `ageMs` on every send, retries included. Otherwise buffered batches get a wrong `seen_at`.
 - Limits: at most 256 sightings per batch, one per tag. RSSI from −127 to 0 dBm. `ageMs` at most 15000. The server rejects an invalid batch whole with `invalid_argument`.
 
