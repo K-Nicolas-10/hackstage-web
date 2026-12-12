@@ -1427,3 +1427,97 @@ form label.upload {
 .lineupFile:focus-within {
   outline: 2px solid var(--primary);
 }
+.liveArtists {
+  padding: 14px 12px;
+  margin-bottom: 18px;
+  border: 1px solid #364232;
+  background: linear-gradient(140deg, #1d271b, #171b1c);
+  border-radius: 14px;
+}
+.liveArtists > div,
+.liveArtists button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.liveArtists h2 {
+  font-size: 18px;
+}
+.liveArtists a,
+.liveArtists b,
+.stageMetrics b {
+  color: var(--primary);
+}
+.liveArtists a,
+.liveArtists p,
+.liveArtists small,
+.liveArtists button span {
+  font-size: 12px;
+}
+.liveArtists p,
+.liveArtists small,
+.liveArtists button span {
+  color: var(--dim);
+  font-weight: 400;
+}
+.liveArtists p {
+  margin: 3px 0 6px;
+}
+.liveArtists button {
+  width: 100%;
+  text-align: left;
+  padding: 7px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.liveArtists button:is(:hover, [aria-pressed='true']) {
+  background: #ffffff0d;
+}
+.liveArtists button div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.liveArtists small {
+  display: block;
+  margin-top: 2px;
+}
+.stageMetrics {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 1100px) {
+  .app > header nav {
+    gap: 10px;
+  }
+  .app > header {
+    gap: 14px;
+  }
+  .app > header .account div {
+    display: none;
+  }
+}
+@media (max-width: 930px) {
+  .app > header nav svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .app > header {
+    gap: 6px;
+  }
+  .app > header nav {
+    gap: 0;
+    min-width: 0;
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app > header nav a {
+    white-space: nowrap;
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+}
