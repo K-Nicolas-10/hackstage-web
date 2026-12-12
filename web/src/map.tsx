@@ -37,6 +37,9 @@ export function capacityColor(percent?: number) {
         ? '#ffbb58'
         : '#bbfa51'
 }
+function level(percent?: number) {
+  return percent === undefined ? 0 : percent >= 100 ? 2 : percent >= 80 ? 1 : 0
+}
 export type Arrow = { from: XY; to: XY; label: string; color: string }
 // Areas with 3 or more gateways trilaterate and stay unpainted.
 const coverageTiers = [
@@ -151,6 +154,16 @@ export function VenueMap({
       surface.on('.zoom', null)
     }
   }, [behavior, x0, x1, y0, y1, editing])
+  const levels = useRef<Map<bigint, number>>(undefined)
+  const [ripples, setRipples] = useState(new Map<bigint, number>())
+  useEffect(() => {
+    if (!frame || editing) return
+    const next = new Map(site.zones.map((z) => [z.id, level(occupancy(z, frame).percent)]))
+    const risen = [...next].filter(([id, l]) => levels.current && l > (levels.current.get(id) ?? 0))
+    levels.current = next
+    if (risen.length)
+      setRipples((r) => new Map([...r, ...risen.map(([id]) => [id, Date.now()] as const)]))
+  }, [frame, site.zones, editing])
   const k = transform.k
   const at = (x: number, y: number) => `translate(${x} ${y}) scale(${1 / k})`
   const coords = (ps: XY[]) => ps.map((p) => p.x + ',' + p.y).join(' ')
@@ -212,7 +225,21 @@ export function VenueMap({
                     }
                   }}
                 >
+                  {ripples.has(z.id) && (
+                    <polygon
+                      key={ripples.get(z.id)}
+                      className="ripple"
+                      points={coords(z.polygon)}
+                      fill="none"
+                      stroke={tint}
+                      vectorEffect="non-scaling-stroke"
+                      strokeLinejoin="round"
+                    />
+                  )}
                   <polygon
+                    className={
+                      !editing && level(occupancy(z, frame).percent) === 2 ? 'full' : undefined
+                    }
                     points={coords(z.polygon)}
                     fill={tint}
                     fillOpacity={active ? 0.35 : heat ? 0.04 : 0.13}

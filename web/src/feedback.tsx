@@ -18,7 +18,9 @@ type Question = {
   danger?: boolean
   resolve: (ok: boolean) => void
 }
-type Note = { id: number; text: string; tone: 'ok' | 'error' }
+type Tone = 'ok' | 'error' | 'warning' | 'critical'
+type Action = { label: string; run: () => void }
+type Note = { id: number; text: string; tone: Tone; action?: Action }
 
 let question: Question | undefined
 let notes: Note[] = []
@@ -43,11 +45,11 @@ export function ask(q: Omit<Question, 'resolve'>) {
   })
 }
 
-export function notify(text: string, tone: Note['tone'] = 'ok') {
+export function notify(text: string, tone: Tone = 'ok', action?: Action) {
   const id = ++next
-  notes = [...notes.slice(-2), { id, text, tone }]
+  notes = [...notes.slice(-2), { id, text, tone, action }]
   emit()
-  setTimeout(() => dismiss(id), tone === 'error' ? 7000 : 3500)
+  setTimeout(() => dismiss(id), tone === 'ok' ? 3500 : 8000)
 }
 
 function dismiss(id: number) {
@@ -100,14 +102,26 @@ export function Feedback() {
               key={n.id}
               layout
               className={'toast ' + n.tone}
-              role={n.tone === 'error' ? 'alert' : 'status'}
+              role={n.tone === 'ok' ? 'status' : 'alert'}
               initial={{ opacity: 0, y: 12, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
               transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             >
-              <Icon icon={n.tone === 'error' ? Alert02Icon : CheckmarkCircle02Icon} size={18} />
+              <Icon icon={n.tone === 'ok' ? CheckmarkCircle02Icon : Alert02Icon} size={18} />
               <span>{n.text}</span>
+              {n.action && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    n.action!.run()
+                    dismiss(n.id)
+                  }}
+                >
+                  {n.action.label}
+                </Button>
+              )}
               <button aria-label="Dismiss" onClick={() => dismiss(n.id)}>
                 <Icon icon={Cancel01Icon} size={14} />
               </button>

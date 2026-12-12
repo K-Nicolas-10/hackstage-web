@@ -9,7 +9,7 @@ import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
 } from '@hugeicons/core-free-icons'
-import { historyApi, message, query, siteOptions } from '@/api'
+import { analytics, historyApi, message, query, siteOptions } from '@/api'
 import { VenueMap, occupancy, attendance } from '@/map'
 import { Icon, Tool } from '@/common'
 import { Status } from '@/feedback'
@@ -127,6 +127,44 @@ const Activity = memo(function Activity({ start, end }: { start: number; end: nu
     </svg>
   )
 })
+
+function Incidents({
+  site,
+  start,
+  end,
+  clock,
+  jump,
+}: {
+  site: GetSiteResponse
+  start: number
+  end: number
+  clock: (t: number) => string
+  jump: (at: number, zone: bigint) => void
+}) {
+  const report = useQuery({
+    queryKey: ['replayAlerts', start, end],
+    queryFn: ({ signal }) =>
+      analytics.getReport({ from: timestampFromMs(start), to: timestampFromMs(end) }, { signal }),
+    staleTime: 60000,
+  })
+  return report.data?.alerts.map((a) => {
+    const at = timestampMs(a.criticalAt ?? a.openedAt!)
+    if (at < start || at > end) return null
+    const name = site.zones.find((z) => z.id === a.zoneId)?.name ?? 'Zone'
+    const label =
+      name + (a.criticalAt ? ' at full capacity ' : ' reached 80% of capacity ') + 'at ' + clock(at)
+    return (
+      <button
+        key={String(a.zoneId) + ':' + at}
+        className={'incident ' + (a.criticalAt ? 'critical' : 'warning')}
+        style={{ left: ((at - start) / Math.max(1, end - start)) * 100 + '%' }}
+        aria-label={label}
+        title={label}
+        onClick={() => jump(at, a.zoneId)}
+      />
+    )
+  })
+}
 
 function Player({
   site,
@@ -288,6 +326,17 @@ function Player({
           }}
         >
           <Activity start={start} end={end} />
+          <Incidents
+            site={site}
+            start={start}
+            end={end}
+            clock={clock}
+            jump={(at, zone) => {
+              setPlaying(false)
+              setCursor(at)
+              setSelected(zone)
+            }}
+          />
           <i style={{ left: progress + '%' }} />
           <input
             aria-label="Recording time"
