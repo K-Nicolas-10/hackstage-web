@@ -18,17 +18,23 @@ bracelet ──BLE advert (4 Hz)──▶ gateway ──HTTP POST (1 Hz)──�
 
 The wire contract shared by all three is in [docs/FIRMWARE.md](docs/FIRMWARE.md). [docs/BENCH.md](docs/BENCH.md) walks through a hardware bench test.
 
-![Live map: zone counts, gateway coverage, live sets and arrival warnings](docs/screenshots/readme-live.jpg)
+![Live map: zone counts, gateway coverage, live sets and arrival warnings](docs/images/dashboard-02-live.jpg)
 
 | Replay with heatmap | Analytics |
 | --- | --- |
-| ![Replay of eight hours with the density heatmap and incident markers](docs/screenshots/readme-replay.jpg) | ![Hourly footfall, crowd flow and zone performance](docs/screenshots/readme-analytics.jpg) |
+| ![Replay of eight hours with the density heatmap and incident markers](docs/images/dashboard-03-replay.jpg) | ![Hourly footfall, crowd flow and zone performance](docs/images/dashboard-04-analytics.jpg) |
 
-![Organizer intelligence: live set rankings and the night in review](docs/screenshots/readme-intelligence.jpg)
+![Organizer intelligence: live set rankings and the night in review](docs/images/dashboard-05-intelligence.jpg)
 
-<p align="center"><img src="docs/screenshots/readme-wrapped.jpg" alt="Festival Wrapped story on a phone: minutes of live music, time per stage, top stage and top three artists" width="820"></p>
+<p align="center"><img src="docs/images/wrapped-story.jpg" alt="Festival Wrapped story on a phone: minutes of live music, top stage, top three artists and the merch slide" width="820"></p>
 
-Screenshots come from `make demo`: simulated data for 100 bracelets and nine gateways.
+Attendees reach a merch shop from the end of their story. It sells tees with their own night printed on the back and a poster of their route between stages.
+
+| Merch shop | Bag |
+| --- | --- |
+| ![Featured tee matched to the attendee's festival type, with sizes](docs/images/shop-desktop-feature.jpg) | ![Bag with two tees and the Your Road poster](docs/images/shop-desktop-bag.jpg) |
+
+Screenshots come from `make demo`: simulated data for 100 bracelets and nine gateways. [docs/images](docs/images/README.md) has every page and every Wrapped slide.
 
 ## Event privacy
 
