@@ -1,6 +1,34 @@
 # BPConnect
 
+[![CI](https://github.com/bmardale/hackstage-web/actions/workflows/ci.yml/badge.svg)](https://github.com/bmardale/hackstage-web/actions/workflows/ci.yml)
+
 BPConnect is a festival operations dashboard. The Go server embeds the React app and serves the ConnectRPC API. PostgreSQL stores the site and tracking data.
+
+One wristband serves two audiences. Organizers get a live crowd map, replay and analytics. Attendees who opt in get a personal **Festival Wrapped** story after the event.
+
+```text
+bracelet ──BLE advert (4 Hz)──▶ gateway ──HTTP POST (1 Hz)──▶ BPConnect server ──▶ dashboard + Wrapped
+```
+
+| Part | Hardware | Source |
+| --- | --- | --- |
+| Bracelet firmware | ESP32-C6 + MPU-6500 | [`firmware/bracelet`](firmware/bracelet) · [K-Nicolas-10/festival-smart-bracelet](https://github.com/K-Nicolas-10/festival-smart-bracelet) |
+| Gateway firmware | ESP32 (ESP-WROOM-32) | [`firmware/gateway`](firmware/gateway) · [K-Nicolas-10/gateway](https://github.com/K-Nicolas-10/gateway) |
+| Server, dashboard, Wrapped | Go, PostgreSQL, React | this repository |
+
+The wire contract shared by all three is in [docs/FIRMWARE.md](docs/FIRMWARE.md). [docs/BENCH.md](docs/BENCH.md) walks through a hardware bench test.
+
+![Live map: zone counts, gateway coverage, live sets and arrival warnings](docs/screenshots/readme-live.jpg)
+
+| Replay with heatmap | Analytics |
+| --- | --- |
+| ![Replay of eight hours with the density heatmap and incident markers](docs/screenshots/readme-replay.jpg) | ![Hourly footfall, crowd flow and zone performance](docs/screenshots/readme-analytics.jpg) |
+
+![Organizer intelligence: live set rankings and the night in review](docs/screenshots/readme-intelligence.jpg)
+
+<p align="center"><img src="docs/screenshots/readme-wrapped.jpg" alt="Festival Wrapped story on a phone: minutes of live music, time per stage, top stage and top three artists" width="820"></p>
+
+Screenshots come from `make demo`: simulated data for 100 bracelets and nine gateways.
 
 ## Event privacy
 
@@ -126,6 +154,15 @@ make simulate ARGS="live"        # flags: -scenario FILE, -url URL, -rotate 15m,
 
 `provision` replaces the tokens of the scenario gateways. Do not reuse the ID of a real gateway in a scenario. A second `provision` rekeys the bracelets in the secrets file instead of creating new ones.
 
+## Firmware
+
+`firmware/bracelet` and `firmware/gateway` hold the device firmware, so the whole system can be read here. Each is a Rust project with its own README, toolchain and tests. Go and the web build ignore them. Their upstream repositories stay the source of truth. Pull their latest `main` with:
+
+```sh
+git subtree pull --prefix firmware/bracelet https://github.com/K-Nicolas-10/festival-smart-bracelet.git main --squash
+git subtree pull --prefix firmware/gateway https://github.com/K-Nicolas-10/gateway.git main --squash
+```
+
 ## Amp orbs
 
 Orb setup installs the Go version from `go.mod`, downloads dependencies, and prepares a local PostgreSQL cluster. Run `amp orb services ensure` to start PostgreSQL and the API, apply migrations, and print the API portal URL. Orbs use the system PostgreSQL package on port 5433 instead of the Docker Compose container. Use `amp orb service restart api` after changing the server code.
@@ -159,6 +196,8 @@ Orb setup installs the Go version from `go.mod`, downloads dependencies, and pre
 | `migrations` | goose SQL migrations, also the sqlc schema |
 | `tools/go.mod` | buf, sqlc and goose, isolated from app dependencies |
 | `docs` | [Spec](docs/SPEC.md) and [ADRs](docs/adr/) for festival tracking |
+| `firmware/bracelet` | Bracelet firmware (Rust, ESP32-C6), a `git subtree` of [festival-smart-bracelet](https://github.com/K-Nicolas-10/festival-smart-bracelet) |
+| `firmware/gateway` | Gateway firmware (Rust, ESP32), a `git subtree` of [gateway](https://github.com/K-Nicolas-10/gateway) |
 
 ## Commands
 
