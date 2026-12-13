@@ -15,7 +15,7 @@ Staff record an explicit attendee choice at handout. Crowd and Wrapped require a
 - One server owns the five-second signal window, tracking state and hourly counts. A lost device ages out of tracking after one minute. The engine keeps the previous departure for about five minutes to count transitions. Hourly counters use bracelet IDs in memory to enforce a minimum of five contributors per group.
 - Live and ten-second replay frames contain grouped totals, zone counts and 20 m density cells. Floor counts to multiples of five. Live notices use these counts and reset on restart. Store replay for 30 days.
 - Publish fixed UTC hours of zone entries and transitions. Store reports for 90 days. A restart loses unfinished counts, active visits and partial recap minutes. A final partial hour closes at event end and becomes queryable at the next hour boundary.
-- Only Wrapped stores per-bracelet minutes by zone. The dashboard has no recap endpoint. A change of choice or key clears these minutes. Delete remaining recaps 24 hours after the event.
+- Only Wrapped stores per-bracelet minutes by zone. The dashboard has no recap endpoint. A change of choice or key clears these minutes. Delete remaining recaps 14 days after the event.
 - Stop accepting event readings at the scheduled end. Cleanup runs on startup and once a minute while the server runs. It retires all device keys and clears participation metadata. The resolver refreshes every 30 seconds. An offline server performs overdue cleanup when it starts.
 
 ## Limits

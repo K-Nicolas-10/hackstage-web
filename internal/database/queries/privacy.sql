@@ -89,7 +89,7 @@ UPDATE bracelets SET key=NULL, participation='off', counter=0, battery=NULL, las
 
 -- name: ExpireRecaps :exec
 WITH expired AS (
-    SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at <= now() - interval '24 hours'
+    SELECT 1 FROM privacy_policy WHERE mode='EVENT' AND ends_at <= now() - interval '14 days'
 ), sets AS (
     DELETE FROM recap_sets WHERE EXISTS (SELECT 1 FROM expired)
 ), energy AS (
