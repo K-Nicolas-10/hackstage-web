@@ -10,6 +10,7 @@ import {
   Settings02Icon,
   Logout03Icon,
   MusicNote03Icon,
+  ShoppingBag02Icon,
 } from '@hugeicons/core-free-icons'
 import { Icon, Brand, Tool } from '@/common'
 import { auth, userOptions, message } from '@/api'
@@ -23,6 +24,7 @@ const titles: Record<string, string> = {
   '/replay': 'Replay',
   '/analytics': 'Analytics',
   '/lineup': 'Lineup',
+  '/shop': 'Shop',
   '/setup': 'Site setup',
   '/participation': 'Bracelet handout',
   '/demo': 'Demo settings',
@@ -62,6 +64,7 @@ const pages = [
   { to: '/replay', label: 'Replay', icon: Time01Icon },
   { to: '/analytics', label: 'Analytics', icon: ChartHistogramIcon },
   { to: '/lineup', label: 'Lineup', icon: MusicNote03Icon },
+  { to: '/shop', label: 'Shop', icon: ShoppingBag02Icon },
   { to: '/setup', label: 'Setup', icon: Settings02Icon, admin: true },
 ] as const
 
