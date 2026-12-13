@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Popover } from 'radix-ui'
+import { Popover, Tooltip } from 'radix-ui'
 import { Button } from '@/components/ui/button'
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { animate } from 'motion/react'
 import logo from '@/logo.svg'
 export function Icon({
@@ -25,19 +25,66 @@ export function Tool({
   active?: boolean
 }) {
   return (
-    <Button
-      type="button"
-      aria-expanded={active}
-      aria-label={title}
-      title={title}
-      size="icon"
-      variant="ghost"
-      className={active ? 'text-primary' : ''}
-      onClick={onClick}
-    >
-      <Icon icon={icon} />
-    </Button>
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <Button
+          type="button"
+          aria-expanded={active}
+          aria-label={title}
+          size="icon"
+          variant="ghost"
+          className={active ? 'bg-accent text-foreground' : ''}
+          onClick={onClick}
+        >
+          <Icon icon={icon} />
+        </Button>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content className="tooltip" sideOffset={6} collisionPadding={8}>
+          {title}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   )
+}
+
+/** Glide draws the selection line under the chosen item of its parent and slides it when the choice changes. */
+export function Glide() {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const line = ref.current!
+    const group = line.parentElement!
+    let shown = false
+    function place() {
+      const el = group.querySelector<HTMLElement>(
+        ':scope > :is([aria-pressed="true"], [data-state="active"])',
+      )
+      if (!el) {
+        line.style.opacity = '0'
+        shown = false
+        return
+      }
+      // The line spans the label only, so the button's padding is left out.
+      const { paddingLeft, paddingRight } = getComputedStyle(el)
+      const inset = parseFloat(paddingLeft)
+      if (!shown) line.dataset.instant = ''
+      line.style.setProperty('--x', el.offsetLeft + inset + 'px')
+      line.style.setProperty('--w', String(el.offsetWidth - inset - parseFloat(paddingRight)))
+      line.style.opacity = '1'
+      shown = true
+      requestAnimationFrame(() => delete line.dataset.instant)
+    }
+    place()
+    const sizes = new ResizeObserver(place)
+    sizes.observe(group)
+    const states = new MutationObserver(place)
+    states.observe(group, { subtree: true, attributeFilter: ['aria-pressed', 'data-state'] })
+    return () => {
+      sizes.disconnect()
+      states.disconnect()
+    }
+  }, [])
+  return <span ref={ref} className="glide" aria-hidden="true" />
 }
 export function Brand() {
   return (

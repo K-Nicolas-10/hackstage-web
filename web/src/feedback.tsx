@@ -92,7 +92,8 @@ export function Feedback() {
         theme="dark"
         position="bottom-right"
         visibleToasts={3}
-        offset={20}
+        // The right offset clears the map zoom column.
+        offset={{ bottom: 20, right: 76 }}
         mobileOffset={{
           left: 16,
           right: 16,

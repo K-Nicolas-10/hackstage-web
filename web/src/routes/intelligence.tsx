@@ -1,5 +1,8 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { siteOptions } from '@/api'
+import { Leaderboard, useStandings } from '@/leaderboard'
 import {
   CartesianGrid,
   ComposedChart,
@@ -33,6 +36,39 @@ const metrics = {
 }
 type Metric = keyof typeof metrics
 
+/** Tonight ranks the sets of the running festival from live and recorded crowd counts. */
+function Tonight() {
+  const site = useQuery(siteOptions)
+  const navigate = useNavigate()
+  const { standings, loading, error } = useStandings(site.data?.zones ?? [])
+  return (
+    <section className="reportCard tonight">
+      <div className="cardTop">
+        <div>
+          <h2>Tonight, live</h2>
+          <p>Every set so far, ranked by average tracked crowd. Live sets update every second.</p>
+        </div>
+      </div>
+      {standings.length ? (
+        <Leaderboard
+          standings={standings}
+          limit={8}
+          columns={2}
+          onSelect={(s) => void navigate({ to: '/live', search: { zone: String(s.set.zoneId) } })}
+        />
+      ) : (
+        <p className="noData">
+          {error
+            ? 'Lineup unavailable.'
+            : loading
+              ? 'Loading tonight…'
+              : 'No sets have started yet.'}
+        </p>
+      )}
+    </section>
+  )
+}
+
 function Intelligence() {
   const [selected, select] = useState(sets[0])
   const [metric, sort] = useState<Metric>('score')
@@ -56,6 +92,7 @@ function Intelligence() {
           <Button onClick={() => download('html')}>Download full report ↓</Button>
         </div>
       </div>
+      {import.meta.env.MODE !== 'energy' && <Tonight />}
       <section className="reportCard nightLead">
         <div>
           <span className="eyebrow">Night in review</span>
@@ -85,7 +122,7 @@ function Intelligence() {
           <div className="nightList">
             {ranked.map((s, i) => (
               <button key={s.artist} aria-pressed={selected === s} onClick={() => select(s)}>
-                <span>{String(i + 1).padStart(2, '0')}</span>
+                <span>{i + 1}</span>
                 <div>
                   <b>{s.artist}</b>
                   <small>
@@ -154,13 +191,13 @@ function Timeline({ set }: { set: SetReport }) {
       <div className="nightChart">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={set.timeline} margin={{ top: 8, right: 18, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="#343a40" strokeDasharray="4 5" />
+            <CartesianGrid vertical={false} stroke="#2a292d" strokeDasharray="4 5" />
             <XAxis
               dataKey="minute"
               tickFormatter={(n) => n + 'm'}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: '#a0a6aa', fontSize: 11 }}
+              tick={{ fill: '#8a8c92', fontSize: 11 }}
             />
             <YAxis
               width={32}
@@ -168,7 +205,7 @@ function Timeline({ set }: { set: SetReport }) {
               ticks={[0, 25, 50, 75, 100]}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: '#a0a6aa', fontSize: 11 }}
+              tick={{ fill: '#8a8c92', fontSize: 11 }}
             />
             <Tooltip
               content={({ active, payload }) => {
@@ -198,14 +235,14 @@ function Timeline({ set }: { set: SetReport }) {
             />
             <Line
               dataKey="energy"
-              stroke="#b599ff"
+              stroke="#8a8c92"
               strokeWidth={2.5}
               dot={{ r: 3 }}
               isAnimationActive={false}
             />
             <Line
               dataKey="occupancy"
-              stroke="#67d5ff"
+              stroke="#56575c"
               strokeWidth={2.5}
               strokeDasharray="6 4"
               dot={false}

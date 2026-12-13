@@ -1,5 +1,6 @@
 import { createRootRoute, Outlet, Link, useLocation, Navigate } from '@tanstack/react-router'
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { Tooltip } from 'radix-ui'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   Activity01Icon,
@@ -38,9 +39,11 @@ function NavIndicator({ path }: { path: string }) {
     function place() {
       const link = nav!.querySelector<HTMLElement>('a.active')
       line!.style.opacity = link ? '1' : '0'
-      if (link)
-        line!.style.transform =
-          'translateX(' + link.offsetLeft + 'px) scaleX(' + link.offsetWidth + ')'
+      if (!link) return
+      line!.style.setProperty('--x', link.offsetLeft + 'px')
+      line!.style.setProperty('--y', link.offsetTop + 'px')
+      line!.style.setProperty('--w', String(link.offsetWidth))
+      line!.style.setProperty('--h', String(link.offsetHeight))
     }
     place()
     // The first placement must not slide in from the left edge.
@@ -54,6 +57,16 @@ function NavIndicator({ path }: { path: string }) {
   }, [path])
   return <span ref={bar} className="navIndicator" aria-hidden="true" />
 }
+
+const pages = [
+  { to: '/live', label: 'Live map', icon: MapsIcon },
+  { to: '/intelligence', label: 'Intelligence', icon: Activity01Icon },
+  { to: '/replay', label: 'Replay', icon: Time01Icon },
+  { to: '/analytics', label: 'Analytics', icon: ChartHistogramIcon },
+  { to: '/lineup', label: 'Lineup', icon: MusicNote03Icon },
+  { to: '/shop', label: 'Shop', icon: ShoppingBag02Icon },
+  { to: '/setup', label: 'Setup', icon: Settings02Icon, admin: true },
+] as const
 
 export const Route = createRootRoute({
   component: Root,
@@ -102,44 +115,33 @@ function Root() {
     <>
       <StreamProvider>
         <div className="app">
-          <header>
+          <header className="rail">
             <Brand />
-            <nav>
-              <Link to="/live">
-                <Icon icon={MapsIcon} />
-                Live map
-              </Link>
-              <Link to="/intelligence">
-                <Icon icon={Activity01Icon} />
-                Intelligence
-              </Link>
-              <Link to="/replay">
-                <Icon icon={Time01Icon} />
-                Replay
-              </Link>
-              <Link to="/analytics">
-                <Icon icon={ChartHistogramIcon} />
-                Analytics
-              </Link>
-              <Link to="/lineup">
-                <Icon icon={MusicNote03Icon} />
-                Lineup
-              </Link>
-              <Link to="/shop">
-                <Icon icon={ShoppingBag02Icon} />
-                Shop
-              </Link>
-              {admin && (
-                <Link to="/setup">
-                  <Icon icon={Settings02Icon} />
-                  Setup
-                </Link>
-              )}
+            <CommandPalette admin={admin} signOut={signOut} />
+            <nav aria-label="Pages">
+              {pages
+                .filter((p) => admin || !('admin' in p))
+                .map((p) => (
+                  <Tooltip.Root key={p.to}>
+                    <Tooltip.Trigger asChild>
+                      <Link to={p.to}>
+                        <Icon icon={p.icon} />
+                        <span>{p.label}</span>
+                      </Link>
+                    </Tooltip.Trigger>
+                    <Tooltip.Portal>
+                      <Tooltip.Content className="tooltip" side="right" sideOffset={10}>
+                        {p.label}
+                      </Tooltip.Content>
+                    </Tooltip.Portal>
+                  </Tooltip.Root>
+                ))}
               <NavIndicator path={path} />
             </nav>
-            <CommandPalette admin={admin} signOut={signOut} />
             <div className="account">
-              <b>{user.data.email.slice(0, 2).toUpperCase()}</b>
+              <b title={user.data.email + ' · ' + user.data.role}>
+                {user.data.email.slice(0, 2).toUpperCase()}
+              </b>
               <div>
                 {user.data.email}
                 <small>{user.data.role}</small>
@@ -147,7 +149,9 @@ function Root() {
               <Tool title="Sign out" icon={Logout03Icon} onClick={signOut} />
             </div>
           </header>
-          <Outlet />
+          <div className="main">
+            <Outlet />
+          </div>
         </div>
       </StreamProvider>
       {splash}

@@ -4,6 +4,7 @@ import { stages, stageMetrics } from '@/energy/stages'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { Leaderboard, useStandings } from '@/leaderboard'
 import {
   Notification02Icon,
   Maximize01Icon,
@@ -115,6 +116,7 @@ function Live() {
     if (innerWidth <= 760) setOpen(false)
     void navigate({ to: '/live', search: {}, replace: true })
   }, [search.zone, search.gateway, navigate])
+  const standings = useStandings(site?.zones ?? [])
   if (!site) return <Status label="Loading map…" error={error} retry={() => void refetch()} />
   const health = (id: string) => frame?.gateways.find((g) => g.gatewayId === id)
   const online = frame?.gateways.filter((g) => g.online).length
@@ -317,34 +319,26 @@ function Live() {
             </div>
             <section className="liveArtists">
               <div>
-                <h2>On stage</h2>
+                <h2>Tonight</h2>
                 <Link to="/intelligence">Artist report →</Link>
               </div>
-              {artists.length ? (
+              {standings.standings.length ? (
                 <>
-                  <p>Ranked by tracked crowd</p>
-                  {artists.map(({ set, stage }, i) => (
-                    <button
-                      key={String(set.id)}
-                      aria-pressed={selected === stage.id}
-                      onClick={() => choose(stage.id)}
-                    >
-                      <span>{frame ? i + 1 : '–'}</span>
-                      <div>
-                        {set.artist}
-                        <small>{stage.name}</small>
-                      </div>
-                      <b>{frame ? <Count value={occupancy(stage, frame).count} /> : '–'}</b>
-                    </button>
-                  ))}
+                  <p>Sets ranked by average crowd · live sets update every second</p>
+                  <Leaderboard
+                    standings={standings.standings}
+                    limit={5}
+                    selected={typeof selected === 'bigint' ? selected : undefined}
+                    onSelect={(s) => choose(s.set.zoneId)}
+                  />
                 </>
               ) : (
                 <p>
-                  {lineup.isError
+                  {standings.error
                     ? 'Lineup unavailable'
-                    : lineup.isPending
-                      ? 'Loading lineup…'
-                      : 'No sets playing now'}
+                    : standings.loading
+                      ? 'Loading tonight…'
+                      : 'No sets have started yet'}
                 </p>
               )}
             </section>

@@ -10,7 +10,7 @@ import {
   RefreshIcon,
 } from '@hugeicons/core-free-icons'
 import { analytics, siteOptions, message } from '@/api'
-import { Tool, Icon } from '@/common'
+import { Tool, Icon, Glide } from '@/common'
 import { Button } from '@/components/ui/button'
 import { Flows, colors } from '@/flows'
 import type { GetReportResponse, ZoneStats } from '@/gen/hackstage/v1/analytics_pb'
@@ -99,6 +99,7 @@ function Analytics() {
                 {h === 168 ? '7d' : h + 'h'}
               </button>
             ))}
+            <Glide />
           </div>
           <Button
             size="icon"
@@ -175,6 +176,17 @@ function Report({
 }) {
   const [daily, setDaily] = useState(false)
   const [zone, setZone] = useState(focus ?? '')
+  const [hovered, setHovered] = useState<bigint>()
+  // Entries stack into one lime total. Visitors bars sit side by side, so they keep a tone per zone.
+  // A hovered zone stays lime and the rest turn grey.
+  const tone = (id: bigint, i: number) =>
+    hovered === undefined
+      ? daily
+        ? colors[i % colors.length]
+        : 'var(--primary)'
+      : id === hovered
+        ? 'var(--primary)'
+        : '#3a3a3e'
   const { zones, timezone } = site
   const filtered = zones.filter((z) => !zone || String(z.id) === zone)
   const { total, aggregateOnly } = report
@@ -247,13 +259,14 @@ function Report({
             <button aria-pressed={daily} onClick={() => setDaily(true)}>
               Visitors
             </button>
+            <Glide />
           </div>
         </div>
         {rows.size ? (
-          <div className="chart">
+          <div className="chart" onPointerLeave={() => setHovered(undefined)}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={[...rows.values()]} margin={{ left: -15, right: 6, top: 4 }}>
-                <CartesianGrid vertical={false} stroke="#2e3336" strokeDasharray="3 5" />
+                <CartesianGrid vertical={false} stroke="#2a292d" strokeDasharray="3 5" />
                 <XAxis
                   dataKey="at"
                   tickFormatter={label}
@@ -264,11 +277,11 @@ function Report({
                 <YAxis allowDecimals={false} axisLine={false} tickLine={false} />
                 <Tooltip
                   labelFormatter={(v) => label(Number(v))}
-                  cursor={{ fill: '#ffffff08' }}
+                  cursor={{ fill: '#ffffff0a' }}
                   contentStyle={{
-                    background: '#14181a',
-                    border: '1px solid #393e40',
-                    borderRadius: 10,
+                    background: '#131217',
+                    border: '1px solid #3a3a3e',
+                    borderRadius: 8,
                   }}
                 />
                 {filtered.map((z) => (
@@ -278,8 +291,12 @@ function Report({
                     name={z.name}
                     stackId={daily ? undefined : 'entries'}
                     maxBarSize={60}
-                    fill={colors[zones.indexOf(z) % colors.length]}
+                    fill={tone(z.id, zones.indexOf(z))}
+                    stroke={tone(z.id, zones.indexOf(z))}
+                    strokeWidth={1}
                     isAnimationActive={false}
+                    onMouseEnter={() => setHovered(z.id)}
+                    onMouseLeave={() => setHovered(undefined)}
                   />
                 ))}
               </BarChart>
@@ -294,8 +311,12 @@ function Report({
               key={z.id}
               aria-pressed={!zone || zone === String(z.id)}
               onClick={() => setZone(zone === String(z.id) ? '' : String(z.id))}
+              onPointerEnter={() => setHovered(z.id)}
+              onPointerLeave={() => setHovered(undefined)}
+              onFocus={() => setHovered(z.id)}
+              onBlur={() => setHovered(undefined)}
             >
-              <i style={{ background: colors[i % colors.length] }} />
+              <i style={{ background: tone(z.id, i) }} />
               {z.name}
             </button>
           ))}
@@ -400,7 +421,7 @@ function Report({
                         <Link
                           to="/replay"
                           search={{ at: timestampMs(a.openedAt!), zone: String(a.zoneId) }}
-                          className="text-primary hover:underline"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           Replay →
                         </Link>
