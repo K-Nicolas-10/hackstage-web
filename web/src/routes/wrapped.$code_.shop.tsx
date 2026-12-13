@@ -143,7 +143,8 @@ function Store({ d, profile }: { d: GetWrappedResponse; profile: WrappedProfile 
           <em>festival</em>
         </h1>
         <p className="mLead">
-          Tees with your own festival printed on the back. Made once, for you.
+          Tees with your own festival printed on the back. Made once, for you. Tee artwork is
+          AI-generated.
         </p>
       </section>
 
