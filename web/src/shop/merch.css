@@ -497,6 +497,11 @@
 }
 
 /* Bag */
+/* The overlay is a direct child of .merch, so undo the page column width. */
+.merch > .mDrawerWrap {
+  max-width: none;
+  margin: 0;
+}
 .mDrawerWrap {
   position: fixed;
   z-index: 40;
