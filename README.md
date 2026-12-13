@@ -6,6 +6,8 @@ BPConnect is a festival operations dashboard. The Go server embeds the React app
 
 One wristband serves two audiences. Organizers get a live crowd map, replay and analytics. Attendees who opt in get a personal **Festival Wrapped** story after the event.
 
+[AI.md](AI.md) says which parts of this project AI made.
+
 ```text
 bracelet ──BLE advert (4 Hz)──▶ gateway ──HTTP POST (1 Hz)──▶ BPConnect server ──▶ dashboard + Wrapped
 ```
