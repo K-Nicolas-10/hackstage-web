@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { toast } from 'sonner'
 import type { TeeProduct } from './catalog'
 
 export type CartEntry = {
@@ -24,6 +25,11 @@ export function BagDrawer({
 }) {
   const [delivery, setDelivery] = useState<Delivery>('tent')
   const [order, setOrder] = useState<{ ref: string; delivery: Delivery }>()
+
+  // "In your bag" toasts sit over the order button, and the bag already lists everything.
+  useEffect(() => {
+    toast.dismiss()
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
