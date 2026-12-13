@@ -2861,3 +2861,27 @@ tr:hover .zoneLink svg,
     animation: breathe 2s ease-in-out infinite;
   }
 }
+.staff {
+  pointer-events: none;
+  fill: var(--primary);
+  stroke: var(--ground);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.staff.busy {
+  stroke: var(--text);
+}
+.staffPanel {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.details .staffPanel p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}

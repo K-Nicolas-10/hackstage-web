@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { timestampFromMs, timestampMs } from '@bufbuild/protobuf/wkt'
 import { stages, stageMetrics } from '@/energy/stages'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Leaderboard, useStandings } from '@/leaderboard'
 import {
@@ -16,6 +16,7 @@ import {
   Activity01Icon,
   Time01Icon,
   ChartHistogramIcon,
+  UserIcon,
 } from '@hugeicons/core-free-icons'
 import { analytics, grouped, lineupApi, siteOptions } from '@/api'
 import { centre, waves, WAVE_AHEAD_MIN } from '@/forecast'
@@ -25,6 +26,17 @@ import { Status } from '@/feedback'
 import { VenueMap, occupancy, attendance, capacityColor } from '@/map'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
+import { Button } from '@/components/ui/button'
+import {
+  dispatch,
+  distance,
+  duration,
+  initialStaff,
+  resolve,
+  stateOf,
+  walkSeconds,
+  type Staff,
+} from '@/staff'
 import type { WatchResponse } from '@/gen/hackstage/v1/live_pb'
 import type { Zone } from '@/gen/hackstage/v1/site_pb'
 
@@ -117,6 +129,22 @@ function Live() {
     void navigate({ to: '/live', search: {}, replace: true })
   }, [search.zone, search.gateway, navigate])
   const standings = useStandings(site?.zones ?? [])
+  const [staff, setStaff] = useState<Staff[]>([])
+  const autoSent = useRef(new Set<bigint>())
+  useEffect(() => {
+    if (!site || !frame) return
+    const critical = new Set(frame.alerts.filter((a) => a.criticalAt).map((a) => a.zoneId))
+    for (const id of autoSent.current) if (!critical.has(id)) autoSent.current.delete(id)
+    const fresh = site.zones.filter((z) => critical.has(z.id) && !autoSent.current.has(z.id))
+    if (!fresh.length) return
+    for (const z of fresh) autoSent.current.add(z.id)
+    setStaff((all) =>
+      fresh.reduce(
+        (crew, z) => (crew.some((s) => s.zone === z.id) ? crew : dispatch(crew, z, Date.now())),
+        all.length ? all : initialStaff(site.zones),
+      ),
+    )
+  }, [frame, site])
   if (!site) return <Status label="Loading map…" error={error} retry={() => void refetch()} />
   const health = (id: string) => frame?.gateways.find((g) => g.gatewayId === id)
   const online = frame?.gateways.filter((g) => g.online).length
@@ -183,6 +211,19 @@ function Live() {
       ? stageMetrics(stageIndex, (now - timestampMs(current.set.startsAt!)) / 60000)
       : undefined
   const critical = alerts.some((a) => a.criticalAt)
+  const crew = staff.length ? staff : initialStaff(site.zones)
+  const clock = Date.now()
+  const busy = crew.filter((s) => s.zone !== undefined)
+  const free = crew.length - busy.length
+  const walk = (s: Staff) => duration(walkSeconds(distance(s)))
+  const staffArrows = busy
+    .filter((s) => stateOf(s, clock) === 'en route')
+    .map((s) => ({
+      from: s.from,
+      to: s.to,
+      label: s.name + ' · ' + Math.round(distance(s)) + ' m · ' + walk(s),
+      color: '#bcfa55',
+    }))
   return (
     <main className={'live ' + (full ? 'full' : '')}>
       <div className="toolbar">
@@ -202,6 +243,10 @@ function Live() {
           <span>
             <Icon icon={Wifi01Icon} />
             {online ?? '–'}/{site.gateways.length} <em>online</em>
+          </span>
+          <span>
+            <Icon icon={UserIcon} />
+            {free}/{crew.length} <em>staff free</em>
           </span>
         </div>
         <MapPopover
@@ -270,6 +315,18 @@ function Live() {
                 </small>
               </span>
               <b className={crowding.includes(w) ? 'warning' : ''}>in {w.minutes} min</b>
+            </button>
+          ))}
+          {busy.length > 0 && <h3>Staff</h3>}
+          {busy.map((s) => (
+            <button className="row" key={s.id} onClick={() => choose(s.zone)}>
+              <span>
+                {s.name} → {name(s.zone!)}
+                <small>{walk(s)} walk</small>
+              </span>
+              <b className={stateOf(s, clock) === 'en route' ? 'warning' : ''}>
+                {stateOf(s, clock) === 'en route' ? 'En route' : 'On site'}
+              </b>
             </button>
           ))}
           {offline.length > 0 && <h3>Gateway health</h3>}
@@ -384,7 +441,8 @@ function Live() {
             frame={frame}
             selected={selected}
             onSelect={choose}
-            arrows={arrows}
+            arrows={[...arrows, ...staffArrows]}
+            staff={crew}
           />
           <AnimatePresence>
             {(zone || gateway) && (
@@ -436,6 +494,32 @@ function Live() {
                         <Icon icon={ChartHistogramIcon} size={15} />
                         Zone analytics
                       </Link>
+                    </div>
+                    <div className="staffPanel">
+                      <span className="eyebrow">Staff</span>
+                      {busy
+                        .filter((s) => s.zone === zone.id)
+                        .map((s) => (
+                          <p key={s.id}>
+                            <span>
+                              {s.name} · {stateOf(s, clock)}
+                            </span>
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() => setStaff(resolve(crew, s.id, Date.now()))}
+                            >
+                              Resolve
+                            </Button>
+                          </p>
+                        ))}
+                      <Button
+                        size="sm"
+                        disabled={!free}
+                        onClick={() => setStaff(dispatch(crew, zone, Date.now()))}
+                      >
+                        {free ? 'Send nearest staff' : 'No staff free'}
+                      </Button>
                     </div>
                     {metrics && (
                       <div className="stageMetrics">

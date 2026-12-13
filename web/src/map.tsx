@@ -7,7 +7,8 @@ import { Density } from './density'
 import { Switch } from './components/ui/switch'
 import { Button } from './components/ui/button'
 import { Glide, Icon, MapPopover, Tool } from './common'
-import { Walkers } from './walkers'
+import { StaffLayer, Walkers } from './walkers'
+import type { Staff } from './staff'
 import type { GetSiteResponse, Zone } from './gen/hackstage/v1/site_pb'
 import { gatewaysUsed, type Antenna } from './forecast'
 import type { WatchResponse } from './gen/hackstage/v1/live_pb'
@@ -91,6 +92,7 @@ type Props = {
   replay?: boolean
   arrows?: Arrow[]
   coverage?: Antenna[]
+  staff?: Staff[]
 }
 export function VenueMap({
   site,
@@ -103,6 +105,7 @@ export function VenueMap({
   replay,
   arrows = [],
   coverage,
+  staff,
 }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [transform, setTransform] = useState(zoomIdentity)
@@ -335,6 +338,7 @@ export function VenueMap({
               </g>
             )
           })}
+          {staff && <StaffLayer staff={staff} r={4.5 / k} />}
           {!replay &&
             layers.Gateways &&
             site.gateways.map((g) => {

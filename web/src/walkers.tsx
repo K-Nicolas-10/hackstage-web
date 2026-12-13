@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { BraceletDot } from '@/gen/hackstage/v1/live_pb'
+import { positionAt, type Staff } from '@/staff'
 
 // The live feed sends one position a second. Easing each dot toward its latest position over about a second
 // keeps it walking between frames instead of hopping and stopping.
@@ -15,6 +16,45 @@ function step(value: number, target: number, velocity: number, dt: number): [num
   const change = value - target
   const temp = (velocity + OMEGA * change) * dt
   return [target + (change + temp) * decay, (velocity - OMEGA * temp) * decay]
+}
+
+/** StaffLayer draws staff on their route each animation frame, so a walk does not re-render the map. */
+export function StaffLayer({ staff, r }: { staff: Staff[]; r: number }) {
+  const circles = useRef(new Map<number, SVGCircleElement>())
+  const latest = useRef(staff)
+  latest.current = staff
+  useEffect(() => {
+    let frame = 0
+    function tick() {
+      const now = Date.now()
+      for (const s of latest.current) {
+        const c = circles.current.get(s.id)
+        if (!c) continue
+        const p = positionAt(s, now)
+        c.setAttribute('cx', p.x.toFixed(2))
+        c.setAttribute('cy', p.y.toFixed(2))
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return staff.map((s) => {
+    const p = positionAt(s, Date.now())
+    return (
+      <circle
+        key={s.id}
+        ref={(el) => {
+          if (el) circles.current.set(s.id, el)
+          else circles.current.delete(s.id)
+        }}
+        className={'staff ' + (s.zone === undefined ? '' : 'busy')}
+        cx={p.x}
+        cy={p.y}
+        r={r}
+      />
+    )
+  })
 }
 
 /** Walkers draws the live bracelets. Each dot glides continuously toward the position in the latest frame. */
