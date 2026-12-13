@@ -25,30 +25,6 @@ export type WrappedProfile = {
   setsCount: number
 }
 
-export const STAGES = ['Main Stage', 'Horizon', 'Club East', 'North Stage', 'Sunrise'] as const
-
-export const ARTISTS = [
-  'Playboi Carti',
-  'Yeat',
-  'Future',
-  'Don Toliver',
-  'Tyla',
-  'Killa Fonic',
-  'Quavo',
-  'Ski Mask the Slump God',
-  'B.U.G. Mafia',
-] as const
-
-export const ARCHETYPES = [
-  'The front-row loyalist',
-  'The stage hopper',
-  'The set collector',
-  'The free spirit',
-  'The social one',
-  'The wanderer',
-  'The snack scout',
-] as const
-
 export function buildEnergyCurve(peak: number, seed: number): number[] {
   const safePeak = Math.max(40, Math.min(100, peak))
   const peakCenter = 12 + (Math.abs(seed) % 14)
@@ -59,89 +35,6 @@ export function buildEnergyCurve(peak: number, seed: number): number[] {
     return Math.round(Math.max(18, Math.min(100, 32 + bell + wave)))
   })
 }
-
-export const PRESETS: WrappedProfile[] = [
-  {
-    id: 'loyalist',
-    label: 'Front-Row Loyalist',
-    source: 'preset',
-    code: 'DEMO123456',
-    festival: 'Beach, Please!',
-    topStage: 'Main Stage',
-    topStageMinutes: 168,
-    crowdPercentBehind: 96,
-    peakEnergy: 96,
-    energeticMinutes: 127,
-    peakWindow: '23:10 – 23:40',
-    energyCurve: buildEnergyCurve(96, 3),
-    archetype: 'The front-row loyalist',
-    archetypeReason: 'Most of your music time was at Main Stage.',
-    accentColor: design('The front-row loyalist').color,
-    topArtist: 'Playboi Carti',
-    musicMinutes: 318,
-    setsCount: 5,
-  },
-  {
-    id: 'hopper',
-    label: 'Stage Hopper',
-    source: 'preset',
-    code: 'HOPPER2026',
-    festival: 'Beach, Please!',
-    topStage: 'Horizon',
-    topStageMinutes: 114,
-    crowdPercentBehind: 89,
-    peakEnergy: 88,
-    energeticMinutes: 104,
-    peakWindow: '22:00 – 22:30',
-    energyCurve: buildEnergyCurve(88, 7),
-    archetype: 'The stage hopper',
-    archetypeReason: 'You caught music on 5 stages.',
-    accentColor: design('The stage hopper').color,
-    topArtist: 'Yeat',
-    musicMinutes: 274,
-    setsCount: 6,
-  },
-  {
-    id: 'collector',
-    label: 'Set Collector',
-    source: 'preset',
-    code: 'ENCORE2026',
-    festival: 'Beach, Please!',
-    topStage: 'Club East',
-    topStageMinutes: 142,
-    crowdPercentBehind: 98,
-    peakEnergy: 91,
-    energeticMinutes: 118,
-    peakWindow: '00:15 – 00:45',
-    energyCurve: buildEnergyCurve(91, 11),
-    archetype: 'The set collector',
-    archetypeReason: '7 full sets in one festival.',
-    accentColor: design('The set collector').color,
-    topArtist: 'Killa Fonic',
-    musicMinutes: 392,
-    setsCount: 7,
-  },
-  {
-    id: 'spirit',
-    label: 'Free Spirit',
-    source: 'preset',
-    code: 'SPIRIT2026',
-    festival: 'Beach, Please!',
-    topStage: 'Sunrise',
-    topStageMinutes: 96,
-    crowdPercentBehind: 82,
-    peakEnergy: 84,
-    energeticMinutes: 89,
-    peakWindow: '21:30 – 22:00',
-    energyCurve: buildEnergyCurve(84, 15),
-    archetype: 'The free spirit',
-    archetypeReason: 'You let the festival take you wherever it went.',
-    accentColor: design('The free spirit').color,
-    topArtist: 'Don Toliver',
-    musicMinutes: 215,
-    setsCount: 4,
-  },
-]
 
 export function profileFromWrapped(code: string, d: GetWrappedResponse): WrappedProfile {
   const stage = topStage(d)
@@ -195,33 +88,4 @@ export function crowdRankLabel(percentBehind: number): string {
   if (percentBehind >= 100) return '#1 in crowd'
   const top = Math.max(1, 100 - percentBehind)
   return `Top ${top}%`
-}
-
-export function editionSerial(profile: WrappedProfile, dropCode: string): string {
-  const stageCode = profile.topStage
-    .replace(/[^A-Za-z]/g, '')
-    .slice(0, 3)
-    .toUpperCase()
-    .padEnd(3, 'X')
-  const energy = String(profile.peakEnergy).padStart(3, '0')
-  const mins = String(profile.musicMinutes).padStart(3, '0')
-  return `BP26-${dropCode}-${stageCode}-${energy}-${mins}`
-}
-
-export function buildAiPrompt(
-  profile: WrappedProfile,
-  teeName: string,
-  garmentColor: string,
-  artDirection: string,
-): string {
-  return [
-    `High-fashion streetwear studio product photograph of a 280gsm boxy heavyweight cotton T-shirt in ${garmentColor} on a matte dark charcoal (#121417) backdrop.`,
-    `Editorial capsule "${teeName}" personalized for ${profile.festival} Wrapped:`,
-    `Archetype "${profile.archetype}" (accent ${profile.accentColor}),`,
-    `Top Stage "${profile.topStage}" (${crowdRankLabel(profile.crowdPercentBehind)}),`,
-    `Peak Energy ${profile.peakEnergy}/100 (${profile.energeticMinutes} active min),`,
-    `#1 Set "${profile.topArtist}" (${profile.musicMinutes} live minutes).`,
-    artDirection,
-    'Screenprint risograph grain, museum-grade poster composition, zero garbled text.',
-  ].join(' ')
 }

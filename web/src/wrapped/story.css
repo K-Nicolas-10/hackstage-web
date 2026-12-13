@@ -1124,3 +1124,52 @@
 .wShare:has(video) video {
   max-height: calc(100% - 72px);
 }
+
+.wMerch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(16px, 1.8cqh);
+  height: 100%;
+  text-align: center;
+}
+.wMerch .wBig {
+  font-size: clamp(34px, 11cqw, 64px);
+}
+.wMerchTee {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+}
+.wMerchTee img {
+  width: auto;
+  max-width: 78cqw;
+  max-height: 40cqh;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgb(245 245 245 / 0.08),
+    0 24px 60px -20px var(--type, var(--bp-neon));
+}
+.wMerchTee p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wMerchTee b {
+  font-family: var(--bp-display, inherit);
+  font-size: clamp(16px, 4.6cqw, 20px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wMerchTee span {
+  font-size: 13px;
+  opacity: 0.65;
+}
+.wMerch .wPill span {
+  margin-left: 6px;
+}
