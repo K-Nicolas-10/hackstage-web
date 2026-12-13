@@ -1,188 +1,135 @@
-import {
-  Add01Icon,
-  Cancel01Icon,
-  CheckmarkCircle02Icon,
-  Delete02Icon,
-  MinusSignIcon,
-  ShoppingBag02Icon,
-} from '@hugeicons/core-free-icons'
-import { useEffect, useState } from 'react'
-import { Icon } from '@/common'
-import type { ImprintMode, PrintFinish, TeeProduct, TeeSize } from './catalog'
+import { useEffect, useState, type CSSProperties } from 'react'
+import type { TeeProduct } from './catalog'
 
 export type CartEntry = {
   key: string
   tee: TeeProduct
-  size: TeeSize
-  finish: PrintFinish
-  imprint: ImprintMode
-  serial: string
-  statsSummary: string
+  size: string
+  back: string
   qty: number
 }
+
+type Delivery = 'tent' | 'ship'
 
 export function BagDrawer({
   items,
   onClose,
   onQty,
-  onRemove,
   onCheckout,
 }: {
   items: CartEntry[]
   onClose: () => void
   onQty: (key: string, delta: number) => void
-  onRemove: (key: string) => void
-  onCheckout: (fulfillment: 'booth' | 'ship') => string
+  onCheckout: () => string
 }) {
-  const [fulfillment, setFulfillment] = useState<'booth' | 'ship'>('booth')
-  const [orderRef, setOrderRef] = useState<string | null>(null)
+  const [delivery, setDelivery] = useState<Delivery>('tent')
+  const [order, setOrder] = useState<{ ref: string; delivery: Delivery }>()
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [onClose])
 
   const subtotal = items.reduce((sum, item) => sum + item.tee.price * item.qty, 0)
-  const shipping = fulfillment === 'ship' && items.length > 0 ? 8 : 0
+  const shipping = delivery === 'ship' && items.length ? 8 : 0
   const total = subtotal + shipping
 
   return (
     <div
-      className="shopDrawerWrap"
+      className="mDrawerWrap"
       role="dialog"
       aria-modal="true"
-      aria-label="Shopping bag"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
+      aria-label="Your bag"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="shopDrawer">
-        <div className="shopDrawerHead">
-          <div>
-            <h2>Your 1-of-1 Bag</h2>
-            <p className="shopFabric">Printed to order from your Wrapped telemetry</p>
-          </div>
-          <button type="button" className="shopCloseBtn" aria-label="Close bag" onClick={onClose}>
-            <Icon icon={Cancel01Icon} size={17} />
+      <div className="mDrawer">
+        <div className="mDrawerHead">
+          <h2>Your bag</h2>
+          <button type="button" className="mClose" aria-label="Close bag" onClick={onClose}>
+            ×
           </button>
         </div>
 
-        <div className="shopDrawerList">
-          {orderRef && (
-            <div className="shopOrderBox">
-              <h3>
-                <Icon icon={CheckmarkCircle02Icon} size={18} />
-                Edition Reserved · {orderRef}
-              </h3>
+        <div className="mDrawerList">
+          {order && (
+            <div className="mDone">
+              <b>You're all set</b>
               <p>
-                {fulfillment === 'booth'
-                  ? 'Your custom screenprint queue ticket is ready for pickup at the Main Merch Atelier Booth.'
-                  : 'Your 1-of-1 collector tees are queued for screenprint & express EU courier dispatch.'}
+                Order {order.ref}.{' '}
+                {order.delivery === 'tent'
+                  ? 'Show this at the merch tent to pick it up.'
+                  : 'We will email you when it ships.'}
               </p>
             </div>
           )}
-
-          {items.length === 0 ? (
-            <div className="shopEmptyBag">
-              <Icon icon={ShoppingBag02Icon} size={34} />
-              <p>Your atelier bag is empty.</p>
-              <span className="shopFabric">
-                Select any AI-designed Wrapped tee to mint your 1-of-1 piece.
-              </span>
-            </div>
-          ) : (
-            items.map((item) => (
-              <div key={item.key} className="shopCartItem">
-                <img
-                  src={item.tee.image}
-                  alt={item.tee.name}
-                  style={{ filter: item.finish.cssFilter }}
-                />
-                <div className="shopCartMeta">
-                  <h4>{item.tee.name}</h4>
-                  <span className="shopCartSerial">{item.serial}</span>
-                  <span className="shopCartSpec">
-                    Size {item.size} · {item.finish.label}
-                  </span>
-                  <span className="shopCartSpec">{item.statsSummary}</span>
-                  <div className="shopQtyRow">
-                    <div className="shopQtyControls">
-                      <button
-                        type="button"
-                        aria-label={`Decrease quantity for ${item.tee.name}`}
-                        onClick={() => onQty(item.key, -1)}
-                      >
-                        <Icon icon={MinusSignIcon} size={13} />
-                      </button>
-                      <span>{item.qty}</span>
-                      <button
-                        type="button"
-                        aria-label={`Increase quantity for ${item.tee.name}`}
-                        onClick={() => onQty(item.key, 1)}
-                      >
-                        <Icon icon={Add01Icon} size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${item.tee.name}`}
-                        onClick={() => onRemove(item.key)}
-                      >
-                        <Icon icon={Delete02Icon} size={13} />
-                      </button>
-                    </div>
-                    <strong>€{item.tee.price * item.qty}</strong>
-                  </div>
+          {!items.length && !order && <p className="mEmpty">Nothing here yet.</p>}
+          {items.map((item) => (
+            <div
+              key={item.key}
+              className="mItem"
+              style={{ '--c': item.tee.color } as CSSProperties}
+            >
+              <img src={item.tee.image} alt="" />
+              <div>
+                <b>{item.tee.name}</b>
+                <span>
+                  Size {item.size} · {item.back}
+                </span>
+                <div className="mQty">
+                  <button
+                    type="button"
+                    aria-label={`One less ${item.tee.name}`}
+                    onClick={() => onQty(item.key, -1)}
+                  >
+                    −
+                  </button>
+                  <span>{item.qty}</span>
+                  <button
+                    type="button"
+                    aria-label={`One more ${item.tee.name}`}
+                    onClick={() => onQty(item.key, 1)}
+                  >
+                    +
+                  </button>
+                  <strong>€{item.tee.price * item.qty}</strong>
                 </div>
               </div>
-            ))
-          )}
+            </div>
+          ))}
         </div>
 
-        <div className="shopDrawerFoot">
-          <div className="shopSegRow">
+        {items.length > 0 && (
+          <div className="mDrawerFoot">
+            <div className="mSizes" role="group" aria-label="Delivery">
+              <button
+                type="button"
+                aria-pressed={delivery === 'tent'}
+                onClick={() => setDelivery('tent')}
+              >
+                Merch tent · free
+              </button>
+              <button
+                type="button"
+                aria-pressed={delivery === 'ship'}
+                onClick={() => setDelivery('ship')}
+              >
+                Ship it · €8
+              </button>
+            </div>
+            <p className="mTotal">
+              <span>Total</span>
+              <b>€{total}</b>
+            </p>
             <button
               type="button"
-              className="shopFinishBtn"
-              aria-pressed={fulfillment === 'booth'}
-              onClick={() => setFulfillment('booth')}
+              className="mPill"
+              onClick={() => setOrder({ ref: onCheckout(), delivery })}
             >
-              Festival Booth Pickup (Free)
-            </button>
-            <button
-              type="button"
-              className="shopFinishBtn"
-              aria-pressed={fulfillment === 'ship'}
-              onClick={() => setFulfillment('ship')}
-            >
-              Courier Delivery (€8)
+              Order · €{total}
             </button>
           </div>
-
-          <div className="shopSummaryLine">
-            <span>Subtotal</span>
-            <span>€{subtotal}</span>
-          </div>
-          <div className="shopSummaryLine">
-            <span>Fulfillment</span>
-            <span>{shipping === 0 ? 'Free' : `€${shipping}`}</span>
-          </div>
-          <div className="shopSummaryTotal">
-            <span>Total</span>
-            <span>€{total}</span>
-          </div>
-
-          <button
-            type="button"
-            className="shopPrimaryBtn"
-            disabled={items.length === 0}
-            onClick={() => setOrderRef(onCheckout(fulfillment))}
-          >
-            Reserve 1-of-1 Drop · €{total}
-          </button>
-        </div>
+        )}
       </div>
     </div>
   )

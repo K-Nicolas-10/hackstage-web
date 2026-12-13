@@ -2,7 +2,7 @@ import { sampleEnergy, type Energy } from '@/energy/sample'
 import { liveEnergy } from '@/energy/live'
 import { Reveal } from '@/energy/Reveal'
 import { VideoAction } from '@/energy/VideoAction'
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { timestampMs, type Timestamp } from '@bufbuild/protobuf/wkt'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -23,6 +23,8 @@ import {
 import { design } from '@/wrapped/mascot'
 import { drawCard, shareCard, shareInvite } from '@/wrapped/card'
 import { Contours, Tri, Mascot, RecordArt } from '@/wrapped/art'
+import { featuredTeeFor } from '@/shop/catalog'
+import { profileFromWrapped } from '@/shop/stats'
 
 const SLIDE_MS = 6000
 const shortcuts: Record<string, string> = {
@@ -32,6 +34,7 @@ const shortcuts: Record<string, string> = {
   type: 'Festival type',
   friend: 'Friend match',
   share: 'Share poster',
+  merch: 'Your merch',
 }
 const clock = (t?: Timestamp) =>
   t ? new Date(timestampMs(t)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
@@ -524,6 +527,30 @@ function ShareSlide({ d, energy }: { d: GetWrappedResponse; energy?: Energy }) {
   )
 }
 
+function MerchSlide({ d, code }: { d: GetWrappedResponse; code: string }) {
+  const tee = featuredTeeFor(profileFromWrapped(code, d))
+  return (
+    <div className="wMerch">
+      <Kicker>One more thing</Kicker>
+      <Big neon>Wear your festival</Big>
+      <Rise className="wMerchTee">
+        <img src={tee.image} alt={`${tee.name} tee printed with your Wrapped stats`} />
+        <p>
+          <b>{tee.name}</b>
+          <span>
+            Made for {personality(d).name.toLowerCase()} · €{tee.price}
+          </span>
+        </p>
+      </Rise>
+      <Rise at={4}>
+        <Link className="wPill" to="/wrapped/$code/shop" params={{ code }}>
+          Buy my merch <span>↗</span>
+        </Link>
+      </Rise>
+    </div>
+  )
+}
+
 function buildSlides(p: {
   d: GetWrappedResponse
   code: string
@@ -784,6 +811,7 @@ function buildSlides(p: {
     },
     { id: 'friend', hold: !p.friend, body: <FriendSlide {...p} /> },
     { id: 'share', body: <ShareSlide d={d} energy={p.energy} /> },
+    { id: 'merch', hold: true, body: <MerchSlide d={d} code={p.code} /> },
   )
   return slides
 }
