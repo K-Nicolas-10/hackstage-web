@@ -1,6 +1,6 @@
 # BPConnect
 
-[![CI](https://github.com/bmardale/hackstage-web/actions/workflows/ci.yml/badge.svg)](https://github.com/bmardale/hackstage-web/actions/workflows/ci.yml)
+[![CI](https://github.com/K-Nicolas-10/hackstage-web/actions/workflows/ci.yml/badge.svg)](https://github.com/K-Nicolas-10/hackstage-web/actions/workflows/ci.yml)
 
 BPConnect is a festival operations dashboard. The Go server embeds the React app and serves the ConnectRPC API. PostgreSQL stores the site and tracking data.
 
