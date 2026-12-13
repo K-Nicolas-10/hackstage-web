@@ -38,6 +38,7 @@ type Bracelet struct {
 	Detected      bool
 	Participation string
 	DecidedAt     *time.Time
+	Simulated     bool
 }
 
 type CrowdFrame struct {
@@ -49,6 +50,12 @@ type CrowdFrame struct {
 type CrowdReport struct {
 	HourAt  time.Time
 	Payload []byte
+}
+
+type DemoSetting struct {
+	Singleton   bool
+	Individuals bool
+	Simulation  bool
 }
 
 type Gateway struct {
@@ -63,6 +70,7 @@ type Gateway struct {
 	LastUptimeMs    *int64
 	CreatedAt       time.Time
 	ZoneID          *int64
+	Simulated       bool
 }
 
 type Performance struct {

@@ -51,6 +51,14 @@ func (s *Service) ReportSightings(ctx context.Context, req *v1.ReportSightingsRe
 	return &v1.ReportSightingsResponse{}, nil
 }
 
+// Inject stores a batch as if gatewayID sent it. The demo simulation uses it without HTTP or a token.
+func (s *Service) Inject(ctx context.Context, gatewayID string, req *v1.ReportSightingsRequest) error {
+	if err := validate(req); err != nil {
+		return err
+	}
+	return s.store(ctx, gatewayID, s.now(), req)
+}
+
 // braceletSighting merges the tags of one bracelet in one batch.
 // A bracelet that rotates inside a window shows up under two tags.
 type braceletSighting struct {

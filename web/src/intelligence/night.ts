@@ -1,3 +1,6 @@
+// Route files keep side-effect imports in the eager bundle. Importing the styles here loads them with Intelligence only.
+import './style.css'
+
 export const event = 'Beach, Please! · 10 July 2026 · Simulated data'
 export const method =
   'Engagement combines average energy (40%), closing retention (35%) and average stage capacity used (25%).'

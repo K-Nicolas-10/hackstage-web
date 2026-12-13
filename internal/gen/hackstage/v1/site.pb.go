@@ -270,16 +270,18 @@ func (*GetSiteRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetSiteResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Timezone      string                 `protobuf:"bytes,2,opt,name=timezone,proto3" json:"timezone,omitempty"`
-	MetresPerPx   float64                `protobuf:"fixed64,3,opt,name=metres_per_px,json=metresPerPx,proto3" json:"metres_per_px,omitempty"`
-	Width         int32                  `protobuf:"varint,4,opt,name=width,proto3" json:"width,omitempty"`
-	Height        int32                  `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
-	ImageVersion  int64                  `protobuf:"varint,6,opt,name=image_version,json=imageVersion,proto3" json:"image_version,omitempty"`
-	Zones         []*Zone                `protobuf:"bytes,7,rep,name=zones,proto3" json:"zones,omitempty"`
-	Gateways      []*Gateway             `protobuf:"bytes,8,rep,name=gateways,proto3" json:"gateways,omitempty"`
-	EventMode     bool                   `protobuf:"varint,9,opt,name=event_mode,json=eventMode,proto3" json:"event_mode,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Name         string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Timezone     string                 `protobuf:"bytes,2,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	MetresPerPx  float64                `protobuf:"fixed64,3,opt,name=metres_per_px,json=metresPerPx,proto3" json:"metres_per_px,omitempty"`
+	Width        int32                  `protobuf:"varint,4,opt,name=width,proto3" json:"width,omitempty"`
+	Height       int32                  `protobuf:"varint,5,opt,name=height,proto3" json:"height,omitempty"`
+	ImageVersion int64                  `protobuf:"varint,6,opt,name=image_version,json=imageVersion,proto3" json:"image_version,omitempty"`
+	Zones        []*Zone                `protobuf:"bytes,7,rep,name=zones,proto3" json:"zones,omitempty"`
+	Gateways     []*Gateway             `protobuf:"bytes,8,rep,name=gateways,proto3" json:"gateways,omitempty"`
+	EventMode    bool                   `protobuf:"varint,9,opt,name=event_mode,json=eventMode,proto3" json:"event_mode,omitempty"`
+	// Individuals is the demo setting that shows each bracelet instead of groups.
+	Individuals   bool `protobuf:"varint,10,opt,name=individuals,proto3" json:"individuals,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -373,6 +375,13 @@ func (x *GetSiteResponse) GetGateways() []*Gateway {
 func (x *GetSiteResponse) GetEventMode() bool {
 	if x != nil {
 		return x.EventMode
+	}
+	return false
+}
+
+func (x *GetSiteResponse) GetIndividuals() bool {
+	if x != nil {
+		return x.Individuals
 	}
 	return false
 }
@@ -929,7 +938,7 @@ const file_hackstage_v1_site_proto_rawDesc = "" +
 	"\vpath_loss_n\x18\x05 \x01(\x01R\tpathLossNB\n" +
 	"\n" +
 	"\b_zone_id\"\x10\n" +
-	"\x0eGetSiteRequest\"\xb4\x02\n" +
+	"\x0eGetSiteRequest\"\xd6\x02\n" +
 	"\x0fGetSiteResponse\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x12\"\n" +
@@ -940,7 +949,9 @@ const file_hackstage_v1_site_proto_rawDesc = "" +
 	"\x05zones\x18\a \x03(\v2\x12.hackstage.v1.ZoneR\x05zones\x121\n" +
 	"\bgateways\x18\b \x03(\v2\x15.hackstage.v1.GatewayR\bgateways\x12\x1d\n" +
 	"\n" +
-	"event_mode\x18\t \x01(\bR\teventMode\"g\n" +
+	"event_mode\x18\t \x01(\bR\teventMode\x12 \n" +
+	"\vindividuals\x18\n" +
+	" \x01(\bR\vindividuals\"g\n" +
 	"\x11UpdateSiteRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\x12\"\n" +

@@ -16,3 +16,10 @@ Captured at 1280 × 800 against the `make demo` data. The baseline is `767e6c7`.
 | Sign in | ![Original sign-in](login-before.png) | ![Wave clears the headline and the password toggle is centred](login-after.png) |
 | Lineup | ![Original lineup](lineup-before.png) | ![Festival-time sets with live progress and a collapsed import](lineup-after.png) |
 | Site setup, zones | ![Original setup tabs](setup-before.png) | ![Setup progress, zone details and the next step](setup-after.png) |
+
+# Live alerts and navigation
+
+| View | Screenshot |
+| --- | --- |
+| Alert toasts on Analytics, 1280 × 800 | ![Arrival alerts with a View action](alert-toasts.png) |
+| Replay incident markers, 1280 × 800 | ![Capacity incidents on the scrubber with Main Stage selected](replay-incidents.png) |

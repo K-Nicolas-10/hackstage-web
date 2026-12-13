@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { AlertDialog } from 'radix-ui'
-import { AnimatePresence, motion } from 'motion/react'
+import { Toaster, toast } from 'sonner'
 import {
   Alert02Icon,
+  AlertCircleIcon,
   CheckmarkCircle02Icon,
   RefreshIcon,
-  Cancel01Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/common'
@@ -18,12 +18,11 @@ type Question = {
   danger?: boolean
   resolve: (ok: boolean) => void
 }
-type Note = { id: number; text: string; tone: 'ok' | 'error' }
+type Tone = 'ok' | 'error' | 'warning' | 'critical'
+type Action = { label: string; run: () => void }
 
 let question: Question | undefined
-let notes: Note[] = []
 let version = 0
-let next = 0
 const listeners = new Set<() => void>()
 function emit() {
   version++
@@ -43,16 +42,12 @@ export function ask(q: Omit<Question, 'resolve'>) {
   })
 }
 
-export function notify(text: string, tone: Note['tone'] = 'ok') {
-  const id = ++next
-  notes = [...notes.slice(-2), { id, text, tone }]
-  emit()
-  setTimeout(() => dismiss(id), tone === 'error' ? 7000 : 3500)
-}
-
-function dismiss(id: number) {
-  notes = notes.filter((n) => n.id !== id)
-  emit()
+export function notify(text: string, tone: Tone = 'ok', action?: Action) {
+  const show = tone === 'ok' ? toast.success : tone === 'warning' ? toast.warning : toast.error
+  show(text, {
+    duration: tone === 'ok' ? 4000 : 8000,
+    action: action && { label: action.label, onClick: action.run },
+  })
 }
 
 function answer(ok: boolean) {
@@ -93,28 +88,22 @@ export function Feedback() {
           </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog.Root>
-      <ol className="toasts" aria-live="polite">
-        <AnimatePresence initial={false}>
-          {notes.map((n) => (
-            <motion.li
-              key={n.id}
-              layout
-              className={'toast ' + n.tone}
-              role={n.tone === 'error' ? 'alert' : 'status'}
-              initial={{ opacity: 0, y: 12, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
-              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            >
-              <Icon icon={n.tone === 'error' ? Alert02Icon : CheckmarkCircle02Icon} size={18} />
-              <span>{n.text}</span>
-              <button aria-label="Dismiss" onClick={() => dismiss(n.id)}>
-                <Icon icon={Cancel01Icon} size={14} />
-              </button>
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ol>
+      <Toaster
+        theme="dark"
+        position="bottom-right"
+        visibleToasts={3}
+        offset={20}
+        mobileOffset={{
+          left: 16,
+          right: 16,
+          bottom: 'calc(76px + env(safe-area-inset-bottom))',
+        }}
+        icons={{
+          success: <Icon icon={CheckmarkCircle02Icon} size={18} />,
+          warning: <Icon icon={Alert02Icon} size={18} />,
+          error: <Icon icon={AlertCircleIcon} size={18} />,
+        }}
+      />
     </>
   )
 }
@@ -147,7 +136,11 @@ export function Status({
           </>
         ) : (
           <>
-            <span className="spinner" aria-hidden="true" />
+            <span className="chainLoader" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
             <p className="muted">{label}</p>
           </>
         )}

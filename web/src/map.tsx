@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
+import { zoom, zoomIdentity, zoomTransform, type ZoomTransform } from 'd3-zoom'
 import { select } from 'd3-selection'
 import { Add01Icon, MinusSignIcon, Layers01Icon, Location01Icon } from '@hugeicons/core-free-icons'
+import { grouped } from './api'
 import { Density } from './density'
 import { Switch } from './components/ui/switch'
 import { Button } from './components/ui/button'
@@ -36,6 +37,9 @@ export function capacityColor(percent?: number) {
       : percent >= 80
         ? '#ffbb58'
         : '#bbfa51'
+}
+function level(percent?: number) {
+  return percent === undefined ? 0 : percent >= 100 ? 2 : percent >= 80 ? 1 : 0
 }
 export type Arrow = { from: XY; to: XY; label: string; color: string }
 // Areas with 3 or more gateways trilaterate and stay unpainted.
@@ -101,15 +105,19 @@ export function VenueMap({
 }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [transform, setTransform] = useState(zoomIdentity)
+  const moved = useRef(false)
   const [behavior] = useState(() =>
     zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.01, 5000])
-      .on('zoom', (e) => setTransform(e.transform)),
+      .on('zoom', (e) => {
+        if (e.sourceEvent) moved.current = true
+        setTransform(e.transform)
+      }),
   )
   const initial = useRef<ZoomTransform>(zoomIdentity)
   const [layers, setLayers] = useState({ Zones: true, Gateways: true, Bracelets: true, Map: true })
   const [showHeat, setHeat] = useState(!!replay)
-  const heat = site.eventMode || showHeat
+  const heat = grouped(site) || showHeat
   const w = site.width * site.metresPerPx,
     h = site.height * site.metresPerPx
   const all = site.zones
@@ -130,6 +138,8 @@ export function VenueMap({
     if (!node) return
     const surface = select(node)
     surface.call(behavior).on('dblclick.zoom', null)
+    moved.current = false
+    let size: { width: number; height: number } | undefined
     const resize = new ResizeObserver(() => {
       const { width, height } = node.getBoundingClientRect()
       const k = Math.max(
@@ -143,7 +153,17 @@ export function VenueMap({
         .translate(width / 2, height / 2)
         .scale(k)
         .translate(-(x0 + x1) / 2, -(y0 + y1) / 2)
-      surface.call(behavior.transform, initial.current)
+      // After a pan or zoom, a resize keeps that view and only re-centres it.
+      const t = zoomTransform(node)
+      surface.call(
+        behavior.transform,
+        moved.current && size
+          ? zoomIdentity
+              .translate(t.x + (width - size.width) / 2, t.y + (height - size.height) / 2)
+              .scale(t.k)
+          : initial.current,
+      )
+      size = { width, height }
     })
     resize.observe(node)
     return () => {
@@ -151,10 +171,21 @@ export function VenueMap({
       surface.on('.zoom', null)
     }
   }, [behavior, x0, x1, y0, y1, editing])
+  const levels = useRef<Map<bigint, number>>(undefined)
+  const [ripples, setRipples] = useState(new Map<bigint, number>())
+  useEffect(() => {
+    if (!frame || editing) return
+    const next = new Map(site.zones.map((z) => [z.id, level(occupancy(z, frame).percent)]))
+    const risen = [...next].filter(([id, l]) => levels.current && l > (levels.current.get(id) ?? 0))
+    levels.current = next
+    if (risen.length)
+      setRipples((r) => new Map([...r, ...risen.map(([id]) => [id, Date.now()] as const)]))
+  }, [frame, site.zones, editing])
   const k = transform.k
   const at = (x: number, y: number) => `translate(${x} ${y}) scale(${1 / k})`
   const coords = (ps: XY[]) => ps.map((p) => p.x + ',' + p.y).join(' ')
   function scale(by: number) {
+    moved.current = true
     if (svg.current) select(svg.current).call(behavior.scaleBy, by)
   }
   return (
@@ -212,7 +243,21 @@ export function VenueMap({
                     }
                   }}
                 >
+                  {ripples.has(z.id) && (
+                    <polygon
+                      key={ripples.get(z.id)}
+                      className="ripple"
+                      points={coords(z.polygon)}
+                      fill="none"
+                      stroke={tint}
+                      vectorEffect="non-scaling-stroke"
+                      strokeLinejoin="round"
+                    />
+                  )}
                   <polygon
+                    className={
+                      !editing && level(occupancy(z, frame).percent) === 2 ? 'full' : undefined
+                    }
                     points={coords(z.polygon)}
                     fill={tint}
                     fillOpacity={active ? 0.35 : heat ? 0.04 : 0.13}
@@ -247,7 +292,11 @@ export function VenueMap({
             const angle = (Math.atan2(a.to.y - a.from.y, a.to.x - a.from.x) * 180) / Math.PI
             const width = a.label.length * 7.2 + 18
             return (
-              <g key={a.label + a.to.x + ',' + a.to.y} className="wave" pointerEvents="none">
+              <g
+                key={[a.label, a.from.x, a.from.y, a.to.x, a.to.y].join(',')}
+                className="wave"
+                pointerEvents="none"
+              >
                 <line
                   x1={a.from.x}
                   y1={a.from.y}
@@ -354,7 +403,7 @@ export function VenueMap({
       {!site.width && <div className="empty">No map yet. An admin can upload one in Setup.</div>}
       {!editing && (
         <>
-          {site.eventMode ? (
+          {grouped(site) ? (
             <div className="mapMode glass text-xs px-3 whitespace-nowrap">
               Groups of 5 · 20 m cells
             </div>
@@ -415,7 +464,7 @@ export function VenueMap({
             .filter((key) => (!editing || key !== 'Bracelets') && (!replay || key !== 'Gateways'))
             .map((key) => (
               <label key={key}>
-                {site.eventMode && key === 'Bracelets' ? 'Crowd' : key}
+                {grouped(site) && key === 'Bracelets' ? 'Crowd' : key}
                 <Switch
                   checked={layers[key]}
                   onCheckedChange={(v) => setLayers({ ...layers, [key]: v })}
@@ -430,9 +479,10 @@ export function VenueMap({
         <Tool
           title="Fit map"
           icon={Location01Icon}
-          onClick={() =>
-            svg.current && select(svg.current).call(behavior.transform, initial.current)
-          }
+          onClick={() => {
+            moved.current = false
+            if (svg.current) select(svg.current).call(behavior.transform, initial.current)
+          }}
         />
       </div>
     </div>

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as IntelligenceRouteImport } from './routes/intelligence'
 import { Route as LineupRouteImport } from './routes/lineup'
 import { Route as LiveRouteImport } from './routes/live'
@@ -31,6 +32,11 @@ const IndexRoute = IndexRouteImport.update({
 const AnalyticsRoute = AnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IntelligenceRoute = IntelligenceRouteImport.update({
@@ -92,6 +98,7 @@ const WrappedCodeEnergyRoute = WrappedCodeEnergyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/demo': typeof DemoRoute
   '/intelligence': typeof IntelligenceRoute
   '/lineup': typeof LineupRoute
   '/live': typeof LiveRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/demo': typeof DemoRoute
   '/intelligence': typeof IntelligenceRoute
   '/lineup': typeof LineupRoute
   '/live': typeof LiveRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
+  '/demo': typeof DemoRoute
   '/intelligence': typeof IntelligenceRoute
   '/lineup': typeof LineupRoute
   '/live': typeof LiveRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/analytics'
+    | '/demo'
     | '/intelligence'
     | '/lineup'
     | '/live'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/analytics'
+    | '/demo'
     | '/intelligence'
     | '/lineup'
     | '/live'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/analytics'
+    | '/demo'
     | '/intelligence'
     | '/lineup'
     | '/live'
@@ -186,6 +198,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyticsRoute: typeof AnalyticsRoute
+  DemoRoute: typeof DemoRoute
   IntelligenceRoute: typeof IntelligenceRoute
   LineupRoute: typeof LineupRoute
   LiveRoute: typeof LiveRoute
@@ -213,6 +226,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics'
       preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/intelligence': {
@@ -298,6 +318,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyticsRoute: AnalyticsRoute,
+  DemoRoute: DemoRoute,
   IntelligenceRoute: IntelligenceRoute,
   LineupRoute: LineupRoute,
   LiveRoute: LiveRoute,

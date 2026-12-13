@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"math"
 	"time"
@@ -22,6 +23,8 @@ type eventState struct {
 	recap     map[int64]time.Time
 	hour      time.Time
 	buckets   map[route]map[int64]uint32
+	// minimum is the smallest group the engine shows. The demo individuals setting lowers it to one.
+	minimum uint32
 }
 
 type route struct{ from, to int64 }
@@ -46,6 +49,14 @@ func (e *Engine) eventStep(ctx context.Context, now time.Time, site *Site, gatew
 	policy, err := q.GetPolicy(ctx)
 	if err != nil {
 		return err
+	}
+	demo, err := q.GetDemoSettings(ctx)
+	if err != nil {
+		return err
+	}
+	p.minimum = privacy.Minimum
+	if demo.Individuals {
+		p.minimum = 1
 	}
 	running := policy.EndsAt != nil && now.Before(*policy.EndsAt) && !policy.Retired
 	if !running {
@@ -138,9 +149,15 @@ func (e *Engine) eventStep(ctx context.Context, now time.Time, site *Site, gatew
 			p.recap[id] = at.Add(time.Minute)
 		}
 	}
-	counts, crowd := aggregate(res)
-	frame := snapshot(now, Result{Occupancy: counts}, gateways, zones)
-	frame.Crowd = crowd
+	counts, crowd := aggregate(res, p.minimum)
+	var frame *v1.WatchResponse
+	if demo.Individuals {
+		// Without Crowd the dashboard draws each bracelet and exact counts, as in DEMO mode.
+		frame = snapshot(now, res, gateways, zones)
+	} else {
+		frame = snapshot(now, Result{Occupancy: counts}, gateways, zones)
+		frame.Crowd = crowd
+	}
 	changes := e.evaluate(now, zones, counts, p.open, frame)
 	current := make(map[int64]database.Alert, len(p.open))
 	for _, a := range p.open {
@@ -170,22 +187,22 @@ func (e *Engine) eventStep(ctx context.Context, now time.Time, site *Site, gatew
 	return nil
 }
 
-func grouped(n uint32) uint32 { return n / privacy.Minimum * privacy.Minimum }
+func grouped(n, minimum uint32) uint32 { return n / minimum * minimum }
 
-func aggregate(r Result) (map[int64]uint32, *v1.Crowd) {
+func aggregate(r Result, minimum uint32) (map[int64]uint32, *v1.Crowd) {
 	counts := map[int64]uint32{}
 	for id, n := range r.Occupancy {
-		counts[id] = grouped(n)
+		counts[id] = grouped(n, minimum)
 	}
 	const size = 20
 	cells := map[[2]float64]uint32{}
 	for _, b := range r.Estimates {
 		cells[[2]float64{math.Floor(b.Position.X/size)*size + size/2, math.Floor(b.Position.Y/size)*size + size/2}]++
 	}
-	crowd := &v1.Crowd{Total: grouped(uint32(len(r.Estimates)))}
+	crowd := &v1.Crowd{Total: grouped(uint32(len(r.Estimates)), minimum)}
 	for xy, n := range cells {
-		if n >= privacy.Minimum {
-			crowd.Cells = append(crowd.Cells, &v1.DensityCell{XM: xy[0], YM: xy[1], Count: grouped(n)})
+		if n >= minimum {
+			crowd.Cells = append(crowd.Cells, &v1.DensityCell{XM: xy[0], YM: xy[1], Count: grouped(n, minimum)})
 		}
 	}
 	return counts, crowd
@@ -219,8 +236,9 @@ func (p *eventState) increment(key route, id int64) {
 
 func (p *eventState) report() *v1.GetReportResponse {
 	out := &v1.GetReportResponse{AggregateOnly: true}
+	minimum := cmp.Or(p.minimum, privacy.Minimum)
 	for pair, visitors := range p.buckets {
-		if len(visitors) < privacy.Minimum {
+		if uint32(len(visitors)) < minimum {
 			continue
 		}
 		var n uint32
@@ -228,9 +246,9 @@ func (p *eventState) report() *v1.GetReportResponse {
 			n += v
 		}
 		if pair.from == 0 {
-			out.Hourly = append(out.Hourly, &v1.VisitBucket{ZoneId: pair.to, At: timestamppb.New(p.hour), Entries: grouped(n), Visitors: grouped(uint32(len(visitors)))})
+			out.Hourly = append(out.Hourly, &v1.VisitBucket{ZoneId: pair.to, At: timestamppb.New(p.hour), Entries: grouped(n, minimum), Visitors: grouped(uint32(len(visitors)), minimum)})
 		} else {
-			out.Flows = append(out.Flows, &v1.ZoneFlow{SourceZone: pair.from, TargetZone: pair.to, Moves: grouped(n)})
+			out.Flows = append(out.Flows, &v1.ZoneFlow{SourceZone: pair.from, TargetZone: pair.to, Moves: grouped(n, minimum)})
 		}
 	}
 	return out

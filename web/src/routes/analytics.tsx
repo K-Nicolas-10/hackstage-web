@@ -3,7 +3,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { timestampFromMs, timestampMs, type Timestamp } from '@bufbuild/protobuf/wkt'
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowLeft01Icon, ArrowRight01Icon, RefreshIcon } from '@hugeicons/core-free-icons'
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  MapsIcon,
+  RefreshIcon,
+} from '@hugeicons/core-free-icons'
 import { analytics, siteOptions, message } from '@/api'
 import { Tool, Icon } from '@/common'
 import { Button } from '@/components/ui/button'
@@ -11,7 +16,13 @@ import { Flows, colors } from '@/flows'
 import type { GetReportResponse, ZoneStats } from '@/gen/hackstage/v1/analytics_pb'
 import type { GetSiteResponse } from '@/gen/hackstage/v1/site_pb'
 
-export const Route = createFileRoute('/analytics')({ component: Analytics })
+type AnalyticsSearch = { zone?: string }
+export const Route = createFileRoute('/analytics')({
+  component: Analytics,
+  validateSearch: (search): AnalyticsSearch => ({
+    zone: /^[0-9]{1,19}$/.test(String(search.zone)) ? String(search.zone) : undefined,
+  }),
+})
 const hour = 3600000
 function duration(s: number) {
   const rounded = Math.round(s)
@@ -30,6 +41,7 @@ function stamp(t: number, tz: string) {
   })
 }
 function Analytics() {
+  const focus = Route.useSearch().zone
   const [hours, setHours] = useState(8)
   const [until, setUntil] = useState<number>()
   const { data: site, error } = useQuery(siteOptions)
@@ -118,7 +130,14 @@ function Analytics() {
       ) : !window || !site ? (
         <ReportSkeleton />
       ) : (
-        <Report site={site} report={window.data} start={window.start} end={window.end} />
+        <Report
+          key={focus}
+          site={site}
+          report={window.data}
+          start={window.start}
+          end={window.end}
+          focus={focus}
+        />
       )}
     </main>
   )
@@ -146,14 +165,16 @@ function Report({
   report,
   start,
   end,
+  focus,
 }: {
   site: GetSiteResponse
   report: GetReportResponse
   start: number
   end: number
+  focus?: string
 }) {
   const [daily, setDaily] = useState(false)
-  const [zone, setZone] = useState('')
+  const [zone, setZone] = useState(focus ?? '')
   const { zones, timezone } = site
   const filtered = zones.filter((z) => !zone || String(z.id) === zone)
   const { total, aggregateOnly } = report
@@ -281,7 +302,7 @@ function Report({
         </div>
       </section>
       <div className="reportGrid">
-        <Flows flows={report.flows} zones={zones} />
+        <Flows flows={report.flows} zones={zones} focus={focus} />
         <section className="reportCard">
           <div className="cardTop">
             <div>
@@ -308,8 +329,18 @@ function Report({
                 {zones.map((z) => {
                   const stat = report.zones.find((s) => s.zoneId === z.id)
                   return (
-                    <tr key={z.id}>
-                      <td>{z.name}</td>
+                    <tr key={z.id} aria-current={String(z.id) === focus || undefined}>
+                      <td>
+                        <Link
+                          to="/live"
+                          search={{ zone: String(z.id) }}
+                          className="zoneLink"
+                          title={'Show ' + z.name + ' on the live map'}
+                        >
+                          {z.name}
+                          <Icon icon={MapsIcon} size={14} />
+                        </Link>
+                      </td>
                       <td>{stat?.entries.toLocaleString() ?? 0}</td>
                       {!aggregateOnly && (
                         <>
@@ -371,7 +402,7 @@ function Report({
                           search={{ at: timestampMs(a.openedAt!), zone: String(a.zoneId) }}
                           className="text-primary hover:underline"
                         >
-                          Replay ↗
+                          Replay →
                         </Link>
                       </td>
                     </tr>

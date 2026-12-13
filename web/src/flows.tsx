@@ -16,8 +16,16 @@ export const colors = [
   '#8da4ff',
 ]
 
-export function Flows({ flows, zones }: { flows: ZoneFlow[]; zones: Zone[] }) {
-  const [filter, setFilter] = useState('')
+export function Flows({
+  flows,
+  zones,
+  focus,
+}: {
+  flows: ZoneFlow[]
+  zones: Zone[]
+  focus?: string
+}) {
+  const [filter, setFilter] = useState(focus ?? '')
   const [hover, setHover] = useState<string>()
   const graph = useMemo(() => {
     const nodes = new Map<string, Node>()

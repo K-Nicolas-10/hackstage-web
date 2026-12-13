@@ -23,7 +23,6 @@ import {
   type SetReport,
 } from '@/intelligence/night'
 import { download } from '@/intelligence/export'
-import '@/intelligence/style.css'
 
 export const Route = createFileRoute('/intelligence')({ component: Intelligence })
 const metrics = {

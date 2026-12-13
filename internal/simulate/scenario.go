@@ -58,6 +58,12 @@ type Zone struct {
 	Polygon geo.Polygon `json:"polygon"`
 }
 
+// ZoneColors gives each zone kind its default map colour.
+var ZoneColors = map[string]string{
+	"stage": "#d1495b", "bar": "#edae49", "food": "#66a182",
+	"camping": "#00798c", "entrance": "#30638e", "other": "#8d99ae",
+}
+
 var zoneKinds = map[string]bool{"stage": true, "bar": true, "food": true, "camping": true, "entrance": true, "other": true}
 
 //go:embed demo.json

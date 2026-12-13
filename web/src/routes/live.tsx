@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { timestampFromMs, timestampMs } from '@bufbuild/protobuf/wkt'
 import { stages, stageMetrics } from '@/energy/stages'
 import { useQuery } from '@tanstack/react-query'
@@ -13,10 +13,13 @@ import {
   Wifi01Icon,
   UserGroupIcon,
   Activity01Icon,
+  Time01Icon,
+  ChartHistogramIcon,
 } from '@hugeicons/core-free-icons'
-import { analytics, lineupApi, live, siteOptions } from '@/api'
+import { analytics, grouped, lineupApi, siteOptions } from '@/api'
 import { centre, waves, WAVE_AHEAD_MIN } from '@/forecast'
-import { Icon, MapPopover, Tool } from '@/common'
+import { Count, Icon, MapPopover, Tool, Trend } from '@/common'
+import { useStream } from '@/stream'
 import { Status } from '@/feedback'
 import { VenueMap, occupancy, attendance, capacityColor } from '@/map'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -24,59 +27,32 @@ import { Progress } from '@/components/ui/progress'
 import type { WatchResponse } from '@/gen/hackstage/v1/live_pb'
 import type { Zone } from '@/gen/hackstage/v1/site_pb'
 
-export const Route = createFileRoute('/live')({ component: Live })
+type LiveSearch = { zone?: string; gateway?: string }
+export const Route = createFileRoute('/live')({
+  component: Live,
+  validateSearch: (search): LiveSearch => ({
+    zone: /^[0-9]{1,19}$/.test(String(search.zone)) ? String(search.zone) : undefined,
+    gateway: typeof search.gateway === 'string' ? search.gateway : undefined,
+  }),
+})
 
-function useLive() {
-  const [frame, setFrame] = useState<WatchResponse>()
-  const [status, setStatus] = useState('Connecting')
-  useEffect(() => {
-    let stopped = false,
-      timer: number,
-      watchdog: number
-    let stream: AbortController
-    async function connect() {
-      stream = new AbortController()
-      const reset = () => {
-        clearTimeout(watchdog)
-        watchdog = window.setTimeout(() => stream.abort(), 10000)
-      }
-      reset()
-      try {
-        for await (const snapshot of live.watch({}, { signal: stream.signal })) {
-          if (stopped) return
-          reset()
-          setFrame(snapshot)
-          setStatus('Live')
-        }
-      } catch {
-        if (stopped) return
-      }
-      clearTimeout(watchdog)
-      if (!stopped) {
-        setStatus('Reconnecting')
-        setFrame(undefined)
-        timer = window.setTimeout(connect, 2000)
-      }
-    }
-    void connect()
-    return () => {
-      stopped = true
-      clearTimeout(timer)
-      clearTimeout(watchdog)
-      stream.abort()
-    }
-  }, [])
-  return { frame, status }
-}
-
-function Meter({ zone, frame }: { zone: Zone; frame?: WatchResponse }) {
+function Meter({
+  zone,
+  frame,
+  samples,
+}: {
+  zone: Zone
+  frame?: WatchResponse
+  samples?: number[]
+}) {
   const { count, color, percent } = occupancy(zone, frame)
   return (
     <div className="meter" style={{ '--primary': color } as React.CSSProperties}>
       <span>
         {zone.name}
+        {!frame?.crowd && samples && <Trend samples={samples} label={zone.name + ' crowd'} />}
         <b>
-          {frame ? count : '–'}
+          {frame ? <Count value={count} /> : '–'}
           <em>{zone.capacity ? ' / ' + zone.capacity : ''}</em>
         </b>
       </span>
@@ -93,7 +69,9 @@ function Meter({ zone, frame }: { zone: Zone; frame?: WatchResponse }) {
 
 function Live() {
   const { data: site, error, refetch } = useQuery({ ...siteOptions, refetchInterval: 15000 })
-  const { frame, status } = useLive()
+  const { frame, status, history } = useStream()
+  const search = Route.useSearch()
+  const navigate = useNavigate()
   const lineup = useQuery({
     queryKey: ['lineup'],
     queryFn: ({ signal }) => lineupApi.listPerformances({}, { signal }),
@@ -129,6 +107,14 @@ function Live() {
       window.removeEventListener('keydown', escape)
     }
   }, [selected, open])
+  useEffect(() => {
+    const target = search.zone ? BigInt(search.zone) : search.gateway
+    if (target === undefined) return
+    setSelected(target)
+    setPanel(false)
+    if (innerWidth <= 760) setOpen(false)
+    void navigate({ to: '/live', search: {}, replace: true })
+  }, [search.zone, search.gateway, navigate])
   if (!site) return <Status label="Loading map…" error={error} retry={() => void refetch()} />
   const health = (id: string) => frame?.gateways.find((g) => g.gatewayId === id)
   const online = frame?.gateways.filter((g) => g.online).length
@@ -209,7 +195,7 @@ function Live() {
         <div className="stats">
           <span>
             <Icon icon={UserGroupIcon} />
-            {count ?? '–'} <em>tracked</em>
+            <Count value={count} /> <em>tracked</em>
           </span>
           <span>
             <Icon icon={Wifi01Icon} />
@@ -309,14 +295,16 @@ function Live() {
         />
       </div>
       <div className="workspace">
-        {open && (
+        <div className="sidebar" data-open={open} inert={!open}>
           <aside>
             <div className="summary">
               <span className="eyebrow">
                 <Icon icon={Activity01Icon} size={16} /> Active bracelets
               </span>
-              <strong>{count ?? '–'}</strong>
-              {site.eventMode ? (
+              <strong>
+                <Count value={count} />
+              </strong>
+              {grouped(site) ? (
                 <p className="muted">
                   Counts round down to groups of five. Small groups stay hidden.
                 </p>
@@ -346,7 +334,7 @@ function Live() {
                         {set.artist}
                         <small>{stage.name}</small>
                       </div>
-                      <b>{frame ? occupancy(stage, frame).count : '–'}</b>
+                      <b>{frame ? <Count value={occupancy(stage, frame).count} /> : '–'}</b>
                     </button>
                   ))}
                 </>
@@ -373,7 +361,7 @@ function Live() {
                     aria-pressed={z.id === selected}
                     onClick={() => choose(z.id)}
                   >
-                    <Meter zone={z} frame={frame} />
+                    <Meter zone={z} frame={frame} samples={history.get(z.id)} />
                   </button>
                 ))}
                 {!site.zones.length && <p>No zones configured.</p>}
@@ -395,7 +383,7 @@ function Live() {
               </TabsContent>
             </Tabs>
           </aside>
-        )}
+        </div>
         <section className="canvas">
           <VenueMap
             site={site}
@@ -427,7 +415,7 @@ function Live() {
                     <h2>{zone.name}</h2>
                     {current && <p className="text-primary">{current.set.artist}</p>}
                     <strong style={{ color: occupancy(zone, frame).color }}>
-                      {frame ? occupancy(zone, frame).count : '–'}
+                      {frame ? <Count value={occupancy(zone, frame).count} /> : '–'}
                     </strong>{' '}
                     tracked
                     <p>
@@ -439,6 +427,22 @@ function Live() {
                       Fallback for {site.gateways.filter((g) => g.zoneId === zone.id).length}{' '}
                       gateways
                     </p>
+                    <div className="detailLinks">
+                      <Link
+                        to="/replay"
+                        search={{
+                          at: Math.floor((now - 15 * 60_000) / 10_000) * 10_000,
+                          zone: String(zone.id),
+                        }}
+                      >
+                        <Icon icon={Time01Icon} size={15} />
+                        Replay last 15 min
+                      </Link>
+                      <Link to="/analytics" search={{ zone: String(zone.id) }}>
+                        <Icon icon={ChartHistogramIcon} size={15} />
+                        Zone analytics
+                      </Link>
+                    </div>
                     {metrics && (
                       <div className="stageMetrics">
                         <span className="eyebrow">Simulated set metrics</span>
