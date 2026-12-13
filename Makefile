@@ -20,7 +20,7 @@ lint:
 	$(TOOL) sqlc vet
 	go vet ./...
 
-.PHONY: web-install web-build demo
+.PHONY: web-install web-build demo devices devices-reset
 
 web-install:
 	cd web && pnpm install --frozen-lockfile
@@ -31,6 +31,12 @@ web-build: web-install
 demo: build
 	go build -o bin/demo ./demo
 	bash demo/start.sh
+
+devices: build
+	bash demo/devices.sh
+
+devices-reset:
+	bash demo/devices.sh reset
 
 build: web-build
 	go build -o bin/ ./cmd/...

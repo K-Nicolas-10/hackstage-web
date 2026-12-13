@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/mail"
 	"os"
+	"strings"
 
 	"golang.org/x/term"
 
@@ -98,6 +101,17 @@ func run(ctx context.Context, args []string) error {
 }
 
 func readHash() (string, error) {
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return "", err
+		}
+		password := []byte(strings.TrimRight(line, "\r\n"))
+		if len(password) < auth.MinPasswordLen || len(password) > auth.MaxPasswordLen {
+			return "", auth.ErrPasswordLength
+		}
+		return auth.HashPassword(password)
+	}
 	read := func(prompt string) ([]byte, error) {
 		fmt.Fprint(os.Stderr, prompt)
 		password, err := term.ReadPassword(int(os.Stdin.Fd()))
