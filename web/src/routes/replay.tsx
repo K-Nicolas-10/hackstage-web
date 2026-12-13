@@ -348,9 +348,9 @@ function Player({
             value={cursor}
             style={{
               background:
-                'linear-gradient(to right,var(--primary) ' +
+                'linear-gradient(to right,var(--text) ' +
                 progress +
-                '%, #34393e ' +
+                '%, var(--control) ' +
                 progress +
                 '%)',
             }}

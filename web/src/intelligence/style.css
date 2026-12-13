@@ -1,7 +1,7 @@
 .intelligence .reportTop a {
   display: inline-block;
   margin-bottom: 8px;
-  color: var(--primary);
+  color: var(--dim);
   font-size: 13px;
 }
 .intelligence .muted,
@@ -24,35 +24,30 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  background:
-    radial-gradient(ellipse at top right, #384b20, transparent 58%),
-    linear-gradient(110deg, #202c19, #181e17);
-  border-color: #41522f;
-  padding: clamp(18px, 2.4vw, 36px);
+  padding: clamp(18px, 2.4vw, 32px);
 }
 .nightLead h2 {
-  font-size: clamp(25px, 2.4vw, 38px);
-  line-height: 1.13;
+  font-size: clamp(20px, 1.8vw, 26px);
+  line-height: 1.25;
   max-width: 32ch;
   margin: 10px 0;
 }
 .nightLead p {
-  color: #ced6c8;
+  color: var(--dim);
   max-width: 76ch;
 }
-.nightLead .eyebrow,
 .nightScore strong,
 .nightStats div:first-child strong,
 .nightBadge {
-  color: var(--primary);
+  color: var(--text);
 }
 .nightScore {
   white-space: nowrap;
   margin-right: 3%;
-  color: #c3d0b5;
+  color: var(--dim);
 }
 .nightScore strong {
-  font-size: clamp(52px, 6vw, 86px);
+  font-size: 26px;
   line-height: 1;
 }
 .nightGrid,
@@ -73,16 +68,14 @@
   gap: 10px;
   width: 100%;
   padding: 10px;
-  border-radius: 9px;
-  border: 1px solid transparent;
+  border-radius: var(--radius-control);
 }
 .nightList button:hover {
-  background: #212629;
+  background: var(--raised);
 }
 .nightList button[aria-pressed='true'] {
-  background: #262f20;
-  border-color: #485e30;
-  color: var(--primary);
+  background: var(--active);
+  color: var(--text);
 }
 .nightList span,
 .nightMovement span:last-child {
@@ -95,26 +88,27 @@
   text-align: right;
 }
 .nightList strong {
-  font-size: 18px;
+  font-size: 16px;
 }
 .intelligence i {
   display: block;
-  height: 6px;
-  border-radius: 8px;
-  background: #303639;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--active);
 }
 .intelligence i i {
-  background: #86949b;
+  background: #56575c;
 }
 .nightList [aria-pressed='true'] i i,
 .nightMovement > div > div:first-child i i {
-  background: var(--primary);
+  background: var(--text);
 }
 .nightBadge {
-  background: #293420;
-  border-radius: 30px;
+  background: #bcfa5517;
+  border-radius: 999px;
   font-size: 12px;
-  padding: 7px 12px;
+  font-weight: 500;
+  padding: 3px 9px;
 }
 .nightStats {
   display: grid;
@@ -124,7 +118,7 @@
   padding: 14px 0;
 }
 .nightStats strong {
-  font-size: clamp(20px, 2vw, 32px);
+  font-size: 20px;
 }
 .nightLegend {
   display: flex;
@@ -141,21 +135,21 @@
 }
 .nightLegend span:nth-child(2):before,
 .nightMovement > div > div:nth-child(2) i i {
-  background: #b599ff;
+  background: #8a8c92;
 }
 .nightLegend span:last-child:before,
 .nightMovement > div > div:nth-child(3) i i {
-  background: #67d5ff;
+  background: #56575c;
 }
 .nightChart {
   height: 214px;
   margin: 14px 0 6px;
 }
 .nightTip {
-  background: #101315;
-  border: 1px solid #43484b;
+  background: var(--surface);
+  border: 1px solid var(--control);
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   font-size: 12px;
 }
 .nightMovement {
@@ -186,7 +180,7 @@
     padding: 8px 5px;
   }
   .nightStats small {
-    font-size: 10px;
+    font-size: 11px;
   }
   .nightStats strong {
     font-size: 18px;

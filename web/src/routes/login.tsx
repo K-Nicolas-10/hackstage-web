@@ -41,16 +41,17 @@ function Login() {
               fill="none"
               stroke="currentColor"
               strokeWidth="1.7"
+              style={{ '--i': i } as React.CSSProperties}
             />
           ))}
         </svg>
         <div>
           <span className="eyebrow">Festival operations</span>
-          <h1>
+          <p className="posterLine">
             Feel the crowd
             <br />
             in real time.
-          </h1>
+          </p>
         </div>
       </div>
       <div className="center">
@@ -61,7 +62,7 @@ function Login() {
           }}
         >
           <Brand />
-          <h2>Sign in</h2>
+          <h1>Sign in</h1>
           <p className="muted">Access your festival workspace.</p>
           {(['email', 'password'] as const).map((name) => (
             <form.Field
