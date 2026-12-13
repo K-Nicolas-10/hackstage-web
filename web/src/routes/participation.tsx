@@ -91,7 +91,7 @@ function Participation() {
         )}
         <p className="muted">
           Set the end time before collecting opt-ins. All bracelet keys expire at the end of the
-          event. Wrapped totals expire 24 hours later.
+          event. Wrapped totals expire 14 days later.
         </p>
       </section>
       <section className="reportCard">
